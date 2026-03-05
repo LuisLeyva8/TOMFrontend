@@ -304,7 +304,7 @@
             <div>
                 <label class="text-xs font-semibold text-slate-600 mb-1 block">Categoría *</label>
                 <input type="text" [(ngModel)]="form.categoria" placeholder="Carnes, Verduras…"
-                    [list]="'lista-cats-modal'"
+                    list="lista-cats-modal"
                     class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
                 <datalist id="lista-cats-modal">
                     <option *ngFor="let cat of categorias" [value]="cat"></option>
@@ -338,7 +338,7 @@
             <div>
                 <label class="text-xs font-semibold text-slate-600 mb-1 block">Unidad de Medida *</label>
                 <input type="text" [(ngModel)]="form.unidad_medida" placeholder="kg, l, piezas…"
-                    [list]="'lista-unidades-modal'"
+                    list="lista-unidades-modal"
                     class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
                 <datalist id="lista-unidades-modal">
                     <option *ngFor="let u of unidades" [value]="u"></option>
