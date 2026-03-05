@@ -1,0 +1,106 @@
+<div class="login-wrapper">
+    <div class="login-card">
+        <!-- Left Side: Branding -->
+        <div class="brand-section">
+            <div class="wave-shape">
+                <svg viewBox="0 0 1440 320" preserveAspectRatio="none">
+                    <path
+                        d="M0,192L48,181.3C96,171,192,149,288,154.7C384,160,480,192,576,202.7C672,213,768,203,864,181.3C960,160,1056,128,1152,122.7C1248,117,1344,139,1392,149.3L1440,160L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z">
+                    </path>
+                </svg>
+            </div>
+
+            <div class="brand-content">
+                <div class="brand-header">
+                    <span class="material-icons brand-icon">restaurant</span>
+                    <h1 class="brand-title">ServiCore</h1>
+                </div>
+
+                <div class="brand-features">
+                    <h2 class="features-title">Gestión completa para tu restaurante</h2>
+
+                    <div class="feature-item">
+                        <div class="feature-icon"><span class="material-icons">check</span></div>
+                        <span class="feature-text">Control de Mesas</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon"><span class="material-icons">check</span></div>
+                        <span class="feature-text">Monitor de Cocina</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon"><span class="material-icons">check</span></div>
+                        <span class="feature-text">Reportes Detallados</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="brand-footer">
+                <p>© 2026 ServiCore System</p>
+            </div>
+        </div>
+
+        <!-- Right Side: Login Form -->
+        <div class="form-section">
+            <div class="form-container">
+                <div class="form-header">
+                    <div class="user-avatar">
+                        <span class="material-icons">account_circle</span>
+                    </div>
+                    <h2>Bienvenido</h2>
+                    <p>Ingresa a tu cuenta para continuar</p>
+                </div>
+
+                <div class="error-box" *ngIf="errorMessage">
+                    <span class="material-icons error-icon">error</span>
+                    <p>{{ errorMessage }}</p>
+                </div>
+
+                <form (ngSubmit)="onSubmit()" #loginForm="ngForm" class="login-form">
+
+                    <div class="input-group">
+                        <div class="input-icon-left">
+                            <span class="material-icons">person</span>
+                        </div>
+                        <input type="text" id="usuario" name="usuario" [(ngModel)]="usuario" required
+                            (input)="clearError()" placeholder="Usuario" class="form-input">
+                    </div>
+
+                    <div class="input-group">
+                        <div class="input-icon-left">
+                            <span class="material-icons">lock</span>
+                        </div>
+                        <input [type]="showPassword ? 'text' : 'password'" id="password" name="password"
+                            [(ngModel)]="password" required (input)="clearError()" placeholder="Contraseña"
+                            class="form-input">
+
+                        <button type="button" class="password-toggle" (click)="togglePassword()">
+                            <span class="material-icons">{{ showPassword ? 'visibility' : 'visibility_off' }}</span>
+                        </button>
+                    </div>
+
+                    <div class="form-actions">
+                        <label class="remember-label">
+                            <div class="custom-checkbox">
+                                <input type="checkbox" name="remember" [(ngModel)]="remember">
+                                <span class="material-icons check-icon">check</span>
+                            </div>
+                            <span class="remember-text">Recordarme</span>
+                        </label>
+                        <a href="#" class="forgot-link">¿Olvidaste tu contraseña?</a>
+                    </div>
+
+                    <button type="submit" class="submit-btn" [disabled]="isLoading">
+                        <ng-container *ngIf="!isLoading">
+                            Iniciar Sesión
+                            <span class="material-icons btn-icon">arrow_forward</span>
+                        </ng-container>
+                        <ng-container *ngIf="isLoading">
+                            <i class="fas fa-circle-notch fa-spin"></i> Iniciando...
+                        </ng-container>
+                    </button>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

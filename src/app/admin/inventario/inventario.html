@@ -1,0 +1,581 @@
+<!-- ═══════════════════════════════ LOADING OVERLAY -->
+<div *ngIf="isLoading && !modalActivo"
+    class="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
+    <div class="flex flex-col items-center gap-3">
+        <div class="w-12 h-12 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
+        <span class="text-sm text-slate-500 font-medium">Cargando inventario…</span>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════ PÁGINA PRINCIPAL -->
+<div class="flex flex-col gap-6 w-full">
+
+    <!-- ── Header ──────────────────────────────────────────────────────────── -->
+    <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-800">Control de Inventario</h2>
+            <p class="text-slate-500 text-sm mt-1">Gestión de insumos, stock y movimientos de almacén.</p>
+        </div>
+        <button (click)="abrirModalCrear()" id="btn-nuevo-item"
+            class="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-semibold shadow-sm transition-all hover:shadow-md active:scale-95">
+            <span class="material-symbols-outlined text-[20px]">add</span>
+            Nuevo Artículo
+        </button>
+    </header>
+
+    <!-- ── Alertas ──────────────────────────────────────────────────────────── -->
+    <div *ngIf="error"
+        class="flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+        <span class="material-symbols-outlined text-[20px] shrink-0">error</span>
+        <p>{{ error }}</p>
+    </div>
+    <div *ngIf="successMsg"
+        class="flex items-start gap-3 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
+        <span class="material-symbols-outlined text-[20px] shrink-0">check_circle</span>
+        <p>{{ successMsg }}</p>
+    </div>
+
+    <!-- ── KPI Cards ─────────────────────────────────────────────────────────── -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Total artículos -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 relative overflow-hidden group">
+            <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <span class="material-symbols-outlined text-[64px] text-primary">inventory_2</span>
+            </div>
+            <div class="flex items-center gap-2 mb-2">
+                <div class="p-1.5 bg-primary/10 rounded-md">
+                    <span class="material-symbols-outlined text-[18px] text-primary">inventory_2</span>
+                </div>
+                <span class="text-xs font-medium text-slate-500">Total Artículos</span>
+            </div>
+            <p class="text-2xl font-bold text-slate-800">{{ stats.total_items }}</p>
+        </div>
+
+        <!-- Valor total -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 relative overflow-hidden group">
+            <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <span class="material-symbols-outlined text-[64px] text-primary">payments</span>
+            </div>
+            <div class="flex items-center gap-2 mb-2">
+                <div class="p-1.5 bg-primary/10 rounded-md">
+                    <span class="material-symbols-outlined text-[18px] text-primary">attach_money</span>
+                </div>
+                <span class="text-xs font-medium text-slate-500">Valor Total</span>
+            </div>
+            <p class="text-2xl font-bold text-slate-800">${{ formatNumero(stats.total_valor) }}</p>
+        </div>
+
+        <!-- Stock crítico -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-red-100 relative overflow-hidden group">
+            <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <span class="material-symbols-outlined text-[64px] text-red-500">warning</span>
+            </div>
+            <div class="flex items-center gap-2 mb-2">
+                <div class="p-1.5 bg-red-50 rounded-md">
+                    <span class="material-symbols-outlined text-[18px] text-red-500">warning</span>
+                </div>
+                <span class="text-xs font-medium text-slate-500">Stock Crítico</span>
+            </div>
+            <p class="text-2xl font-bold text-red-600">{{ stats.stock_critico }}</p>
+        </div>
+
+        <!-- Stock bajo -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-amber-100 relative overflow-hidden group">
+            <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <span class="material-symbols-outlined text-[64px] text-amber-500">trending_down</span>
+            </div>
+            <div class="flex items-center gap-2 mb-2">
+                <div class="p-1.5 bg-amber-50 rounded-md">
+                    <span class="material-symbols-outlined text-[18px] text-amber-500">trending_down</span>
+                </div>
+                <span class="text-xs font-medium text-slate-500">Stock Bajo</span>
+            </div>
+            <p class="text-2xl font-bold text-amber-600">{{ stats.stock_bajo }}</p>
+        </div>
+    </div>
+
+    <!-- ── Filtros ────────────────────────────────────────────────────────────── -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+            <!-- Búsqueda -->
+            <div class="relative">
+                <span
+                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
+                <input id="input-buscar" type="text" [value]="buscar"
+                    (input)="onBuscarChange($any($event.target).value)"
+                    placeholder="Buscar por nombre, código, descripción…"
+                    class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+
+            <!-- Categoría -->
+            <div class="relative">
+                <span
+                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">category</span>
+                <select id="select-categoria" [(ngModel)]="categoria" (ngModelChange)="onCategoriaChange()"
+                    class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 appearance-none cursor-pointer">
+                    <option value="">Todas las categorías</option>
+                    <option *ngFor="let cat of categorias" [value]="cat">{{ cat }}</option>
+                </select>
+                <span
+                    class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">expand_more</span>
+            </div>
+
+            <!-- Limpiar -->
+            <button (click)="limpiarFiltros()"
+                class="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 hover:bg-slate-50 rounded-lg text-sm text-slate-600 font-medium transition-colors">
+                <span class="material-symbols-outlined text-[18px]">filter_list_off</span>
+                Limpiar filtros
+            </button>
+        </div>
+    </div>
+
+    <!-- ── Tabla ──────────────────────────────────────────────────────────────── -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+
+        <!-- Cabecera tabla -->
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+            <span class="font-bold text-slate-800">
+                {{ items.length }} artículo{{ items.length !== 1 ? 's' : '' }}
+            </span>
+            <span class="text-sm text-slate-500">Valor total: <strong class="text-slate-800">${{
+                    formatNumero(totalValorInventario) }}</strong></span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[800px]">
+                <thead>
+                    <tr class="bg-slate-50">
+                        <th class="py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Artículo
+                        </th>
+                        <th class="py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoría
+                        </th>
+                        <th class="py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-center">
+                            Stock</th>
+                        <th class="py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">
+                            Precio Unit.</th>
+                        <th class="py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">
+                            Valor Total</th>
+                        <th class="py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Última Act.
+                        </th>
+                        <th class="py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-center">
+                            Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50">
+
+                    <!-- Sin resultados -->
+                    <tr *ngIf="!isLoading && items.length === 0">
+                        <td colspan="7" class="py-16 text-center text-slate-400">
+                            <span class="material-symbols-outlined text-[48px] block mb-2">inventory_2</span>
+                            <p class="text-sm">No se encontraron artículos.</p>
+                        </td>
+                    </tr>
+
+                    <!-- Filas -->
+                    <tr *ngFor="let item of items" class="hover:bg-slate-50/60 transition-colors group">
+
+                        <!-- Artículo -->
+                        <td class="py-3 px-4">
+                            <p class="text-sm font-semibold text-slate-800">{{ item.nombre }}</p>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                <span *ngIf="item.codigo" class="mr-2">{{ item.codigo }}</span>
+                                <span *ngIf="item.ubicacion">{{ item.ubicacion }}</span>
+                            </p>
+                        </td>
+
+                        <!-- Categoría -->
+                        <td class="py-3 px-4">
+                            <span class="text-xs px-2 py-1 bg-slate-100 text-slate-600 rounded-md font-medium">{{
+                                item.categoria }}</span>
+                        </td>
+
+                        <!-- Stock con badge de nivel -->
+                        <td class="py-3 px-4 text-center">
+                            <div class="flex flex-col items-center gap-1">
+                                <span class="text-sm font-bold" [class.text-red-600]="getNivelStock(item) === 'critico'"
+                                    [class.text-amber-600]="getNivelStock(item) === 'bajo'"
+                                    [class.text-green-600]="getNivelStock(item) === 'normal'">
+                                    {{ formatNumero(item.cantidad) }} {{ item.unidad_medida }}
+                                </span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold"
+                                    [class.bg-red-100]="getNivelStock(item) === 'critico'"
+                                    [class.text-red-700]="getNivelStock(item) === 'critico'"
+                                    [class.bg-amber-100]="getNivelStock(item) === 'bajo'"
+                                    [class.text-amber-700]="getNivelStock(item) === 'bajo'"
+                                    [class.bg-green-100]="getNivelStock(item) === 'normal'"
+                                    [class.text-green-700]="getNivelStock(item) === 'normal'">
+                                    {{ getNivelStock(item) === 'critico' ? 'Crítico' : getNivelStock(item) === 'bajo' ?
+                                    'Bajo' : 'Normal' }}
+                                </span>
+                            </div>
+                        </td>
+
+                        <!-- Precio unitario -->
+                        <td class="py-3 px-4 text-sm text-slate-600 text-right">${{ formatNumero(item.precio_unitario)
+                            }}</td>
+
+                        <!-- Valor total -->
+                        <td class="py-3 px-4 text-sm font-semibold text-slate-800 text-right">${{
+                            formatNumero(getValorTotal(item)) }}</td>
+
+                        <!-- Última actualización -->
+                        <td class="py-3 px-4 text-xs text-slate-400">{{ formatFecha(item.fecha_actualizacion) }}</td>
+
+                        <!-- Acciones -->
+                        <td class="py-3 px-4">
+                            <div class="flex items-center justify-center gap-1">
+                                <!-- Editar -->
+                                <button (click)="abrirModalEditar(item)" title="Editar"
+                                    class="p-1.5 rounded-lg text-slate-500 hover:bg-primary/10 hover:text-primary transition-colors">
+                                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                                </button>
+                                <!-- Entrada de stock -->
+                                <button (click)="abrirModalMovimiento(item, 'entrada')" title="Registrar entrada"
+                                    class="p-1.5 rounded-lg text-slate-500 hover:bg-green-50 hover:text-green-600 transition-colors">
+                                    <span class="material-symbols-outlined text-[18px]">add_circle</span>
+                                </button>
+                                <!-- Salida de stock -->
+                                <button (click)="abrirModalMovimiento(item, 'salida')" title="Registrar salida"
+                                    class="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors">
+                                    <span class="material-symbols-outlined text-[18px]">remove_circle</span>
+                                </button>
+                                <!-- Historial -->
+                                <button (click)="abrirModalHistorial(item)" title="Historial de movimientos"
+                                    class="p-1.5 rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+                                    <span class="material-symbols-outlined text-[18px]">history</span>
+                                </button>
+                                <!-- Eliminar -->
+                                <button (click)="abrirModalEliminar(item)" title="Eliminar"
+                                    class="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors">
+                                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════ MODALES ═══════════════════════════════════ -->
+
+<!-- Backdrop -->
+<div *ngIf="modalActivo" (click)="cerrarModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40"></div>
+
+<!-- ── Modal Crear / Editar ─────────────────────────────────────────────────── -->
+<div *ngIf="modalActivo === 'crear' || modalActivo === 'editar'"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+        (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">{{ modalActivo === 'crear' ? 'add_circle' : 'edit'
+                    }}</span>
+                {{ modalActivo === 'crear' ? 'Nuevo Artículo' : 'Editar Artículo' }}
+            </h3>
+            <button (click)="cerrarModal()" class="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+            <!-- Nombre -->
+            <div class="sm:col-span-2">
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Nombre *</label>
+                <input type="text" [(ngModel)]="form.nombre" placeholder="Ej: Carne de res"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+
+            <!-- Código -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Código</label>
+                <input type="text" [(ngModel)]="form.codigo" placeholder="CR001"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+
+            <!-- Categoría -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Categoría *</label>
+                <input type="text" [(ngModel)]="form.categoria" placeholder="Carnes, Verduras…"
+                    [list]="'lista-cats-modal'"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+                <datalist id="lista-cats-modal">
+                    <option *ngFor="let cat of categorias" [value]="cat"></option>
+                </datalist>
+            </div>
+
+            <!-- Descripción -->
+            <div class="sm:col-span-2">
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Descripción</label>
+                <textarea [(ngModel)]="form.descripcion" rows="2" placeholder="Descripción opcional del artículo"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"></textarea>
+            </div>
+
+            <!-- Cantidad inicial (solo al crear) -->
+            <div *ngIf="modalActivo === 'crear'">
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Cantidad Inicial</label>
+                <input type="number" [(ngModel)]="form.cantidad" min="0" step="0.01"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+
+            <!-- Cantidad actual al editar (solo ver) -->
+            <div *ngIf="modalActivo === 'editar'" class="flex flex-col justify-end">
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Cantidad actual</label>
+                <p class="px-3 py-2.5 bg-slate-100 rounded-lg text-sm font-semibold text-slate-700">
+                    {{ formatNumero(form.cantidad) }} {{ form.unidad_medida }}
+                    <span class="text-xs text-slate-400 font-normal ml-1">(usa Entrada/Salida para ajustar)</span>
+                </p>
+            </div>
+
+            <!-- Unidad de medida -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Unidad de Medida *</label>
+                <input type="text" [(ngModel)]="form.unidad_medida" placeholder="kg, l, piezas…"
+                    [list]="'lista-unidades-modal'"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+                <datalist id="lista-unidades-modal">
+                    <option *ngFor="let u of unidades" [value]="u"></option>
+                </datalist>
+            </div>
+
+            <!-- Precio unitario -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Precio Unitario ($) *</label>
+                <input type="number" [(ngModel)]="form.precio_unitario" min="0" step="0.01"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+
+            <!-- Stock mínimo -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Stock Mínimo</label>
+                <input type="number" [(ngModel)]="form.stock_minimo" min="0" step="0.01"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+
+            <!-- Proveedor -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Proveedor</label>
+                <input type="text" [(ngModel)]="form.proveedor" placeholder="Nombre del proveedor"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+
+            <!-- Ubicación -->
+            <div class="sm:col-span-2">
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Ubicación</label>
+                <input type="text" [(ngModel)]="form.ubicacion" placeholder="Refrigerador 1, Alacena 2…"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+            <button (click)="cerrarModal()"
+                class="px-5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+                Cancelar
+            </button>
+            <button (click)="guardarItem()" [disabled]="formSubmitting"
+                class="px-5 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60 flex items-center gap-2">
+                <span *ngIf="formSubmitting"
+                    class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                {{ formSubmitting ? 'Guardando…' : 'Guardar' }}
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal Movimiento (Entrada / Salida / Ajuste) ──────────────────────────── -->
+<div *ngIf="modalActivo === 'movimiento'" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md" (click)="$event.stopPropagation()">
+
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+            <h3 class="text-lg font-bold flex items-center gap-2"
+                [class.text-green-700]="movForm.tipo_movimiento === 'entrada'"
+                [class.text-red-700]="movForm.tipo_movimiento === 'salida'"
+                [class.text-amber-700]="movForm.tipo_movimiento === 'ajuste'">
+                <span class="material-symbols-outlined">
+                    {{ movForm.tipo_movimiento === 'entrada' ? 'add_circle' : movForm.tipo_movimiento === 'salida' ?
+                    'remove_circle' : 'tune' }}
+                </span>
+                Registrar {{ movForm.tipo_movimiento === 'entrada' ? 'Entrada' : movForm.tipo_movimiento === 'salida' ?
+                'Salida' : 'Ajuste' }}
+            </h3>
+            <button (click)="cerrarModal()" class="p-2 hover:bg-slate-100 rounded-lg text-slate-500">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <div class="p-6 flex flex-col gap-4">
+            <!-- Info del artículo -->
+            <div class="bg-slate-50 rounded-lg p-3 text-sm">
+                <p class="font-semibold text-slate-800">{{ itemSeleccionado?.nombre }}</p>
+                <p class="text-slate-500 mt-0.5">Stock actual: <strong>{{ formatNumero(itemSeleccionado?.cantidad) }} {{
+                        itemSeleccionado?.unidad_medida }}</strong></p>
+            </div>
+
+            <!-- Tipo de movimiento -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Tipo de movimiento</label>
+                <select [(ngModel)]="movForm.tipo_movimiento"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50">
+                    <option value="entrada">Entrada</option>
+                    <option value="salida">Salida</option>
+                    <option value="ajuste">Ajuste</option>
+                </select>
+            </div>
+
+            <!-- Cantidad -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Cantidad *</label>
+                <input type="number" [(ngModel)]="movForm.cantidad" min="0.01" step="0.01"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+
+            <!-- Motivo -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Motivo *</label>
+                <textarea [(ngModel)]="movForm.motivo" rows="2"
+                    [placeholder]="movForm.tipo_movimiento === 'entrada' ? 'Compra, devolución, ajuste…' : 'Venta, consumo interno, merma…'"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"></textarea>
+            </div>
+
+            <!-- Documento -->
+            <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Documento de referencia</label>
+                <input type="text" [(ngModel)]="movForm.documento_referencia" placeholder="Factura, nota de entrega…"
+                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+            <button (click)="cerrarModal()"
+                class="px-5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                Cancelar
+            </button>
+            <button (click)="registrarMovimiento()" [disabled]="movSubmitting"
+                class="px-5 py-2 rounded-lg text-white text-sm font-semibold transition-colors disabled:opacity-60 flex items-center gap-2"
+                [class.bg-green-600]="movForm.tipo_movimiento === 'entrada'"
+                [class.hover:bg-green-700]="movForm.tipo_movimiento === 'entrada'"
+                [class.bg-red-600]="movForm.tipo_movimiento === 'salida'"
+                [class.hover:bg-red-700]="movForm.tipo_movimiento === 'salida'"
+                [class.bg-amber-500]="movForm.tipo_movimiento === 'ajuste'"
+                [class.hover:bg-amber-600]="movForm.tipo_movimiento === 'ajuste'">
+                <span *ngIf="movSubmitting"
+                    class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                {{ movSubmitting ? 'Registrando…' : 'Registrar' }}
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal Historial ────────────────────────────────────────────────────────── -->
+<div *ngIf="modalActivo === 'historial'" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col"
+        (click)="$event.stopPropagation()">
+
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
+            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">history</span>
+                Historial — {{ itemSeleccionado?.nombre }}
+            </h3>
+            <button (click)="cerrarModal()" class="p-2 hover:bg-slate-100 rounded-lg text-slate-500">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <div class="overflow-y-auto flex-1 p-5">
+            <!-- Loader -->
+            <div *ngIf="isLoading" class="flex justify-center py-12">
+                <div class="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
+            </div>
+
+            <!-- Sin movimientos -->
+            <div *ngIf="!isLoading && historial.length === 0" class="text-center py-12 text-slate-400">
+                <span class="material-symbols-outlined text-[40px] block mb-2">history</span>
+                <p class="text-sm">No hay movimientos registrados para este artículo.</p>
+            </div>
+
+            <!-- Tabla historial -->
+            <div *ngIf="!isLoading && historial.length > 0" class="overflow-x-auto rounded-lg border border-slate-100">
+                <table class="w-full text-left text-sm min-w-[600px]">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="py-2.5 px-4 text-xs font-semibold text-slate-500 uppercase">Fecha</th>
+                            <th class="py-2.5 px-4 text-xs font-semibold text-slate-500 uppercase">Tipo</th>
+                            <th class="py-2.5 px-4 text-xs font-semibold text-slate-500 uppercase text-right">Cantidad
+                            </th>
+                            <th class="py-2.5 px-4 text-xs font-semibold text-slate-500 uppercase">Usuario</th>
+                            <th class="py-2.5 px-4 text-xs font-semibold text-slate-500 uppercase">Motivo</th>
+                            <th class="py-2.5 px-4 text-xs font-semibold text-slate-500 uppercase">Documento</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50">
+                        <tr *ngFor="let mov of historial" class="hover:bg-slate-50/60 transition-colors">
+                            <td class="py-2.5 px-4 text-xs text-slate-400">{{ formatFecha(mov.fecha) }}</td>
+                            <td class="py-2.5 px-4">
+                                <span class="text-xs px-2 py-0.5 rounded-full font-semibold"
+                                    [class.bg-green-100]="mov.tipo_movimiento === 'entrada'"
+                                    [class.text-green-700]="mov.tipo_movimiento === 'entrada'"
+                                    [class.bg-red-100]="mov.tipo_movimiento === 'salida'"
+                                    [class.text-red-700]="mov.tipo_movimiento === 'salida'"
+                                    [class.bg-amber-100]="mov.tipo_movimiento === 'ajuste'"
+                                    [class.text-amber-700]="mov.tipo_movimiento === 'ajuste'">
+                                    {{ mov.tipo_movimiento === 'entrada' ? 'Entrada' : mov.tipo_movimiento === 'salida'
+                                    ? 'Salida' : 'Ajuste' }}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-4 text-right font-semibold text-slate-800">
+                                {{ mov.tipo_movimiento === 'salida' ? '-' : '+' }}{{ formatNumero(mov.cantidad) }} {{
+                                itemSeleccionado?.unidad_medida }}
+                            </td>
+                            <td class="py-2.5 px-4 text-slate-600">{{ mov.usuario_nombre || 'Sistema' }}</td>
+                            <td class="py-2.5 px-4 text-slate-500">{{ mov.motivo || '—' }}</td>
+                            <td class="py-2.5 px-4 text-slate-400 text-xs">{{ mov.documento_referencia || '—' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="shrink-0 flex justify-end px-6 py-4 border-t border-slate-100">
+            <button (click)="cerrarModal()"
+                class="px-5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal Eliminar ─────────────────────────────────────────────────────────── -->
+<div *ngIf="modalActivo === 'eliminar'" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm" (click)="$event.stopPropagation()">
+        <div class="p-6 text-center">
+            <div class="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-[28px] text-red-600">delete</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">¿Eliminar artículo?</h3>
+            <p class="text-sm text-slate-500 mb-6">
+                Se eliminará <strong>{{ itemSeleccionado?.nombre }}</strong> y todo su historial de movimientos. Esta
+                acción no se puede deshacer.
+            </p>
+            <div class="flex gap-3 justify-center">
+                <button (click)="cerrarModal()"
+                    class="px-5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                    Cancelar
+                </button>
+                <button (click)="confirmarEliminar()" [disabled]="formSubmitting"
+                    class="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors disabled:opacity-60 flex items-center gap-2">
+                    <span *ngIf="formSubmitting"
+                        class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                    {{ formSubmitting ? 'Eliminando…' : 'Eliminar' }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

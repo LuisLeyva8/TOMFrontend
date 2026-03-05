@@ -1,0 +1,7 @@
+/* Estilos para impresión del reporte */
+@media print {
+  :host {
+    .fixed, button, header .flex.flex-wrap { display: none !important; }
+    .bg-white { box-shadow: none !important; }
+  }
+}

@@ -1,0 +1,438 @@
+import { Component, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
+import { MesasService, Mesa, MesasStats } from './mesas.service';
+import { ReservacionesService, Reservacion } from './reservaciones.service';
+import { Auth } from '../../auth/auth';
+import { Router } from '@angular/router';
+
+@Component({
+    selector: 'app-mesas',
+    templateUrl: './mesas.html',
+    standalone: false
+})
+export class Mesas implements OnInit, OnDestroy {
+    mesas: Mesa[] = [];
+    stats: MesasStats = { libre: 0, ocupada: 0, reservada: 0, mantenimiento: 0, total: 0 };
+    filteredMesas: Mesa[] = [];
+
+    isLoading = true;
+    error = '';
+    searchQuery = '';
+    activeFilter = 'todos';
+
+    showAddModal = false;
+    isSaving = false;
+    isAdmin = false;
+
+    autoRefreshEnabled = true;
+    autoRefreshSeconds = 60;
+    private refreshInterval: any;
+
+    nuevaMesa = {
+        numero: null as any,
+        capacidad: 4
+    };
+
+    // Reservaciones state
+    reservaciones: Reservacion[] = [];
+    currentReservationDate: string = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    showReservationsPanel = false;
+    showAddReservationModal = false;
+    isSavingReservation = false;
+
+    nuevaReservacion = {
+        mesa_id: null as any,
+        nombre_cliente: '',
+        fecha: this.currentReservationDate,
+        hora: '20:00',
+        personas: 2
+    };
+    isEditingReservation = false;
+    editingReservationId: number | null = null;
+
+    // Confirmation Modal State
+    showConfirmModal = false;
+    confirmModalTitle = '';
+    confirmModalMessage = '';
+    confirmModalAction: () => void = () => { };
+
+    requestConfirmation(title: string, message: string, action: () => void) {
+        this.confirmModalTitle = title;
+        this.confirmModalMessage = message;
+        this.confirmModalAction = action;
+        this.showConfirmModal = true;
+    }
+
+    executeConfirmation() {
+        if (this.confirmModalAction) {
+            this.confirmModalAction();
+        }
+        this.showConfirmModal = false;
+    }
+
+    closeConfirmation() {
+        this.showConfirmModal = false;
+    }
+
+    constructor(
+        private mesasService: MesasService,
+        private reservacionesService: ReservacionesService,
+        private cdr: ChangeDetectorRef,
+        private authService: Auth,
+        private router: Router
+    ) { }
+
+    ngOnInit() {
+        const role = localStorage.getItem('user_role');
+        if (role === 'admin' || role === '1') {
+            this.isAdmin = true;
+        }
+
+        this.loadMesas();
+        this.loadReservaciones();
+        this.startAutoRefresh();
+    }
+
+    ngOnDestroy() {
+        this.stopAutoRefresh();
+    }
+
+    toggleAutoRefresh() {
+        this.autoRefreshEnabled = !this.autoRefreshEnabled;
+        if (this.autoRefreshEnabled) {
+            this.startAutoRefresh();
+        } else {
+            this.stopAutoRefresh();
+        }
+    }
+
+    startAutoRefresh() {
+        this.autoRefreshSeconds = 60;
+        if (this.refreshInterval) {
+            clearInterval(this.refreshInterval);
+        }
+        this.refreshInterval = setInterval(() => {
+            this.autoRefreshSeconds--;
+            if (this.autoRefreshSeconds <= 0) {
+                this.loadMesas(true); // silent reload
+            }
+            this.cdr.detectChanges();
+        }, 1000);
+    }
+
+    stopAutoRefresh() {
+        if (this.refreshInterval) {
+            clearInterval(this.refreshInterval);
+        }
+        this.autoRefreshSeconds = 60;
+    }
+
+    loadMesas(silent = false) {
+        if (!silent) this.isLoading = true;
+
+        this.mesasService.getMesas(this.activeFilter).subscribe({
+            next: (res) => {
+                if (!res.error) {
+                    this.mesas = res.mesas;
+                    this.stats = res.stats;
+                    this.filterMesas();
+                } else {
+                    this.error = res.message || 'Error al cargar mesas';
+                }
+                this.isLoading = false;
+                if (this.autoRefreshEnabled) this.autoRefreshSeconds = 60;
+                this.cdr.detectChanges();
+            },
+            error: (err) => {
+                this.error = 'Error de conexión';
+                this.isLoading = false;
+                this.cdr.detectChanges();
+                console.error(err);
+            }
+        });
+    }
+
+    loadReservaciones() {
+        this.reservacionesService.getReservaciones(this.currentReservationDate).subscribe({
+            next: (res) => {
+                if (!res.error) {
+                    this.reservaciones = res.reservaciones;
+                }
+                this.cdr.detectChanges();
+            },
+            error: (err) => console.error(err)
+        });
+    }
+
+    onReservationDateChange() {
+        this.loadReservaciones();
+    }
+
+    openReservationsPanel() {
+        this.showReservationsPanel = true;
+        this.loadReservaciones();
+        this.stopAutoRefresh();
+    }
+
+    closeReservationsPanel() {
+        this.showReservationsPanel = false;
+        if (this.autoRefreshEnabled) this.startAutoRefresh();
+    }
+
+    openAddReservationModal() {
+        this.isEditingReservation = false;
+        this.editingReservationId = null;
+        this.nuevaReservacion = {
+            mesa_id: null as any,
+            nombre_cliente: '',
+            fecha: this.currentReservationDate,
+            hora: '20:00',
+            personas: 2
+        };
+        this.showAddReservationModal = true;
+    }
+
+    openEditReservationModal(res: Reservacion) {
+        this.isEditingReservation = true;
+        this.editingReservationId = res.id;
+        this.nuevaReservacion = {
+            mesa_id: res.mesa_id,
+            nombre_cliente: res.nombre_cliente,
+            fecha: res.fecha,
+            hora: res.hora.slice(0, 5), // Quitar los segundos si vienen del backend
+            personas: res.personas
+        };
+        this.showAddReservationModal = true;
+    }
+
+    closeAddReservationModal() {
+        this.showAddReservationModal = false;
+        this.isEditingReservation = false;
+        this.editingReservationId = null;
+    }
+
+    saveReservation() {
+        if (!this.nuevaReservacion.mesa_id || !this.nuevaReservacion.nombre_cliente || !this.nuevaReservacion.fecha || !this.nuevaReservacion.hora || !this.nuevaReservacion.personas) {
+            alert('Por favor complete todos los campos de la reservación.');
+            return;
+        }
+
+        this.isSavingReservation = true;
+
+        if (this.isEditingReservation && this.editingReservationId) {
+            this.reservacionesService.updateReservacion({ id: this.editingReservationId, ...this.nuevaReservacion }).subscribe({
+                next: (res) => {
+                    if (res.error) {
+                        alert(res.message);
+                    } else {
+                        this.closeAddReservationModal();
+                        this.loadReservaciones();
+                        this.loadMesas(true);
+                    }
+                    this.isSavingReservation = false;
+                },
+                error: () => {
+                    alert('Error al actualizar la reservación.');
+                    this.isSavingReservation = false;
+                }
+            });
+        } else {
+            this.reservacionesService.createReservacion(this.nuevaReservacion).subscribe({
+                next: (res) => {
+                    if (res.error) {
+                        alert(res.message);
+                    } else {
+                        this.closeAddReservationModal();
+                        this.loadReservaciones();
+                        this.loadMesas(true); // Actualiza de Libre a Reservada 
+                    }
+                    this.isSavingReservation = false;
+                },
+                error: () => {
+                    alert('Error al guardar la reservación.');
+                    this.isSavingReservation = false;
+                }
+            });
+        }
+    }
+
+    updateReservationStatus(res: Reservacion, newStatus: string) {
+        this.requestConfirmation('Actualizar Estado', `¿Marcar esta reservación como ${newStatus}?`, () => {
+            this.reservacionesService.updateEstado(res.id, newStatus).subscribe({
+                next: (response) => {
+                    if (response.error) {
+                        alert(response.message);
+                    } else {
+                        this.loadReservaciones();
+                        this.loadMesas(true); // Actualiza colores de mesa en el dashboard
+                    }
+                },
+                error: () => alert('Error al actualizar')
+            });
+        });
+    }
+
+    deleteReservation(res: Reservacion) {
+        this.requestConfirmation('Eliminar Reservación', `¿Eliminar reservación de ${res.nombre_cliente}?`, () => {
+            this.reservacionesService.deleteReservacion(res.id).subscribe({
+                next: (response) => {
+                    if (response.error) {
+                        alert(response.message);
+                    } else {
+                        this.loadReservaciones();
+                        this.loadMesas(true);
+                    }
+                },
+                error: () => alert('Error al eliminar')
+            });
+        });
+    }
+
+    // Helper logic to check if a mesa is reserved for TODAY
+    getTodayReservationForMesa(mesaId: number): Reservacion | undefined {
+        const today = new Date().toISOString().split('T')[0];
+        if (this.currentReservationDate !== today) { return undefined; }
+
+        return this.reservaciones.find(r => r.mesa_id === mesaId && r.estado === 'pendiente');
+    }
+
+    // Helper logic to check if a mesa is within 1 hour of a reservation
+    isMesaPreReserved(mesaId: number): boolean {
+        const res = this.getTodayReservationForMesa(mesaId);
+        if (!res) return false;
+
+        const now = new Date();
+        const resTime = new Date(`${res.fecha}T${res.hora}`);
+        const diffMs = resTime.getTime() - now.getTime();
+        const diffHours = diffMs / (1000 * 60 * 60);
+
+        // Si falta 1 hora o menos para la reservación (y no ha pasado más de 1 hora de atraso)
+        return diffHours <= 1 && diffHours >= -1;
+    }
+
+    getMesaDisplayState(mesa: Mesa): string {
+        // If it's already 'ocupada' or 'mantenimiento', respect that. 
+        // If it's 'libre' but within 2 hours of a reservation, visually show it as 'reservada'.
+        if (mesa.estado === 'libre' && this.isMesaPreReserved(mesa.id)) {
+            return 'reservada';
+        }
+        return mesa.estado;
+    }
+
+    filterMesas() {
+        let filtered = this.mesas;
+
+        // Búsqueda por numero de mesa
+        if (this.searchQuery.trim()) {
+            const q = this.searchQuery.toLowerCase();
+            filtered = filtered.filter(m => String(m.numero).includes(q));
+        }
+
+        this.filteredMesas = filtered;
+    }
+
+    setActiveFilter(filter: string) {
+        this.activeFilter = filter;
+        this.loadMesas();
+    }
+
+    onSearchChange() {
+        this.filterMesas();
+    }
+
+    updateEstado(mesa: Mesa, nuevoEstado: string) {
+        // Validación: No permitir ocupar una mesa pre-reservada (a menos que sea el cliente de la reservación, que se hace desde el panel de reservaciones marcándola como 'completada')
+        if (nuevoEstado === 'ocupada' && mesa.estado !== 'ocupada' && this.isMesaPreReserved(mesa.id)) {
+            this.requestConfirmation('Mesa Reservada', `La Mesa ${mesa.numero} tiene una reservación para las ${this.getTodayReservationForMesa(mesa.id)?.hora}. Si deseas ocuparla con los clientes de dicha reservación, por favor ve al panel de Reservaciones y selecciona 'Llegó'.`, () => { });
+            // Revert dropdown manually
+            setTimeout(() => {
+                this.cdr.detectChanges();
+            }, 50);
+            return;
+        }
+
+        const estadoBackup = mesa.estado;
+        mesa.estado = nuevoEstado as any;
+
+        this.mesasService.updateMesaEstado(mesa.id, nuevoEstado).subscribe({
+            next: (res) => {
+                if (res.error) {
+                    mesa.estado = estadoBackup;
+                    alert(res.message);
+                } else {
+                    this.loadMesas(true); // reload stats
+                }
+            },
+            error: () => {
+                mesa.estado = estadoBackup;
+                alert('Error al actualizar el estado');
+            }
+        });
+    }
+
+    deleteMesa(mesa: Mesa) {
+        this.requestConfirmation('Eliminar Mesa', `¿Estás seguro de que deseas eliminar permanentemente la Mesa ${mesa.numero}?`, () => {
+            this.mesasService.deleteMesa(mesa.id).subscribe({
+                next: (res) => {
+                    if (res.error) {
+                        alert(res.message);
+                    } else {
+                        this.mesas = this.mesas.filter(m => m.id !== mesa.id);
+                        this.filterMesas();
+                        this.loadMesas(true); // update stats
+                    }
+                },
+                error: () => alert('Error de red al intentar eliminar la mesa.')
+            });
+        });
+    }
+
+    openAddModal() {
+        this.nuevaMesa = {
+            numero: null as any,
+            capacidad: 4
+        };
+        this.showAddModal = true;
+        this.stopAutoRefresh();
+    }
+
+    closeAddModal() {
+        this.showAddModal = false;
+        if (this.autoRefreshEnabled) {
+            this.startAutoRefresh();
+        }
+    }
+
+    saveMesa() {
+        if (!this.nuevaMesa.numero || this.nuevaMesa.numero <= 0) {
+            alert('Por favor ingrese un número de mesa válido.');
+            return;
+        }
+
+        this.isSaving = true;
+        this.mesasService.createMesa(this.nuevaMesa.numero, this.nuevaMesa.capacidad).subscribe({
+            next: (res) => {
+                if (res.error) {
+                    alert(res.message);
+                } else {
+                    this.closeAddModal();
+                    this.loadMesas();
+                }
+                this.isSaving = false;
+            },
+            error: () => {
+                alert('Error del servidor al intentar crear la mesa.');
+                this.isSaving = false;
+            }
+        });
+    }
+
+    getEstadoColor(estado: string): string {
+        switch (estado) {
+            case 'libre': return 'bg-green-500 text-white';
+            case 'ocupada': return 'bg-red-500 text-white';
+            case 'reservada': return 'bg-yellow-500 text-white';
+            case 'mantenimiento': return 'bg-slate-500 text-white';
+            default: return 'bg-slate-400 text-white';
+        }
+    }
+}

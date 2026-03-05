@@ -1,0 +1,27 @@
+<div
+    class="flex h-screen w-full font-display bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased overflow-x-hidden relative">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div *ngIf="isSidebarOpen" (click)="isSidebarOpen = false"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 lg:hidden transition-opacity">
+    </div>
+
+    <!-- Sidebar wrapper: Fixed on mobile, static on desktop -->
+    <div class="fixed inset-y-0 left-0 z-50 lg:static lg:block transform transition-transform duration-300 w-[240px] flex-shrink-0 shadow-2xl lg:shadow-none"
+        [ngClass]="isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
+        <app-sidebar class="w-full h-full block"></app-sidebar>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden w-full lg:w-[calc(100%-240px)]">
+
+        <!-- Header -->
+        <app-navbar [title]="pageTitle" (toggleSidebar)="toggleSidebar()"></app-navbar>
+
+        <!-- Page Content -->
+        <main class="flex-1 p-4 lg:p-8 flex flex-col gap-8 w-full max-w-7xl mx-auto">
+            <router-outlet></router-outlet>
+        </main>
+
+    </div>
+</div>

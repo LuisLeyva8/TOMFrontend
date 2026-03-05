@@ -1,0 +1,139 @@
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener } from '@angular/core';
+import { DashboardService, DashboardStats } from './dashboard.service';
+
+@Component({
+  selector: 'app-dashboard',
+  standalone: false,
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.scss',
+})
+export class Dashboard implements OnInit, OnDestroy {
+  stats: DashboardStats | null = null;
+  isLoading = true;
+  isBackgroundLoading = false; // Soft reload state
+  error = '';
+
+  meserosActivosCount = 0;
+  private refreshIntervalId: any;
+
+  constructor(
+    private dashboardService: DashboardService,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit() {
+    this.loadStats();
+    this.setupAutoRefresh();
+  }
+
+  ngOnDestroy() {
+    if (this.refreshIntervalId) {
+      clearInterval(this.refreshIntervalId);
+    }
+  }
+
+  // Refresca al volver a enfocar la ventana o cambiar de pestaña
+  @HostListener('window:focus')
+  onWindowFocus() {
+    this.loadStats(true); // Soft reload
+  }
+
+  setupAutoRefresh() {
+    // 300000 ms = 5 minutos
+    this.refreshIntervalId = setInterval(() => {
+      this.loadStats(true); // Soft reload
+    }, 300000);
+  }
+
+  loadStats(isSoftReload?: boolean) {
+    if (!isSoftReload) {
+      this.isLoading = true;
+    } else {
+      this.isBackgroundLoading = true;
+    }
+    this.dashboardService.getStats('today').subscribe({
+      next: (data) => {
+        if (data.error) {
+          this.error = data.message || 'Error fetching stats';
+        } else {
+          this.stats = data;
+          this.meserosActivosCount = this.stats.meseros.filter(m => m.estado === 'activo').length;
+        }
+        this.isLoading = false;
+        this.isBackgroundLoading = false;
+        this.cdr.detectChanges(); // Emite el re-render manual
+      },
+      error: (err) => {
+        this.error = 'Error de conexión con el servidor.';
+        this.isLoading = false;
+        this.isBackgroundLoading = false;
+        this.cdr.detectChanges(); // Emite el re-render manual
+        console.error(err);
+      }
+    });
+  }
+
+  // Helper properties for products
+  getMaxPopular(): number {
+    if (!this.stats || !this.stats.productos_populares || this.stats.productos_populares.length === 0) {
+      return 1;
+    }
+    // As items are ordered by 'veces_ordenado' descending, the first is the highest
+    return Math.max(...this.stats.productos_populares.map(p => p.veces_ordenado));
+  }
+
+  // Helper functions for the template
+  getTotalCategorySales(): number {
+    if (!this.stats || !this.stats.ventas_por_categoria) return 1;
+    let categorySum = 0;
+    this.stats.ventas_por_categoria.forEach((c: any) => categorySum += c.total_ventas);
+    return this.stats.ventas.total_ventas > 0 ? Math.max(this.stats.ventas.total_ventas, categorySum) : (categorySum > 0 ? categorySum : 1);
+  }
+
+  getCategoryColor(index: number): string {
+    const colors = ['bg-primary', 'bg-blue-500', 'bg-emerald-500', 'bg-yellow-500', 'bg-purple-500'];
+    return colors[index % colors.length];
+  }
+
+  getCategoryHex(index: number): string {
+    const colors = ['#1E2A4A', '#3b82f6', '#10b981', '#eab308', '#a855f7'];
+    return colors[index % colors.length];
+  }
+
+  getDonutGradient(): string {
+    if (!this.stats || !this.stats.ventas_por_categoria || this.stats.ventas_por_categoria.length === 0) {
+      return 'conic-gradient(#f1f5f9 100%, #f1f5f9 0)';
+    }
+
+    let gradient = 'conic-gradient(';
+    let currentPercentage = 0;
+
+    // Calculate total from categories if the main total is 0 (e.g. mock data mismatch)
+    let categorySum = 0;
+    this.stats.ventas_por_categoria.forEach((c: any) => categorySum += c.total_ventas);
+    const total = this.stats.ventas.total_ventas > 0 ? Math.max(this.stats.ventas.total_ventas, categorySum) : (categorySum > 0 ? categorySum : 1);
+
+    this.stats.ventas_por_categoria.slice(0, 5).forEach((cat: any, index: number) => {
+      const percentage = (cat.total_ventas / total) * 100;
+      const color = this.getCategoryHex(index);
+
+      const start = currentPercentage;
+      currentPercentage += percentage;
+      const end = currentPercentage;
+
+      gradient += `${color} ${start}% ${end}%`;
+      // Check if it's not the last element
+      if (index < Math.min(this.stats!.ventas_por_categoria.length, 5) - 1) {
+        gradient += ', ';
+      }
+    });
+
+    // Fill the rest with light gray if it doesn't add up to 100% (due to omitted categories)
+    if (currentPercentage < 100) {
+      gradient += `, #f1f5f9 ${currentPercentage}% 100%`;
+    }
+
+    gradient += ')';
+    return gradient;
+  }
+}

@@ -1,0 +1,228 @@
+<!-- Loading State -->
+<div *ngIf="isLoading" class="flex justify-center items-center h-64">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+</div>
+
+<!-- Soft loader indicador -->
+<div *ngIf="isBackgroundLoading && !isLoading" class="fixed top-4 right-4 z-50 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full shadow-lg flex items-center gap-2 animate-fade-in-down">
+    <div class="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+    Actualizando información...
+</div>
+
+<!-- Error State -->
+<div *ngIf="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+    <strong class="font-bold">Error!</strong>
+    <span class="block sm:inline ml-2">{{ error }}</span>
+</div>
+
+<!-- Dashboard Content -->
+<div *ngIf="!isLoading && !error" class="flex flex-col gap-6">
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div
+            class="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col gap-2 relative overflow-hidden group">
+            <div
+                class="absolute -right-4 -top-4 w-24 h-24 bg-primary/5 rounded-full group-hover:scale-110 transition-transform">
+            </div>
+            <div class="flex justify-between items-start">
+                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Ventas Hoy</p>
+                <span
+                    class="material-symbols-outlined text-primary bg-primary/10 p-2 rounded-lg text-[20px]">payments</span>
+            </div>
+            <p class="text-2xl font-bold text-slate-800 dark:text-white mt-2">{{ stats?.ventas?.total_ventas || 0 |
+                currency:'MXN' }}</p>
+            <div class="flex items-center gap-1 text-sm font-medium text-green-600 mt-1">
+                <span>{{ stats?.ventas?.total_ordenes || 0 }} órdenes entregadas</span>
+            </div>
+        </div>
+
+        <div
+            class="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col gap-2 relative overflow-hidden group">
+            <div
+                class="absolute -right-4 -top-4 w-24 h-24 bg-yellow-500/5 rounded-full group-hover:scale-110 transition-transform">
+            </div>
+            <div class="flex justify-between items-start">
+                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Órdenes Pendientes</p>
+                <span
+                    class="material-symbols-outlined text-yellow-500 bg-yellow-500/10 p-2 rounded-lg text-[20px]">receipt_long</span>
+            </div>
+            <p class="text-2xl font-bold text-slate-800 dark:text-white mt-2">{{ stats?.ordenes_pendientes?.length || 0
+                }}</p>
+            <div class="flex items-center mt-1">
+                <span
+                    class="px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-500">
+                    En curso
+                </span>
+            </div>
+        </div>
+
+        <div
+            class="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col gap-2 relative overflow-hidden group">
+            <div
+                class="absolute -right-4 -top-4 w-24 h-24 bg-blue-500/5 rounded-full group-hover:scale-110 transition-transform">
+            </div>
+            <div class="flex justify-between items-start">
+                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Meseros activos</p>
+                <span
+                    class="material-symbols-outlined text-blue-500 bg-blue-500/10 p-2 rounded-lg text-[20px]">group</span>
+            </div>
+            <p class="text-2xl font-bold text-slate-800 dark:text-white mt-2">{{ meserosActivosCount }}</p>
+            <div class="flex items-center mt-1">
+                <span class="text-sm text-slate-500 dark:text-slate-400">De {{ stats?.meseros?.length || 0 }}
+                    registrados</span>
+            </div>
+        </div>
+
+        <div
+            class="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col gap-2 relative overflow-hidden group">
+            <div
+                class="absolute -right-4 -top-4 w-24 h-24 bg-emerald-500/5 rounded-full group-hover:scale-110 transition-transform">
+            </div>
+            <div class="flex justify-between items-start">
+                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Ocupación Mesas</p>
+                <span
+                    class="material-symbols-outlined text-emerald-500 bg-emerald-500/10 p-2 rounded-lg text-[20px]">table_restaurant</span>
+            </div>
+            <div class="flex items-center gap-4 mt-2">
+                <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ stats?.mesas?.porcentaje_ocupacion || 0
+                    }}%</p>
+                <!-- Simple pure CSS circular progress -->
+                <div class="relative w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 dark:bg-slate-700"
+                    [style.background]="'conic-gradient(#10b981 ' + (stats?.mesas?.porcentaje_ocupacion || 0) + '%, #f1f5f9 0)'">
+                    <div class="w-6 h-6 bg-white dark:bg-slate-800 rounded-full"></div>
+                </div>
+            </div>
+            <div class="flex items-center mt-1">
+                <span class="text-sm text-slate-500 dark:text-slate-400">{{ stats?.mesas?.mesas_ocupadas || 0 }}/{{
+                    stats?.mesas?.total_mesas || 0 }} mesas ocupadas</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Productos Populares (CSS Bar Chart) -->
+        <div
+            class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-base font-semibold text-slate-800 dark:text-white">Productos Populares</h3>
+                <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" (click)="loadStats(true)" title="Actualizar datos">
+                    <span class="material-symbols-outlined" [class.animate-spin]="isBackgroundLoading">refresh</span>
+                </button>
+            </div>
+
+            <div *ngIf="stats?.productos_populares?.length; else noDataChart"
+                class="flex-1 flex flex-col gap-4 w-full justify-center">
+                <div *ngFor="let producto of stats?.productos_populares?.slice(0, 5); let i = index" class="w-full">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="font-medium text-slate-700 dark:text-slate-300">{{ producto.producto }}</span>
+                        <span class="text-slate-500 dark:text-slate-400 font-bold bg-slate-100 dark:bg-slate-700 px-2 rounded">{{ producto.veces_ordenado }}</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-3">
+                        <div class="h-3 rounded-full transition-all duration-1000" 
+                             [ngClass]="getCategoryColor(i)" 
+                             [style.width.%]="(producto.veces_ordenado / getMaxPopular()) * 100"></div>
+                    </div>
+                </div>
+            </div>
+            <ng-template #noDataChart>
+                <div class="flex-1 flex items-center justify-center flex-col text-slate-400 text-sm h-48">
+                    <span class="material-symbols-outlined text-4xl mb-2 opacity-50">fastfood</span>
+                    Sin datos de productos populares en el período
+                </div>
+            </ng-template>
+        </div>
+
+        <!-- Donut Chart -->
+        <div
+            class="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-base font-semibold text-slate-800 dark:text-white">Ventas por categoría</h3>
+                <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+                    <span class="material-symbols-outlined">more_horiz</span>
+                </button>
+            </div>
+            <div class="flex-1 flex flex-col items-center justify-center gap-6"
+                *ngIf="stats?.ventas_por_categoria?.length">
+                <!-- CSS Donut Chart approximation -->
+                <div class="relative w-32 h-32 rounded-full flex items-center justify-center"
+                    [style.background]="getDonutGradient()">
+                    <div class="w-20 h-20 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center">
+                        <span class="text-lg font-bold text-slate-800 dark:text-white">100%</span>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-2 w-full">
+                    <div *ngFor="let cat of stats?.ventas_por_categoria?.slice(0, 5); let i = index"
+                        class="flex justify-between items-center text-sm">
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 rounded-full" [ngClass]="getCategoryColor(i)"></div>
+                            <span class="text-slate-600 dark:text-slate-300">{{ cat.categoria }}</span>
+                        </div>
+                        <span class="font-medium text-slate-800 dark:text-white">{{ (cat.total_ventas /
+                            getTotalCategorySales() * 100) | number:'1.0-0' }}%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 flex items-center justify-center" *ngIf="!stats?.ventas_por_categoria?.length">
+                <p class="text-sm text-slate-400">Sin datos de ventas por categoría</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div
+        class="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col mb-8">
+        <div class="flex justify-between items-center p-6 border-b border-slate-100 dark:border-slate-700">
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white">Órdenes Pendientes Recientes</h3>
+            <a class="text-sm font-medium text-primary hover:text-primary/80 transition-colors" href="#">Ver todas</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr
+                        class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">
+                        <th class="p-4 font-semibold">ID</th>
+                        <th class="p-4 font-semibold">Mesa</th>
+                        <th class="p-4 font-semibold">Mesero</th>
+                        <th class="p-4 font-semibold">Fecha</th>
+                        <th class="p-4 font-semibold">Estado</th>
+                        <th class="p-4 font-semibold text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm divide-y divide-slate-100 dark:divide-slate-700">
+                    <tr *ngFor="let orden of stats?.ordenes_pendientes?.slice(0, 10)"
+                        class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                        <td class="p-4 font-medium text-slate-800 dark:text-white">#{{ orden.id }}</td>
+                        <td class="p-4 text-slate-600 dark:text-slate-300">Mesa {{ orden.mesa }}</td>
+                        <td class="p-4 text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                            <div
+                                class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300">
+                                {{ orden.mesero_nombre ? orden.mesero_nombre.charAt(0).toUpperCase() : '?' }}
+                            </div>
+                            {{ orden.mesero_nombre || 'Desconocido' }}
+                        </td>
+                        <td class="p-4 text-slate-600 dark:text-slate-300">{{ orden.fecha | date:'shortTime' }}</td>
+                        <td class="p-4">
+                            <span
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400">
+                                PENDIENTE
+                            </span>
+                        </td>
+                        <td class="p-4 text-right">
+                            <button class="text-slate-400 hover:text-primary transition-colors">
+                                <span class="material-symbols-outlined text-[20px]">more_vert</span>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <tr *ngIf="!stats?.ordenes_pendientes?.length">
+                        <td colspan="7" class="p-8 text-center text-slate-500">
+                            No hay órdenes pendientes en este momento
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

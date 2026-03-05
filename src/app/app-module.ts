@@ -1,0 +1,48 @@
+import { NgModule } from '@angular/core';
+import { BrowserModule } from '@angular/platform-browser';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
+
+import { AppRoutingModule } from './app-routing-module';
+import { App } from './app';
+import { Login } from './auth/login/login';
+import { Sidebar } from './admin/layout/sidebar/sidebar';
+import { Navbar } from './admin/layout/navbar/navbar';
+import { AdminLayout } from './admin/layout/admin-layout/admin-layout';
+import { Dashboard } from './admin/dashboard/dashboard';
+import { Orders } from './admin/orders/orders/orders';
+import { Products } from './admin/products/products';
+import { Mesas } from './admin/mesas/mesas';
+import { ReservacionesService } from './admin/mesas/reservaciones.service';
+import { NotFoundComponent } from './not-found/not-found';
+import { JwtInterceptor } from './auth/jwt.interceptor';
+import { Empleados } from './admin/empleados/empleados';
+import { Reportes } from './admin/reportes/reportes';
+import { Inventario } from './admin/inventario/inventario';
+
+@NgModule({
+  declarations: [
+    App,
+    Login,
+    Sidebar,
+    Navbar,
+    AdminLayout,
+    Dashboard,
+    Orders,
+    Products,
+    Mesas,
+    NotFoundComponent,
+    Empleados,
+    Reportes,
+    Inventario,
+  ],
+  imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule],
+  providers: [
+    provideHttpClient(withInterceptorsFromDi()),
+    ReservacionesService,
+    { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
+  ],
+  bootstrap: [App],
+})
+export class AppModule { }

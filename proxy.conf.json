@@ -1,0 +1,14 @@
+{
+    "/api": {
+        "target": "https://vf0n1rkr-8080.usw3.devtunnels.ms",
+        "secure": false
+    },
+    "/logout.php": {
+        "target": "https://vf0n1rkr-8080.usw3.devtunnels.ms",
+        "secure": false
+    },
+    "/uploads": {
+        "target": "https://vf0n1rkr-8080.usw3.devtunnels.ms",
+        "secure": false
+    }
+}
