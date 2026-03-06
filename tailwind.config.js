@@ -7,19 +7,36 @@ module.exports = {
     theme: {
         extend: {
             colors: {
-                "primary": "#f36d44",
-                "background-light": "#F5F7FA",
-                "background-dark": "#221410",
+                brand: {
+                    blue: "var(--brand-blue)",
+                    orange: "var(--brand-orange)",
+                    "orange-hover": "var(--brand-orange-hover)",
+                },
+                surface: {
+                    background: "var(--bg-light)",
+                    card: "var(--surface-card)",
+                    "background-dark": "var(--bg-dark)",
+                    "card-dark": "var(--surface-card-dark)",
+                },
+                // Mapeos antiguos para compatibilidad
+                "primary": "var(--brand-blue)",
+                "secondary": "var(--brand-orange)",
+                "background-light": "var(--bg-light)",
+                "background-dark": "var(--bg-dark)",
             },
             fontFamily: {
+                "sans": ["Inter", "sans-serif"],
                 "display": ["Plus Jakarta Sans", "sans-serif"]
             },
             borderRadius: {
-                "DEFAULT": "0.25rem",
-                "lg": "0.5rem",
                 "xl": "0.75rem",
-                "full": "9999px"
+                "2xl": "1rem",
+                "3xl": "1.5rem",
             },
+            boxShadow: {
+                'premium': '0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05)',
+                'elevated': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            }
         },
     },
     plugins: [],
