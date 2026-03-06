@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -24,7 +25,7 @@ export interface ReservacionesResponse {
     providedIn: 'root'
 })
 export class ReservacionesService {
-    private apiUrl = '/api/reservaciones.php';
+    private apiUrl = environment.apiUrl + '/api/reservaciones.php';
 
     constructor(private http: HttpClient) { }
 

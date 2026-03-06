@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../../auth/auth';
 
@@ -36,7 +36,18 @@ export class Sidebar implements OnInit {
   userInitials: string = 'A';
   isUserMenuOpen: boolean = false;
 
-  constructor(private authService: Auth, private router: Router) { }
+  constructor(
+    private authService: Auth,
+    private router: Router,
+    private eRef: ElementRef
+  ) { }
+
+  @HostListener('document:click', ['$event'])
+  clickout(event: any) {
+    if (!this.eRef.nativeElement.contains(event.target)) {
+      this.isUserMenuOpen = false;
+    }
+  }
 
   ngOnInit(): void {
     const roleId = localStorage.getItem('user_role');

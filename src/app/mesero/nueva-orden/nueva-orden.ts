@@ -17,6 +17,10 @@ export class NuevaOrden implements OnInit {
     mesa = '';
     comentarios = '';
 
+    /** Si viene con orden_id, estamos en modo "agregar productos a orden existente" */
+    modoAgregar = false;
+    ordenId: number | null = null;
+
     productos: Producto[] = [];
     categorias: string[] = [];
     categoriaActiva = '';
@@ -36,7 +40,13 @@ export class NuevaOrden implements OnInit {
     ) { }
 
     ngOnInit(): void {
-        this.mesa = this.route.snapshot.queryParamMap.get('mesa') || '';
+        const ordenIdParam = this.route.snapshot.queryParamMap.get('orden_id');
+        if (ordenIdParam) {
+            this.modoAgregar = true;
+            this.ordenId = +ordenIdParam;
+        } else {
+            this.mesa = this.route.snapshot.queryParamMap.get('mesa') || '';
+        }
         this.loadProductos();
     }
 
@@ -116,7 +126,7 @@ export class NuevaOrden implements OnInit {
 
     // ── Enviar ───────────────────────────────────────────
     confirmarOrden(): void {
-        if (!this.mesa || this.carrito.length === 0) return;
+        if (this.carrito.length === 0) return;
         this.enviando = true;
         this.error = '';
 
@@ -125,24 +135,48 @@ export class NuevaOrden implements OnInit {
             cantidad: c.cantidad
         }));
 
-        this.meseroService.crearOrden({ mesa: this.mesa, comentarios: this.comentarios, items }).subscribe({
-            next: (res) => {
-                if (!res.error) {
-                    this.success = `¡Orden #${res.orden_id} creada! Total: ${this.formatMonto(res.total ?? 0)}`;
-                    this.carrito = [];
-                    setTimeout(() => this.router.navigate(['/mesero/mesas']), 2000);
-                } else {
-                    this.error = res.message || 'Error al crear la orden';
+        if (this.modoAgregar && this.ordenId) {
+            // Modo agregar: añadir items a orden existente
+            this.meseroService.agregarItems(this.ordenId, items).subscribe({
+                next: (res) => {
+                    if (!res.error) {
+                        this.success = `¡Productos agregados! Nuevo total: ${this.formatMonto(res.total ?? 0)}`;
+                        this.carrito = [];
+                        setTimeout(() => this.router.navigate(['/mesero/mesas']), 2000);
+                    } else {
+                        this.error = res.message || 'Error al agregar los productos';
+                    }
+                    this.enviando = false;
+                    this.cdr.detectChanges();
+                },
+                error: () => {
+                    this.error = 'Error de conexión al agregar productos';
+                    this.enviando = false;
+                    this.cdr.detectChanges();
                 }
-                this.enviando = false;
-                this.cdr.detectChanges();
-            },
-            error: () => {
-                this.error = 'Error de conexión al enviar la orden';
-                this.enviando = false;
-                this.cdr.detectChanges();
-            }
-        });
+            });
+        } else {
+            // Modo normal: crear nueva orden
+            if (!this.mesa) { this.enviando = false; return; }
+            this.meseroService.crearOrden({ mesa: this.mesa, comentarios: this.comentarios, items }).subscribe({
+                next: (res) => {
+                    if (!res.error) {
+                        this.success = `¡Orden #${res.orden_id} creada! Total: ${this.formatMonto(res.total ?? 0)}`;
+                        this.carrito = [];
+                        setTimeout(() => this.router.navigate(['/mesero/mesas']), 2000);
+                    } else {
+                        this.error = res.message || 'Error al crear la orden';
+                    }
+                    this.enviando = false;
+                    this.cdr.detectChanges();
+                },
+                error: () => {
+                    this.error = 'Error de conexión al enviar la orden';
+                    this.enviando = false;
+                    this.cdr.detectChanges();
+                }
+            });
+        }
     }
 
     // ── Helpers ──────────────────────────────────────────

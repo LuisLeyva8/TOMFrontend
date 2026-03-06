@@ -20,7 +20,7 @@
 
     <!-- User Profile Footer -->
     <div class="p-4 border-t border-slate-700 relative">
-        <div (click)="isUserMenuOpen = !isUserMenuOpen"
+        <div (click)="$event.stopPropagation(); isUserMenuOpen = !isUserMenuOpen"
             class="flex items-center gap-3 hover:bg-white/5 p-2 rounded-lg cursor-pointer transition-colors relative">
             <div class="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold">
                 {{ userInitials }}

@@ -29,6 +29,10 @@ export class Orders implements OnInit {
   esAdmin = false;
   currentDate = new Date();
 
+  // Pagination
+  limit = 50;
+  currentPage = 1;
+
   constructor(
     private ordersService: OrdersService,
     private authService: Auth,
@@ -47,7 +51,10 @@ export class Orders implements OnInit {
     this.error = '';
 
     // Clean empty filters before sending request
-    const params: any = {};
+    const params: any = {
+      limit: this.limit,
+      offset: (this.currentPage - 1) * this.limit
+    };
     if (this.filtrosActuales.fecha) params.fecha = this.filtrosActuales.fecha;
     if (this.filtrosActuales.mesa) params.mesa = this.filtrosActuales.mesa;
     if (this.filtrosActuales.estado) params.estado = this.filtrosActuales.estado;
@@ -74,6 +81,7 @@ export class Orders implements OnInit {
   }
 
   aplicarFiltros(): void {
+    this.currentPage = 1;
     this.loadOrders();
   }
 
@@ -84,6 +92,13 @@ export class Orders implements OnInit {
       estado: '',
       mesero_id: ''
     };
+    this.currentPage = 1;
+    this.loadOrders();
+  }
+
+  goToPage(page: number): void {
+    if (page < 1) return;
+    this.currentPage = page;
     this.loadOrders();
   }
 
@@ -98,7 +113,7 @@ export class Orders implements OnInit {
         return 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400';
       case 'entregado':
       case 'completada':
-        return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
+        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400';
       case 'cancelada':
         return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
       default:

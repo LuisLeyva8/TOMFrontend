@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -39,7 +40,7 @@ export interface EmpleadosResponse {
     providedIn: 'root'
 })
 export class EmpleadosService {
-    private apiUrl = '/api/empleados.php';
+    private apiUrl = environment.apiUrl + '/api/empleados.php';
 
     constructor(private http: HttpClient) { }
 

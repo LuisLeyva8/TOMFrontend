@@ -55,6 +55,7 @@
                     class="w-full rounded-md border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 px-3 py-2">
                     <option value="">Todos los estados</option>
                     <option value="pendiente">Pendiente</option>
+                    <option value="por_pagar">Por Pagar</option>
                     <option value="preparacion">Preparando</option>
                     <option value="listo">Listo</option>
                     <option value="entregado">Entregado</option>
@@ -158,9 +159,25 @@
             </table>
         </div>
         <div
-            class="bg-slate-50 dark:bg-slate-800/80 px-4 py-3 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 text-right flex justify-between items-center">
-            <span>Resultados: {{ ordenes.length }}</span>
-            <span>Última actualización: {{ currentDate | date:'mediumTime' }}</span>
+            class="bg-slate-50 dark:bg-slate-800/80 px-4 py-3 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <span>Resultados: {{ ordenes.length }}</span>
+                <span class="hidden sm:inline">Última actualización: {{ currentDate | date:'mediumTime' }}</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1 || isLoading"
+                    class="p-1 px-3 rounded border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 disabled:opacity-50 transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">chevron_left</span> Anterior
+                </button>
+                <div class="px-3 py-1 font-bold text-slate-800 dark:text-white bg-slate-200 dark:bg-slate-600 rounded">
+                    Página {{ currentPage }}
+                </div>
+                <button (click)="goToPage(currentPage + 1)" [disabled]="ordenes.length < limit || isLoading"
+                    class="p-1 px-3 rounded border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 disabled:opacity-50 transition-colors flex items-center gap-1">
+                    Siguiente <span class="material-symbols-outlined text-sm">chevron_right</span>
+                </button>
+            </div>
         </div>
     </div>
 </div>

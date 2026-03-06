@@ -91,7 +91,7 @@
 <!-- ═══ MODAL: Detalle de Orden ═══════════════════════════════════════ -->
 <div *ngIf="showDetalleModal"
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-    (click)="showDetalleModal = false; detalleOrden = null">
+    (click)="cerrarDetalle()">
     <div class="bg-[#1e293b] rounded-2xl border border-slate-700/60 shadow-2xl w-full max-w-lg overflow-hidden"
         (click)="$event.stopPropagation()">
         <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700/60">
@@ -99,8 +99,7 @@
                 <span class="material-symbols-outlined text-emerald-400">receipt_long</span>
                 Detalle de Orden
             </h3>
-            <button (click)="showDetalleModal = false; detalleOrden = null"
-                class="text-slate-400 hover:text-white transition-colors">
+            <button (click)="cerrarDetalle()" class="text-slate-400 hover:text-white transition-colors">
                 <span class="material-symbols-outlined">close</span>
             </button>
         </div>
@@ -142,21 +141,36 @@
                             class="flex items-center px-4 py-3 text-sm bg-[#0f172a]">
                             <span class="flex-1 text-slate-200 font-medium">{{ item.nombre }}</span>
                             <span class="w-12 text-center text-slate-400">{{ item.cantidad }}</span>
-                            <span class="w-24 text-right text-orange-400 font-bold">{{ formatMonto(item.subtotal)
+                            <span class="w-24 text-right text-orange-400 font-bold mr-4">{{ formatMonto(item.subtotal)
                                 }}</span>
+
+                            <button
+                                *ngIf="!['completada','cancelado','por_pagar'].includes(detalleOrden.estado?.toLowerCase())"
+                                (click)="abrirCancelarItem(detalleOrden.id, item)"
+                                class="text-slate-500 hover:text-red-400 transition-colors"
+                                title="Cancelar este producto">
+                                <span class="material-symbols-outlined text-lg">close</span>
+                            </button>
                         </div>
                     </div>
                 </div>
-                <div *ngIf="!['completada','cancelado'].includes(detalleOrden.estado?.toLowerCase())"
-                    class="flex gap-2">
-                    <button (click)="completarOrden(detalleOrden.id)"
-                        class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
-                        <span class="material-symbols-outlined text-[18px]">check_circle</span> Completar
+                <div *ngIf="!['completada','cancelado','por_pagar'].includes(detalleOrden.estado?.toLowerCase())"
+                    class="flex flex-col gap-2 mt-4">
+                    <button (click)="cerrarCuenta(detalleOrden.id)" [disabled]="cerrandoCuenta" class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold
+                         py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+                        {{ cerrandoCuenta ? 'Cerrando...' : 'Cerrar cuenta' }}
                     </button>
-                    <button (click)="abrirCancelar(detalleOrden.id); showDetalleModal = false"
-                        class="flex-1 bg-red-900/40 hover:bg-red-700 text-red-400 hover:text-white font-semibold py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
-                        <span class="material-symbols-outlined text-[18px]">cancel</span> Cancelar
+                    <button (click)="abrirCancelar(detalleOrden.id); cerrarDetalle()"
+                        class="w-full bg-red-900/40 hover:bg-red-700 text-red-400 hover:text-white font-semibold py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">cancel</span> Cancelar Orden Completa
                     </button>
+                </div>
+
+                <div *ngIf="detalleOrden.estado === 'por_pagar'"
+                    class="mt-4 bg-orange-900/40 border border-orange-700/50 rounded-lg p-3 text-center text-orange-300 text-sm font-semibold">
+                    <span class="material-symbols-outlined align-middle text-lg mr-1">info</span>
+                    La cuenta está cerrada y pendiente de cobro.
                 </div>
             </ng-container>
         </div>
@@ -166,14 +180,14 @@
 <!-- ═══ MODAL: Cancelar Orden ═════════════════════════════════════════ -->
 <div *ngIf="showCancelarModal"
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-    (click)="showCancelarModal = false">
+    (click)="cerrarCancelar()">
     <div class="bg-[#1e293b] rounded-2xl border border-red-900/40 shadow-2xl w-full max-w-md"
         (click)="$event.stopPropagation()">
         <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700/60">
             <h3 class="text-red-400 font-bold text-lg flex items-center gap-2">
                 <span class="material-symbols-outlined">warning</span> Cancelar Orden
             </h3>
-            <button (click)="showCancelarModal = false" class="text-slate-400 hover:text-white transition-colors">
+            <button (click)="cerrarCancelar()" class="text-slate-400 hover:text-white transition-colors">
                 <span class="material-symbols-outlined">close</span>
             </button>
         </div>
@@ -193,7 +207,7 @@
         </textarea>
             </div>
             <div class="flex gap-3">
-                <button (click)="showCancelarModal = false"
+                <button (click)="cerrarCancelar()"
                     class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2.5 rounded-lg text-sm transition-colors">
                     Atrás
                 </button>
@@ -204,6 +218,69 @@
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                     </svg>
                     {{ cancelando ? 'Cancelando...' : 'Confirmar cancelación' }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: Cancelar Item (Producto Individual)
+     ═══════════════════════════════════════════════════ -->
+<div *ngIf="showCancelarItemModal"
+    class="fixed inset-[0] z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+    (click)="cerrarCancelarItem()">
+    <div class="bg-[#1e293b] rounded-2xl border border-red-900/40 shadow-2xl w-full max-w-sm"
+        (click)="$event.stopPropagation()">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700/60">
+            <h3 class="text-red-400 font-bold text-lg flex items-center gap-2">
+                <span class="material-symbols-outlined">warning</span> Cancelar Producto
+            </h3>
+            <button (click)="cerrarCancelarItem()" class="text-slate-400 hover:text-white transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div class="p-6 flex flex-col gap-4">
+            <div class="bg-red-900/20 rounded-xl p-3 border border-red-900/30">
+                <p class="text-slate-300 text-sm mb-1">Producto a cancelar:</p>
+                <p class="text-white font-semibold">{{ cancelItemData.productoNombre }}</p>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label class="text-slate-300 text-sm font-semibold">Cantidad a cancelar (Max: {{
+                    cancelItemData.maxCantidad }})</label>
+                <input type="number" [(ngModel)]="cancelItemData.cantidad" [max]="cancelItemData.maxCantidad" min="1"
+                    class="w-full bg-[#0f172a] border border-slate-600 text-white rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 outline-none">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label class="text-slate-300 text-sm font-semibold">Motivo *</label>
+                <select [(ngModel)]="cancelItemMotivo"
+                    class="w-full bg-[#0f172a] border border-slate-600 text-white rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-500 outline-none">
+                    <option value="">Selecciona un motivo...</option>
+                    <option *ngFor="let m of cancelMotivoOpciones" [value]="m">{{ m }}</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label class="text-slate-300 text-sm font-semibold">Comentarios / Justificación</label>
+                <textarea [(ngModel)]="cancelItemComentarios" rows="2" placeholder="Información adicional..."
+                    class="w-full bg-[#0f172a] border border-slate-600 text-white rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none resize-none placeholder-slate-600"></textarea>
+            </div>
+
+            <div class="flex gap-3">
+                <button (click)="cerrarCancelarItem()"
+                    class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2.5 rounded-lg text-sm transition-colors">
+                    Atrás
+                </button>
+                <button (click)="confirmarCancelacionItem()"
+                    [disabled]="!cancelItemMotivo || cancelItemData.cantidad < 1 || cancelItemData.cantidad > cancelItemData.maxCantidad || cancelandoItem"
+                    class="flex-1 bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+                    <svg *ngIf="cancelandoItem" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                    </svg>
+                    {{ cancelandoItem ? 'Guardando...' : 'Retirar Item' }}
                 </button>
             </div>
         </div>

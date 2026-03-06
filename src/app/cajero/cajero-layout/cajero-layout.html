@@ -31,7 +31,7 @@
                     <span class="text-white text-sm font-semibold">{{ userName }}</span>
                     <span class="text-slate-400 text-xs">Cajero</span>
                 </div>
-                <button (click)="isUserMenuOpen = !isUserMenuOpen"
+                <button (click)="$event.stopPropagation(); isUserMenuOpen = !isUserMenuOpen"
                     class="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center hover:bg-blue-700 transition-colors">
                     {{ userInitials }}
                 </button>

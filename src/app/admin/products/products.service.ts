@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -23,7 +24,7 @@ export interface ProductsResponse {
     providedIn: 'root'
 })
 export class ProductsService {
-    private apiUrl = '/api/productos.php';
+    private apiUrl = environment.apiUrl + '/api/productos.php';
 
     constructor(private http: HttpClient) { }
 

@@ -34,7 +34,7 @@ export class Mesas implements OnInit, OnDestroy {
 
     // Reservaciones state
     reservaciones: Reservacion[] = [];
-    currentReservationDate: string = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    currentReservationDate: string = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD local
     showReservationsPanel = false;
     showAddReservationModal = false;
     isSavingReservation = false;
@@ -289,7 +289,7 @@ export class Mesas implements OnInit, OnDestroy {
 
     // Helper logic to check if a mesa is reserved for TODAY
     getTodayReservationForMesa(mesaId: number): Reservacion | undefined {
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Date().toLocaleDateString('en-CA');
         if (this.currentReservationDate !== today) { return undefined; }
 
         return this.reservaciones.find(r => r.mesa_id === mesaId && r.estado === 'pendiente');

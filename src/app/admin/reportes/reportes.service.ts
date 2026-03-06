@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -27,9 +28,9 @@ export interface VentaMesero {
 }
 
 export interface MesaUtilizacion {
-    mesa: number | string;
+    mesa?: number | string;
     numero?: number | string;
-    num_ordenes: number;
+    num_ordenes?: number;
     usos?: number;
     tiempo_promedio: number;
     total?: number;
@@ -57,7 +58,7 @@ export type TipoReporte = 'ventas' | 'productos' | 'meseros' | 'mesas' | 'todos'
 })
 export class ReportesService {
 
-    private readonly apiUrl = '/api/generar_reporte.php';
+    private readonly apiUrl = environment.apiUrl + '/api/generar_reporte.php';
 
     constructor(private http: HttpClient) { }
 

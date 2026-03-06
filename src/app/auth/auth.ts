@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
@@ -15,7 +16,7 @@ export interface LoginResponse {
 })
 export class Auth {
   // Using relative path assuming development proxy or same-origin deployment
-  private apiUrl = '/api/login_angular.php';
+  private apiUrl = environment.apiUrl + '/api/login_angular.php';
 
   constructor(private http: HttpClient) { }
 
@@ -48,7 +49,7 @@ export class Auth {
     localStorage.removeItem('user_role');
     localStorage.removeItem('user_name');
     localStorage.removeItem('jwt_token');
-    return this.http.get('/logout.php', { withCredentials: true, responseType: 'text' });
+    return this.http.get(environment.apiUrl + '/logout.php', { withCredentials: true, responseType: 'text' });
   }
 
   isLoggedIn(): boolean {

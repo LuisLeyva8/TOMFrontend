@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -30,7 +31,7 @@ export interface MesasResponse {
     providedIn: 'root'
 })
 export class MesasService {
-    private apiUrl = '/api/mesas.php';
+    private apiUrl = environment.apiUrl + '/api/mesas.php';
 
     constructor(private http: HttpClient) { }
 

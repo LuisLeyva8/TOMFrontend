@@ -4,7 +4,8 @@
 </div>
 
 <!-- Soft loader indicador -->
-<div *ngIf="isBackgroundLoading && !isLoading" class="fixed top-4 right-4 z-50 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full shadow-lg flex items-center gap-2 animate-fade-in-down">
+<div *ngIf="isBackgroundLoading && !isLoading"
+    class="fixed top-4 right-4 z-50 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-full shadow-lg flex items-center gap-2 animate-fade-in-down">
     <div class="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
     Actualizando información...
 </div>
@@ -106,7 +107,8 @@
             class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col">
             <div class="flex justify-between items-center mb-6">
                 <h3 class="text-base font-semibold text-slate-800 dark:text-white">Productos Populares</h3>
-                <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" (click)="loadStats(true)" title="Actualizar datos">
+                <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" (click)="loadStats(true)"
+                    title="Actualizar datos">
                     <span class="material-symbols-outlined" [class.animate-spin]="isBackgroundLoading">refresh</span>
                 </button>
             </div>
@@ -116,12 +118,13 @@
                 <div *ngFor="let producto of stats?.productos_populares?.slice(0, 5); let i = index" class="w-full">
                     <div class="flex justify-between text-sm mb-1">
                         <span class="font-medium text-slate-700 dark:text-slate-300">{{ producto.producto }}</span>
-                        <span class="text-slate-500 dark:text-slate-400 font-bold bg-slate-100 dark:bg-slate-700 px-2 rounded">{{ producto.veces_ordenado }}</span>
+                        <span
+                            class="text-slate-500 dark:text-slate-400 font-bold bg-slate-100 dark:bg-slate-700 px-2 rounded">{{
+                            producto.veces_ordenado }}</span>
                     </div>
                     <div class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-3">
-                        <div class="h-3 rounded-full transition-all duration-1000" 
-                             [ngClass]="getCategoryColor(i)" 
-                             [style.width.%]="(producto.veces_ordenado / getMaxPopular()) * 100"></div>
+                        <div class="h-3 rounded-full transition-all duration-1000" [ngClass]="getCategoryColor(i)"
+                            [style.width.%]="(producto.veces_ordenado / getMaxPopular()) * 100"></div>
                     </div>
                 </div>
             </div>
@@ -174,8 +177,9 @@
     <div
         class="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col mb-8">
         <div class="flex justify-between items-center p-6 border-b border-slate-100 dark:border-slate-700">
-            <h3 class="text-lg font-bold text-slate-800 dark:text-white">Órdenes Pendientes Recientes</h3>
-            <a class="text-sm font-medium text-primary hover:text-primary/80 transition-colors" href="#">Ver todas</a>
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white">Órdenes Recientes</h3>
+            <a class="text-sm font-medium text-primary hover:text-primary/80 transition-colors cursor-pointer"
+                routerLink="/admin/orders">Ver todas</a>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -204,11 +208,12 @@
                         </td>
                         <td class="p-4 text-slate-600 dark:text-slate-300">{{ orden.fecha | date:'shortTime' }}</td>
                         <td class="p-4">
-                            <span
-                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400">
-                                PENDIENTE
+                            <span [ngClass]="getEstadoClasses(orden.estado)"
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium uppercase">
+                                {{ orden.estado }}
                             </span>
                         </td>
+
                         <td class="p-4 text-right">
                             <button class="text-slate-400 hover:text-primary transition-colors">
                                 <span class="material-symbols-outlined text-[20px]">more_vert</span>

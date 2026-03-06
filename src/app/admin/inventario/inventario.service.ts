@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -71,7 +72,7 @@ export interface FiltrosInventario {
 @Injectable({ providedIn: 'root' })
 export class InventarioService {
 
-    private readonly url = '/api/inventario.php';
+    private readonly url = environment.apiUrl + '/api/inventario.php';
 
     constructor(private http: HttpClient) { }
 

@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -82,7 +83,7 @@ export interface CorteDetalleResponse {
     providedIn: 'root'
 })
 export class CajeroService {
-    private apiUrl = '/api/cajero.php';
+    private apiUrl = environment.apiUrl + '/api/cajero.php';
 
     constructor(private http: HttpClient) { }
 

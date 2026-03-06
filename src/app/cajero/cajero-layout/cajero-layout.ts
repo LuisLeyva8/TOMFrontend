@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../auth/auth';
 
@@ -17,7 +17,18 @@ export class CajeroLayout implements OnInit {
         { label: 'Caja', icon: 'point_of_sale', route: '/cajero/caja' },
     ];
 
-    constructor(private authService: Auth, private router: Router) { }
+    constructor(
+        private authService: Auth,
+        private router: Router,
+        private eRef: ElementRef
+    ) { }
+
+    @HostListener('document:click', ['$event'])
+    clickout(event: any) {
+        if (!this.eRef.nativeElement.contains(event.target)) {
+            this.isUserMenuOpen = false;
+        }
+    }
 
     ngOnInit(): void {
         const name = localStorage.getItem('user_name') || 'Cajero';

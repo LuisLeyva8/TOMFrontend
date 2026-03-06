@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -29,7 +30,7 @@ export interface DashboardStats {
     providedIn: 'root'
 })
 export class DashboardService {
-    private apiUrl = '/api/get_dashboard_stats.php';
+    private apiUrl = environment.apiUrl + '/api/get_dashboard_stats.php';
 
     constructor(private http: HttpClient) { }
 

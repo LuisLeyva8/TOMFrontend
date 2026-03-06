@@ -11,7 +11,7 @@ export class MisOrdenes implements OnInit {
     ordenes: OrdenMesero[] = [];
     isLoading = true;
     error = '';
-    filtroFecha = new Date().toISOString().slice(0, 10);
+    filtroFecha = new Date().toLocaleDateString('en-CA');
 
     // Modal detalle
     showDetalleModal = false;
@@ -23,7 +23,21 @@ export class MisOrdenes implements OnInit {
     cancelOrdenId = 0;
     cancelMotivo = '';
     cancelComentarios = '';
+    cerrandoCuenta = false;
     cancelando = false;
+
+    // Modal cancelar item
+    showCancelarItemModal = false;
+    cancelItemData = {
+        orden_id: 0,
+        producto_id: 0,
+        cantidad: 1,
+        maxCantidad: 1,
+        productoNombre: ''
+    };
+    cancelItemMotivo = '';
+    cancelItemComentarios = '';
+    cancelandoItem = false;
     cancelMotivoOpciones = [
         'Error en toma de pedido',
         'Cliente se retiró',
@@ -71,11 +85,20 @@ export class MisOrdenes implements OnInit {
         });
     }
 
+    cerrarDetalle(): void {
+        this.showDetalleModal = false;
+        this.detalleOrden = null;
+    }
+
     abrirCancelar(orden_id: number): void {
         this.cancelOrdenId = orden_id;
         this.cancelMotivo = '';
         this.cancelComentarios = '';
         this.showCancelarModal = true;
+    }
+
+    cerrarCancelar(): void {
+        this.showCancelarModal = false;
     }
 
     confirmarCancelacion(): void {
@@ -102,6 +125,73 @@ export class MisOrdenes implements OnInit {
         });
     }
 
+    cerrarCuenta(orden_id: number): void {
+        if (!confirm('¿Seguro que deseas cerrar esta cuenta? Una vez cerrada, pasará a caja para su cobro y no se podrán agregar más productos.')) return;
+        this.cerrandoCuenta = true;
+        this.meseroService.cerrarCuenta(orden_id).subscribe({
+            next: (res) => {
+                this.cerrandoCuenta = false;
+                if (!res.error) {
+                    this.verDetalle(orden_id);
+                    this.loadOrdenes();
+                } else {
+                    alert(res.message || 'Error al cerrar cuenta');
+                }
+            },
+            error: () => {
+                this.cerrandoCuenta = false;
+                alert('Error de conexión al cerrar cuenta');
+            }
+        });
+    }
+
+    abrirCancelarItem(orden_id: number, item: any): void {
+        this.cancelItemData = {
+            orden_id: orden_id,
+            producto_id: item.producto_id,
+            cantidad: 1,
+            maxCantidad: item.cantidad,
+            productoNombre: item.nombre
+        };
+        this.cancelItemMotivo = '';
+        this.cancelItemComentarios = '';
+        this.showCancelarItemModal = true;
+    }
+
+    cerrarCancelarItem(): void {
+        this.showCancelarItemModal = false;
+    }
+
+    confirmarCancelacionItem(): void {
+        if (!this.cancelItemMotivo || this.cancelItemData.cantidad < 1 || this.cancelItemData.cantidad > this.cancelItemData.maxCantidad) return;
+
+        this.cancelandoItem = true;
+        this.meseroService.cancelarItem(
+            this.cancelItemData.orden_id,
+            this.cancelItemData.producto_id,
+            this.cancelItemData.cantidad,
+            this.cancelItemMotivo,
+            this.cancelItemComentarios
+        ).subscribe({
+            next: (res) => {
+                this.cancelandoItem = false;
+                this.showCancelarItemModal = false;
+                if (!res.error) {
+                    alert('Producto(s) cancelado(s) exitosamente');
+                    // Recargar detalles y tabla
+                    this.verDetalle(this.cancelItemData.orden_id);
+                    this.loadOrdenes();
+                } else {
+                    alert(res.message || 'Error al cancelar producto');
+                }
+            },
+            error: () => {
+                this.cancelandoItem = false;
+                alert('Error de conexión al cancelar producto');
+            }
+        });
+    }
+
     // Helpers
     getEstadoClase(estado: string): string {
         switch (estado?.toLowerCase()) {
@@ -109,6 +199,8 @@ export class MisOrdenes implements OnInit {
             case 'preparacion':
             case 'preparando': return 'bg-blue-900/40 text-blue-300 border-blue-700/50';
             case 'listo': return 'bg-emerald-900/40 text-emerald-300 border-emerald-700/50';
+            case 'por_pagar': return 'bg-indigo-900/40 text-indigo-300 border-indigo-700/50';
+            case 'entregado': return 'bg-indigo-900/40 text-indigo-300 border-indigo-700/50';
             case 'completada': return 'bg-slate-700/40 text-slate-400 border-slate-600/50';
             case 'cancelado': return 'bg-red-900/40 text-red-400 border-red-700/50';
             default: return 'bg-slate-700/40 text-slate-400';

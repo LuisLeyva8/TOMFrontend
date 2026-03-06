@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import {
     ReportesService,
@@ -99,7 +100,7 @@ export class Reportes implements OnInit {
         if (!this.validarFormulario()) return;
 
         // Abre reporte directo en nueva pestaña (mismo comportamiento que el PHP)
-        const url = `/api/reporte_directo.php?tipo=${this.tipoReporte}&desde=${this.fechaInicio}&hasta=${this.fechaFin}`;
+        const url = `${environment.apiUrl}/api/reporte_directo.php?tipo=${this.tipoReporte}&desde=${this.fechaInicio}&hasta=${this.fechaFin}`;
         window.open(url, '_blank');
     }
 
@@ -122,7 +123,7 @@ export class Reportes implements OnInit {
                 error: () => {
                     this.isLoading = false;
                     window.open(
-                        `/api/exportar_excel.php?tipo=${this.tipoReporte}&desde=${this.fechaInicio}&hasta=${this.fechaFin}`,
+                        `${environment.apiUrl}/api/exportar_excel.php?tipo=${this.tipoReporte}&desde=${this.fechaInicio}&hasta=${this.fechaFin}`,
                         '_blank'
                     );
                     this.cdr.detectChanges();
@@ -389,6 +390,6 @@ export class Reportes implements OnInit {
     // ── Utils ──────────────────────────────────────────────────────────────────
 
     private formatDateInput(date: Date): string {
-        return date.toISOString().split('T')[0];
+        return date.toLocaleDateString('en-CA');
     }
 }

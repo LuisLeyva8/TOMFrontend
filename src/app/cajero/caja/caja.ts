@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
 import {
     CajeroService,
@@ -9,6 +9,7 @@ import {
     CorteDetalleResponse
 } from '../cajero.service';
 import { Auth } from '../../auth/auth';
+import { MeseroService } from '../../mesero/mesero.service';
 
 /** Estado de la caja persistido en localStorage */
 interface EstadoCaja {
@@ -24,7 +25,7 @@ interface EstadoCaja {
     templateUrl: './caja.html',
     styleUrls: ['./caja.scss']
 })
-export class Caja implements OnInit {
+export class Caja implements OnInit, OnDestroy {
 
     // ── Estado de caja ──────────────────────────────────────
     cajaAbierta = false;
@@ -43,7 +44,7 @@ export class Caja implements OnInit {
     esAdmin = false;
 
     // ── Filtros ──────────────────────────────────────────────
-    filtroFecha = new Date().toISOString().slice(0, 10);
+    filtroFecha = new Date().toLocaleDateString('en-CA'); // Usa formato YYYY-MM-DD local
     filtroMesero = '';
 
     // ── UI ───────────────────────────────────────────────────
@@ -58,18 +59,37 @@ export class Caja implements OnInit {
     // ── Procesando corte ─────────────────────────────────────
     procesandoCorte = false;
 
+    // ── Órdenes pendientes de cobro ──────────────────────────
+    ordenesPendientes: any[] = [];
+    showCobrarModal = false;
+    ordenACobrar: any = null;
+    metodoPago = 'efectivo';
+    cobrandoOrden = false;
+    private refreshInterval: any;
+
     constructor(
         private cajeroService: CajeroService,
         private authService: Auth,
         private router: Router,
-        private cdr: ChangeDetectorRef
+        private cdr: ChangeDetectorRef,
+        private meseroService: MeseroService
     ) { }
 
     ngOnInit(): void {
         this.restoreEstadoCaja();
         if (this.cajaAbierta) {
             this.loadData();
+            this.loadOrdenesPendientes();
+            this.refreshInterval = setInterval(() => {
+                if (!this.showCobrarModal && !this.showTicketModal) {
+                    this.loadOrdenesPendientes();
+                }
+            }, 20000);
         }
+    }
+
+    ngOnDestroy(): void {
+        if (this.refreshInterval) clearInterval(this.refreshInterval);
     }
 
     // ── Persistencia de estado de caja ──────────────────────
@@ -116,7 +136,7 @@ export class Caja implements OnInit {
                     this.cajaApertura = res.caja_apertura;
                     this.cajaOrdenInicio = res.caja_orden_inicio;
                     this.saveEstadoCaja();
-                    this.filtroFecha = new Date().toISOString().slice(0, 10);
+                    this.filtroFecha = new Date().toLocaleDateString('en-CA');
                     this.loadData();
                 } else {
                     this.error = res.error ? 'Error al abrir la caja' : '';
@@ -162,9 +182,54 @@ export class Caja implements OnInit {
         });
     }
 
+    loadOrdenesPendientes(): void {
+        this.meseroService.getOrdenesActivas().subscribe({
+            next: (res) => {
+                if (!res.error) {
+                    // Filtrar solo las que ya fueron cerradas por el mesero
+                    this.ordenesPendientes = (res.ordenes || []).filter((o: any) => o.estado === 'por_pagar');
+                }
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    abrirCobrar(orden: any): void {
+        this.ordenACobrar = orden;
+        this.metodoPago = 'efectivo';
+        this.showCobrarModal = true;
+    }
+
+    cerrarCobrar(): void {
+        this.showCobrarModal = false;
+        this.ordenACobrar = null;
+    }
+
+    confirmarCobro(): void {
+        if (!this.ordenACobrar) return;
+        this.cobrandoOrden = true;
+        this.meseroService.cobrarOrden(this.ordenACobrar.id, this.metodoPago).subscribe({
+            next: (res) => {
+                this.cobrandoOrden = false;
+                if (!res.error) {
+                    this.cerrarCobrar();
+                    this.loadOrdenesPendientes();
+                    this.loadData(); // Refrescar historial
+                } else {
+                    alert(res.message || 'Error al cobrar orden');
+                }
+            },
+            error: () => {
+                this.cobrandoOrden = false;
+                alert('Error de conexión');
+            }
+        });
+    }
+
     aplicarFiltros(): void {
         this.loadData();
     }
+
 
     // ── Cortes ───────────────────────────────────────────────
     confirmarCorte(tipo: 'x' | 'z' | 'total'): void {
@@ -301,4 +366,15 @@ export class Caja implements OnInit {
         if (this.ticketDetalle) return `Corte ${this.ticketDetalle.tipo} – Detalle`;
         return 'Ticket';
     }
+
+    get totalVentasActuales(): number {
+        return this.ordenes
+            .filter(o => o.estado === 'completada')
+            .reduce((acc, o) => acc + (o.total || 0), 0);
+    }
+
+    get dineroEnCaja(): number {
+        return Number(this.montoInicial) + this.totalVentasActuales;
+    }
 }
+

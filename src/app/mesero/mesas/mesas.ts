@@ -26,6 +26,20 @@ export class MesasMesero implements OnInit, OnDestroy {
     cancelMotivo = '';
     cancelComentarios = '';
     cancelando = false;
+    cerrandoCuenta = false;
+
+    // Modal cancelar item
+    showCancelarItemModal = false;
+    cancelItemData = {
+        orden_id: 0,
+        producto_id: 0,
+        cantidad: 1,
+        maxCantidad: 1,
+        productoNombre: ''
+    };
+    cancelItemMotivo = '';
+    cancelItemComentarios = '';
+    cancelandoItem = false;
 
     // Modal detalle
     showDetalleModal = false;
@@ -51,6 +65,9 @@ export class MesasMesero implements OnInit, OnDestroy {
     }
 
     loadMesas(silent = false): void {
+        // No actualizar si hay algún modal abierto para no interferir con la UI
+        if (silent && (this.showDetalleModal || this.showCancelarModal)) return;
+
         if (!silent) this.isLoading = true;
         this.meseroService.getMesas().subscribe({
             next: (res) => {
@@ -90,12 +107,82 @@ export class MesasMesero implements OnInit, OnDestroy {
         });
     }
 
+    cerrarDetalle(): void {
+        this.showDetalleModal = false;
+        this.detalleOrden = null;
+    }
+
     abrirCancelar(orden_id: number): void {
         this.cancelOrdenId = orden_id;
         this.cancelMotivo = '';
         this.cancelComentarios = '';
         this.showCancelarModal = true;
     }
+
+    cerrarCancelar(): void {
+        this.showCancelarModal = false;
+    }
+
+    cerrarCuenta(orden_id: number): void {
+        if (!this.todosEntregados()) {
+            alert('No puedes cerrar la cuenta hasta que todos los productos hayan sido entregados.');
+            return;
+        }
+        if (!confirm('¿Seguro que deseas cerrar la cuenta de esta mesa? Una vez cerrada, pasará a caja para su cobro y no se podrán agregar más productos.')) return;
+        this.cerrandoCuenta = true;
+        this.meseroService.cerrarCuenta(orden_id).subscribe({
+            next: (res) => {
+                this.cerrandoCuenta = false;
+                if (!res.error) {
+                    this.cerrarDetalle();
+                    this.loadMesas(true);
+                } else {
+                    alert(res.message || 'Error al cerrar cuenta');
+                }
+            },
+            error: () => {
+                this.cerrandoCuenta = false;
+                alert('Error de conexión al cerrar cuenta');
+            }
+        });
+    }
+
+    entregarItem(producto_id: number): void {
+        if (!this.detalleOrden) return;
+        this.meseroService.entregarItem(this.detalleOrden.id, producto_id).subscribe({
+            next: (res) => {
+                if (!res.error) {
+                    // Actualizar localmente para feedback inmediato
+                    const item = this.detalleOrden?.items.find((i: any) => i.producto_id === producto_id);
+                    if (item) item.item_estado = 'entregado';
+
+                    if (res.orden_entregada && this.detalleOrden) {
+                        this.detalleOrden.estado = 'entregado';
+                    }
+                    this.cdr.detectChanges();
+                }
+            }
+        });
+    }
+
+    entregarTodo(): void {
+        if (!this.detalleOrden) return;
+        this.meseroService.entregarTodo(this.detalleOrden.id).subscribe({
+            next: (res) => {
+                if (!res.error) {
+                    this.detalleOrden?.items.forEach((i: any) => i.item_estado = 'entregado');
+                    if (this.detalleOrden) this.detalleOrden.estado = 'entregado';
+                    this.cdr.detectChanges();
+                }
+            }
+        });
+    }
+
+    todosEntregados(): boolean {
+        if (!this.detalleOrden || !this.detalleOrden.items) return false;
+        return this.detalleOrden.items.every((i: any) => i.item_estado === 'entregado');
+    }
+
 
     confirmarCancelacion(): void {
         if (!this.cancelMotivo) return;
@@ -113,13 +200,60 @@ export class MesasMesero implements OnInit, OnDestroy {
         });
     }
 
-    completarOrden(orden_id: number): void {
-        if (!confirm('¿Marcar esta orden como completada y liberar la mesa?')) return;
-        this.meseroService.completarOrden(orden_id).subscribe({
-            next: () => this.loadMesas(),
-            error: () => alert('Error al completar la orden')
+    agregarProductos(orden_id: number): void {
+        this.cerrarDetalle();
+        this.router.navigate(['/mesero/nueva-orden'], {
+            queryParams: { orden_id }
         });
     }
+
+    abrirCancelarItem(orden_id: number, item: any): void {
+        this.cancelItemData = {
+            orden_id: orden_id,
+            producto_id: item.producto_id,
+            cantidad: 1,
+            maxCantidad: item.cantidad,
+            productoNombre: item.nombre
+        };
+        this.cancelItemMotivo = '';
+        this.cancelItemComentarios = '';
+        this.showCancelarItemModal = true;
+    }
+
+    cerrarCancelarItem(): void {
+        this.showCancelarItemModal = false;
+    }
+
+    confirmarCancelacionItem(): void {
+        if (!this.cancelItemMotivo || this.cancelItemData.cantidad < 1 || this.cancelItemData.cantidad > this.cancelItemData.maxCantidad) return;
+
+        this.cancelandoItem = true;
+        this.meseroService.cancelarItem(
+            this.cancelItemData.orden_id,
+            this.cancelItemData.producto_id,
+            this.cancelItemData.cantidad,
+            this.cancelItemMotivo,
+            this.cancelItemComentarios
+        ).subscribe({
+            next: (res) => {
+                this.cancelandoItem = false;
+                this.showCancelarItemModal = false;
+                if (!res.error) {
+                    alert('Producto(s) cancelado(s) exitosamente');
+                    // Recargar detalles y mesas
+                    this.verDetalle(this.cancelItemData.orden_id);
+                    this.loadMesas(true);
+                } else {
+                    alert(res.message || 'Error al cancelar producto');
+                }
+            },
+            error: () => {
+                this.cancelandoItem = false;
+                alert('Error de conexión al cancelar producto');
+            }
+        });
+    }
+
 
     // Helpers
     getEstadoMesaClass(estado: string): string {

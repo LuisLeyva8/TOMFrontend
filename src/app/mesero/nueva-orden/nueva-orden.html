@@ -8,7 +8,9 @@
             Mesas
         </button>
         <span class="text-slate-600">/</span>
-        <span class="text-white font-medium">Nueva Orden — Mesa {{ mesa }}</span>
+        <span class="text-white font-medium">
+            {{ modoAgregar ? ('Agregar productos — Orden #' + ordenId) : ('Nueva Orden — Mesa ' + mesa) }}
+        </span>
     </div>
 
     <!-- Alert -->
@@ -127,8 +129,10 @@
                 <!-- Carrito Header -->
                 <div class="px-5 py-4 border-b border-slate-700/60 flex items-center justify-between">
                     <h3 class="text-white font-bold flex items-center gap-2">
-                        <span class="material-symbols-outlined text-emerald-400 text-[20px]">shopping_cart</span>
-                        Mesa {{ mesa }}
+                        <span class="material-symbols-outlined text-emerald-400 text-[20px]">
+                            {{ modoAgregar ? 'add_shopping_cart' : 'shopping_cart' }}
+                        </span>
+                        {{ modoAgregar ? ('Orden #' + ordenId) : ('Mesa ' + mesa) }}
                     </h3>
                     <span *ngIf="totalItems > 0"
                         class="bg-emerald-600 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">
@@ -192,8 +196,11 @@
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                         </svg>
-                        <span *ngIf="!enviando" class="material-symbols-outlined text-[18px]">send</span>
-                        {{ enviando ? 'Enviando a cocina...' : 'Enviar orden a cocina' }}
+                        <span *ngIf="!enviando" class="material-symbols-outlined text-[18px]">
+                            {{ modoAgregar ? 'add_shopping_cart' : 'send' }}
+                        </span>
+                        {{ enviando ? (modoAgregar ? 'Agregando...' : 'Enviando a cocina...') : (modoAgregar ? 'Agregar
+                        a la orden' : 'Enviar orden a cocina') }}
                     </button>
                 </div>
 
