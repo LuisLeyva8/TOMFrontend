@@ -591,9 +591,8 @@
             <!-- ── Desde generarCorte ── -->
             <ng-container *ngIf="ticketData">
                 <div class="text-center mb-4">
-                    <p class="font-bold text-lg">¡TomaPedidos! Restaurant</p>
-                    <p class="text-slate-500 text-xs">Calle Principal #123 | Tel: (123) 456-7890</p>
-                    <p class="text-slate-500 text-xs">RFC: XXXX000000XXX</p>
+                    <p class="font-bold text-lg">ServiCore</p>
+                    <p class="text-slate-500 text-xs">Sistema de Punto de Venta</p>
                     <p class="mt-2 text-slate-600 text-xs">Fecha y hora: {{ ticketData.fecha_hora_corte }}</p>
                 </div>
                 <hr class="border-dashed border-slate-300 my-3">
@@ -638,7 +637,7 @@
             <!-- ── Desde historial ── -->
             <ng-container *ngIf="ticketDetalle">
                 <div class="text-center mb-4">
-                    <p class="font-bold text-lg">¡TomaPedidos! Restaurant</p>
+                    <p class="font-bold text-lg">ServiCore</p>
                     <p class="text-slate-500 text-xs">Corte {{ ticketDetalle.tipo }}</p>
                     <p class="text-slate-500 text-xs">{{ ticketDetalle.hora_corte | date:'dd/MM/yyyy HH:mm:ss' }}</p>
                     <p class="text-slate-500 text-xs">Usuario: {{ ticketDetalle.usuario }}</p>

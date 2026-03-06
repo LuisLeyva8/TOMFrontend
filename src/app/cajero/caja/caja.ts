@@ -93,8 +93,12 @@ export class Caja implements OnInit, OnDestroy {
     }
 
     // ── Persistencia de estado de caja ──────────────────────
+    private get estadoKey(): string {
+        return 'cajero_estado_' + (localStorage.getItem('user_name') || 'default');
+    }
+
     private restoreEstadoCaja(): void {
-        const raw = localStorage.getItem('cajero_estado');
+        const raw = localStorage.getItem(this.estadoKey);
         if (raw) {
             try {
                 const estado: EstadoCaja = JSON.parse(raw);
@@ -113,11 +117,11 @@ export class Caja implements OnInit, OnDestroy {
             apertura: this.cajaApertura,
             orden_inicio: this.cajaOrdenInicio
         };
-        localStorage.setItem('cajero_estado', JSON.stringify(estado));
+        localStorage.setItem(this.estadoKey, JSON.stringify(estado));
     }
 
     private clearEstadoCaja(): void {
-        localStorage.removeItem('cajero_estado');
+        localStorage.removeItem(this.estadoKey);
         this.cajaAbierta = false;
         this.montoInicial = 0;
         this.cajaApertura = '';

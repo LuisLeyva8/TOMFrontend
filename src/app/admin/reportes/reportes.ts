@@ -88,9 +88,8 @@ export class Reportes implements OnInit {
                 },
                 error: (err) => {
                     this.isLoading = false;
-                    // Solo usamos fallback de ejemplo ante error de RED real (sin conexión)
-                    this.error = 'Sin conexión con el servidor. Se muestran datos de ejemplo para vista previa.';
-                    this.usarDatosEjemplo();
+                    this.error = 'Sin conexión con el servidor. Verifique que el backend esté ejecutándose e inténtelo de nuevo.';
+                    this.mostrarResultados = false;
                     this.cdr.detectChanges();
                 },
             });
@@ -267,59 +266,7 @@ export class Reportes implements OnInit {
         return true;
     }
 
-    // ── Datos de ejemplo (fallback sin conexión) ───────────────────────────────
-
-    private usarDatosEjemplo(): void {
-        const inicio = new Date(this.fechaInicio);
-        const fin = new Date(this.fechaFin);
-        const fechas: Date[] = [];
-
-        const cur = new Date(inicio);
-        while (cur <= fin) {
-            fechas.push(new Date(cur));
-            cur.setDate(cur.getDate() + 1);
-        }
-
-        const ventas_por_dia: VentaDia[] = fechas.map(f => ({
-            fecha: f.toISOString().split('T')[0],
-            num_ordenes: Math.floor(Math.random() * 15) + 5,
-            total: Math.round((Math.random() * 2000) + 500),
-        }));
-
-        const totalVentas = ventas_por_dia.reduce((s, v) => s + v.total, 0);
-        const totalOrdenes = ventas_por_dia.reduce((s, v) => s + v.num_ordenes, 0);
-
-        this.datosReporte = {
-            success: true,
-            fecha_desde: this.fechaInicio,
-            fecha_hasta: this.fechaFin,
-            total_ventas: totalVentas,
-            total_ordenes: totalOrdenes,
-            ventas_por_dia,
-            productos_top: [
-                { id: 1, nombre: 'Hamburguesa Especial', cantidad: 45, precio: 120, total: 5400 },
-                { id: 2, nombre: 'Tacos al Pastor (orden)', cantidad: 38, precio: 85, total: 3230 },
-                { id: 3, nombre: 'Refresco', cantidad: 70, precio: 25, total: 1750 },
-                { id: 4, nombre: 'Pizza Familiar', cantidad: 25, precio: 180, total: 4500 },
-                { id: 5, nombre: 'Ensalada César', cantidad: 18, precio: 90, total: 1620 },
-            ],
-            ventas_por_mesero: [
-                { mesero_id: 1, mesero: 'Juan Pérez', num_ordenes: 75, total: 8250 },
-                { mesero_id: 2, mesero: 'María López', num_ordenes: 62, total: 7100 },
-                { mesero_id: 3, mesero: 'Pedro Rodríguez', num_ordenes: 48, total: 5350 },
-            ],
-            mesas_utilizacion: [
-                { mesa: 1, num_ordenes: 32, tiempo_promedio: 45, total: 3200 },
-                { mesa: 2, num_ordenes: 28, tiempo_promedio: 38, total: 2800 },
-                { mesa: 3, num_ordenes: 35, tiempo_promedio: 42, total: 3500 },
-                { mesa: 4, num_ordenes: 30, tiempo_promedio: 40, total: 3000 },
-                { mesa: 5, num_ordenes: 25, tiempo_promedio: 35, total: 2500 },
-            ],
-        };
-
-        this.mostrarResultados = true;
-        this.activeTab = 'tabla';
-    }
+    // (Datos de ejemplo eliminados — toda la data viene del backend)
 
     // ── Excel ──────────────────────────────────────────────────────────────────
 

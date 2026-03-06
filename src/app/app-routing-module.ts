@@ -24,8 +24,9 @@ const routes: Routes = [
   {
     path: 'admin',
     component: AdminLayout,
-    canActivate: [AuthGuard],      // Proteger la ruta principal del admin
-    canActivateChild: [AuthGuard], // Proteger todas sus subrutas
+    canActivate: [AuthGuard],
+    canActivateChild: [AuthGuard],
+    data: { roles: [1] },
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: Dashboard },
@@ -42,6 +43,7 @@ const routes: Routes = [
     component: CajeroLayout,
     canActivate: [AuthGuard],
     canActivateChild: [AuthGuard],
+    data: { roles: [4] },
     children: [
       { path: '', redirectTo: 'caja', pathMatch: 'full' },
       { path: 'caja', component: Caja },
@@ -52,6 +54,7 @@ const routes: Routes = [
     component: MeseroLayout,
     canActivate: [AuthGuard],
     canActivateChild: [AuthGuard],
+    data: { roles: [2] },
     children: [
       { path: '', redirectTo: 'mesas', pathMatch: 'full' },
       { path: 'mesas', component: MesasMesero },
