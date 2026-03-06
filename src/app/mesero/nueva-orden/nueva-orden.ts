@@ -1,0 +1,161 @@
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MeseroService, Producto } from '../mesero.service';
+
+interface ItemCarrito {
+    producto: Producto;
+    cantidad: number;
+}
+
+@Component({
+    selector: 'app-nueva-orden',
+    standalone: false,
+    templateUrl: './nueva-orden.html',
+    styleUrls: ['./nueva-orden.scss']
+})
+export class NuevaOrden implements OnInit {
+    mesa = '';
+    comentarios = '';
+
+    productos: Producto[] = [];
+    categorias: string[] = [];
+    categoriaActiva = '';
+    busqueda = '';
+
+    carrito: ItemCarrito[] = [];
+    isLoading = true;
+    enviando = false;
+    error = '';
+    success = '';
+
+    constructor(
+        private route: ActivatedRoute,
+        public router: Router,
+        private meseroService: MeseroService,
+        private cdr: ChangeDetectorRef
+    ) { }
+
+    ngOnInit(): void {
+        this.mesa = this.route.snapshot.queryParamMap.get('mesa') || '';
+        this.loadProductos();
+    }
+
+    loadProductos(): void {
+        this.isLoading = true;
+        this.meseroService.getProductos().subscribe({
+            next: (res) => {
+                if (!res.error) {
+                    this.productos = res.productos;
+                    this.categorias = res.categorias;
+                    this.categoriaActiva = res.categorias[0] || '';
+                }
+                this.isLoading = false;
+                this.cdr.detectChanges();
+            },
+            error: () => {
+                this.error = 'Error al cargar el menú';
+                this.isLoading = false;
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    // ── Carrito ──────────────────────────────────────────
+    agregarAlCarrito(producto: Producto): void {
+        const idx = this.carrito.findIndex(c => c.producto.id === producto.id);
+        if (idx >= 0) {
+            this.carrito[idx].cantidad++;
+        } else {
+            this.carrito.push({ producto, cantidad: 1 });
+        }
+    }
+
+    decrementar(producto: Producto): void {
+        const idx = this.carrito.findIndex(c => c.producto.id === producto.id);
+        if (idx < 0) return;
+        if (this.carrito[idx].cantidad <= 1) {
+            this.carrito.splice(idx, 1);
+        } else {
+            this.carrito[idx].cantidad--;
+        }
+    }
+
+    eliminarDelCarrito(idx: number): void {
+        this.carrito.splice(idx, 1);
+    }
+
+    getCantidad(producto: Producto): number {
+        const item = this.carrito.find(c => c.producto.id === producto.id);
+        return item ? item.cantidad : 0;
+    }
+
+    // ── Filtros ──────────────────────────────────────────
+    get productosFiltrados(): Producto[] {
+        let lista = this.productos;
+        if (this.categoriaActiva) {
+            lista = lista.filter(p => p.categoria === this.categoriaActiva);
+        }
+        if (this.busqueda.trim()) {
+            const q = this.busqueda.toLowerCase();
+            lista = lista.filter(p =>
+                p.nombre.toLowerCase().includes(q) ||
+                p.descripcion?.toLowerCase().includes(q)
+            );
+        }
+        return lista;
+    }
+
+    // ── Totales ──────────────────────────────────────────
+    get totalItems(): number {
+        return this.carrito.reduce((s, c) => s + c.cantidad, 0);
+    }
+
+    get totalMonto(): number {
+        return this.carrito.reduce((s, c) => s + c.producto.precio * c.cantidad, 0);
+    }
+
+    // ── Enviar ───────────────────────────────────────────
+    confirmarOrden(): void {
+        if (!this.mesa || this.carrito.length === 0) return;
+        this.enviando = true;
+        this.error = '';
+
+        const items = this.carrito.map(c => ({
+            producto_id: c.producto.id,
+            cantidad: c.cantidad
+        }));
+
+        this.meseroService.crearOrden({ mesa: this.mesa, comentarios: this.comentarios, items }).subscribe({
+            next: (res) => {
+                if (!res.error) {
+                    this.success = `¡Orden #${res.orden_id} creada! Total: ${this.formatMonto(res.total ?? 0)}`;
+                    this.carrito = [];
+                    setTimeout(() => this.router.navigate(['/mesero/mesas']), 2000);
+                } else {
+                    this.error = res.message || 'Error al crear la orden';
+                }
+                this.enviando = false;
+                this.cdr.detectChanges();
+            },
+            error: () => {
+                this.error = 'Error de conexión al enviar la orden';
+                this.enviando = false;
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    // ── Helpers ──────────────────────────────────────────
+    formatMonto(n: number): string {
+        return '$' + (n ?? 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    getCategoriaIcon(cat: string): string {
+        const c = cat?.toLowerCase();
+        if (c === 'bebida' || c === 'refresco') return 'local_bar';
+        if (c === 'postre') return 'cake';
+        if (c === 'comida') return 'restaurant';
+        if (c === 'combo') return 'lunch_dining';
+        return 'category';
+    }
+}

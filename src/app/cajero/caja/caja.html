@@ -1,0 +1,466 @@
+<!-- ═══════════════════════════════════════════════════════════
+     PANTALLA DE APERTURA DE CAJA
+     ════════════════════════════════════════════════════════ -->
+<ng-container *ngIf="!cajaAbierta">
+    <div class="min-h-[calc(100vh-64px)] flex items-center justify-center p-6">
+        <div class="w-full max-w-md">
+
+            <!-- Card -->
+            <div class="bg-[#1e293b] rounded-2xl border border-slate-700/60 shadow-2xl overflow-hidden">
+
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-blue-700 to-blue-600 px-8 py-6 flex flex-col items-center gap-2">
+                    <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center mb-1">
+                        <span class="material-symbols-outlined text-white text-[40px]">point_of_sale</span>
+                    </div>
+                    <h2 class="text-white text-2xl font-bold">Apertura de Caja</h2>
+                    <p class="text-blue-200 text-sm">Registra el monto inicial para comenzar el turno</p>
+                </div>
+
+                <!-- Form -->
+                <div class="p-8 flex flex-col gap-6">
+
+                    <div class="flex flex-col gap-2">
+                        <label class="text-slate-300 text-sm font-semibold" for="monto-inicial">
+                            Monto inicial en caja
+                        </label>
+                        <div class="relative">
+                            <span
+                                class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg font-bold">$</span>
+                            <input id="monto-inicial" type="number" min="0" step="0.01" [(ngModel)]="montoInicialInput"
+                                class="w-full pl-8 pr-4 py-3.5 bg-[#0f172a] border border-slate-600 rounded-xl text-white text-xl font-bold
+                       focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-slate-500"
+                                placeholder="0.00" autofocus />
+                        </div>
+                    </div>
+
+                    <button (click)="abrirCaja()" [disabled]="abriendo" class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed
+                   text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2
+                   transition-all shadow-lg shadow-blue-900/40 text-base">
+                        <span *ngIf="!abriendo" class="material-symbols-outlined text-[20px]">lock_open</span>
+                        <svg *ngIf="abriendo" class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                        </svg>
+                        {{ abriendo ? 'Abriendo caja...' : 'Abrir Caja' }}
+                    </button>
+
+                    <p *ngIf="error" class="text-red-400 text-sm text-center">{{ error }}</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</ng-container>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PANEL PRINCIPAL DE CAJA
+     ════════════════════════════════════════════════════════ -->
+<ng-container *ngIf="cajaAbierta">
+    <div class="max-w-[1440px] mx-auto px-4 md:px-8 py-6 flex flex-col gap-6">
+
+        <!-- ── Info Panel ───────────────────────────────────── -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+            <!-- Apertura -->
+            <div class="bg-[#1e293b] rounded-xl border border-green-800/40 p-5 flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-green-400">
+                    <span class="material-symbols-outlined text-[20px]">schedule</span>
+                    <span class="text-xs font-semibold uppercase tracking-widest">Caja abierta desde</span>
+                </div>
+                <p class="text-white text-xl font-bold">{{ cajaAperturaFormatted }}</p>
+            </div>
+
+            <!-- Órdenes procesadas -->
+            <div class="bg-[#1e293b] rounded-xl border border-blue-800/40 p-5 flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-blue-400">
+                    <span class="material-symbols-outlined text-[20px]">receipt</span>
+                    <span class="text-xs font-semibold uppercase tracking-widest">Órdenes del día</span>
+                </div>
+                <p class="text-white text-xl font-bold">{{ ordenesCount }}</p>
+            </div>
+
+            <!-- Monto inicial -->
+            <div class="bg-[#1e293b] rounded-xl border border-amber-800/40 p-5 flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-amber-400">
+                    <span class="material-symbols-outlined text-[20px]">payments</span>
+                    <span class="text-xs font-semibold uppercase tracking-widest">Monto inicial</span>
+                </div>
+                <p class="text-white text-xl font-bold">{{ formatMonto(montoInicial) }}</p>
+            </div>
+        </div>
+
+        <!-- ── Cortes ───────────────────────────────────────── -->
+        <div class="flex flex-wrap gap-3">
+            <button (click)="confirmarCorte('x')" [disabled]="procesandoCorte" class="flex items-center gap-2 bg-blue-700 hover:bg-blue-600 disabled:opacity-50
+               text-white font-bold px-5 py-2.5 rounded-lg transition-all text-sm shadow-md shadow-blue-900/30">
+                <span class="material-symbols-outlined text-[18px]">insert_page_break</span>
+                Corte X
+            </button>
+            <button (click)="confirmarCorte('z')" [disabled]="procesandoCorte" class="flex items-center gap-2 bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50
+               text-white font-bold px-5 py-2.5 rounded-lg transition-all text-sm shadow-md shadow-indigo-900/30">
+                <span class="material-symbols-outlined text-[18px]">analytics</span>
+                Corte Z
+            </button>
+            <button (click)="confirmarCorte('total')" [disabled]="procesandoCorte" class="flex items-center gap-2 bg-violet-700 hover:bg-violet-600 disabled:opacity-50
+               text-white font-bold px-5 py-2.5 rounded-lg transition-all text-sm shadow-md shadow-violet-900/30">
+                <span class="material-symbols-outlined text-[18px]">lock_clock</span>
+                Corte Total
+            </button>
+            <div *ngIf="procesandoCorte" class="flex items-center gap-2 text-slate-400 text-sm">
+                <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+                Procesando corte...
+            </div>
+        </div>
+
+        <!-- ── Filtros ──────────────────────────────────────── -->
+        <div class="bg-[#1e293b] rounded-xl border border-slate-700/60 px-5 py-4 flex flex-wrap gap-4 items-end">
+
+            <!-- Fecha -->
+            <div class="flex flex-col gap-1.5 min-w-[160px]">
+                <label class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Fecha</label>
+                <div class="relative">
+                    <span
+                        class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-[18px] pointer-events-none">calendar_month</span>
+                    <select [(ngModel)]="filtroFecha" class="w-full pl-9 pr-3 py-2.5 bg-[#0f172a] border border-slate-600 rounded-lg text-white text-sm
+                   focus:ring-2 focus:ring-blue-500 outline-none appearance-none">
+                        <option *ngFor="let f of fechas" [value]="f">{{ formatFechaCorta(f) }}</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Mesero (solo admin) -->
+            <div *ngIf="esAdmin" class="flex flex-col gap-1.5 min-w-[200px]">
+                <label class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Mesero</label>
+                <div class="relative">
+                    <span
+                        class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-[18px] pointer-events-none">person</span>
+                    <select [(ngModel)]="filtroMesero" class="w-full pl-9 pr-3 py-2.5 bg-[#0f172a] border border-slate-600 rounded-lg text-white text-sm
+                   focus:ring-2 focus:ring-blue-500 outline-none appearance-none">
+                        <option value="">Todos los meseros</option>
+                        <option *ngFor="let m of meseros" [value]="m.id">{{ m.usuario }}</option>
+                    </select>
+                </div>
+            </div>
+
+            <button (click)="aplicarFiltros()" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold
+               px-4 py-2.5 rounded-lg text-sm transition-all">
+                <span class="material-symbols-outlined text-[18px]">search</span>
+                Filtrar
+            </button>
+        </div>
+
+        <!-- ── Tablas ───────────────────────────────────────── -->
+        <div *ngIf="isLoading" class="flex items-center justify-center py-12">
+            <svg class="animate-spin w-8 h-8 text-blue-500" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+            </svg>
+        </div>
+
+        <div *ngIf="!isLoading" class="flex flex-col gap-8">
+
+            <!-- ┌────────────────────────────────────────────────
+           │  TABLA 1: Órdenes del día
+           └──────────────────────────────────────────── -->
+            <section class="flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-white text-lg font-bold flex items-center gap-2">
+                        <span class="material-symbols-outlined text-blue-400">list_alt</span>
+                        Órdenes del {{ formatFechaCorta(filtroFecha) }}
+                    </h3>
+                    <span class="bg-slate-700 text-slate-300 text-xs font-bold px-2.5 py-1 rounded-full">
+                        {{ ordenesCount }} órdenes
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-700/60 shadow-md">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr
+                                class="bg-[#1e293b] text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                                <th class="px-5 py-3.5">Orden #</th>
+                                <th class="px-5 py-3.5">Mesa</th>
+                                <th class="px-5 py-3.5">Hora</th>
+                                <th class="px-5 py-3.5">Mesero</th>
+                                <th class="px-5 py-3.5">Método de Pago</th>
+                                <th class="px-5 py-3.5 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700/60">
+                            <tr *ngFor="let o of ordenes" class="bg-[#0f172a] hover:bg-[#1e293b]/80 transition-colors">
+                                <td class="px-5 py-3.5 font-semibold text-white">ORD-{{ o.orden_id }}</td>
+                                <td class="px-5 py-3.5 text-slate-300">MESA-{{ o.mesa }}</td>
+                                <td class="px-5 py-3.5 text-slate-400">{{ formatHora(o.fecha) }}</td>
+                                <td class="px-5 py-3.5 text-slate-300">{{ o.mesero_usuario }}</td>
+                                <td class="px-5 py-3.5">
+                                    <div *ngIf="o.metodo_pago; else sinMetodo"
+                                        class="flex items-center gap-1.5 text-slate-300">
+                                        <span class="material-symbols-outlined text-[16px]">{{
+                                            getMetodoPagoIcon(o.metodo_pago) }}</span>
+                                        {{ o.metodo_pago | titlecase }}
+                                    </div>
+                                    <ng-template #sinMetodo>
+                                        <span class="text-slate-500 italic">Sin registrar</span>
+                                    </ng-template>
+                                </td>
+                                <td class="px-5 py-3.5 text-right font-bold text-orange-400">
+                                    {{ formatMonto(o.total) }}
+                                </td>
+                            </tr>
+                            <tr *ngIf="ordenes.length === 0">
+                                <td colspan="6" class="px-5 py-8 text-center text-slate-500 italic bg-[#0f172a]">
+                                    No hay órdenes para la fecha seleccionada.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ┌────────────────────────────────────────────────
+           │  TABLA 2: Órdenes canceladas
+           └──────────────────────────────────────────── -->
+            <section class="flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-white text-lg font-bold flex items-center gap-2">
+                        <span class="material-symbols-outlined text-red-400">cancel</span>
+                        Órdenes Canceladas
+                    </h3>
+                    <span class="bg-red-900/40 text-red-400 text-xs font-bold px-2.5 py-1 rounded-full">
+                        {{ canceladasCount }} canceladas
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-red-900/40 shadow-md">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr
+                                class="bg-red-950/40 text-slate-400 text-xs uppercase tracking-wider border-b border-red-900/30">
+                                <th class="px-5 py-3.5">Orden #</th>
+                                <th class="px-5 py-3.5">Mesa</th>
+                                <th class="px-5 py-3.5">Hora</th>
+                                <th class="px-5 py-3.5">Mesero</th>
+                                <th class="px-5 py-3.5">Motivo</th>
+                                <th class="px-5 py-3.5">Comentarios</th>
+                                <th class="px-5 py-3.5 text-right">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-red-900/20">
+                            <tr *ngFor="let c of ordenesCanceladas"
+                                class="bg-red-950/20 hover:bg-red-950/40 transition-colors">
+                                <td class="px-5 py-3.5 font-semibold text-red-400">ORD-{{ c.orden_id }}</td>
+                                <td class="px-5 py-3.5 text-slate-400">MESA-{{ c.mesa }}</td>
+                                <td class="px-5 py-3.5 text-slate-500">{{ formatHora(c.fecha) }}</td>
+                                <td class="px-5 py-3.5 text-slate-400">{{ c.mesero_usuario }}</td>
+                                <td class="px-5 py-3.5 text-slate-400">{{ c.motivo_cancelacion || '-' }}</td>
+                                <td class="px-5 py-3.5 text-slate-500 text-xs max-w-[200px] truncate">{{
+                                    c.comentarios_cancelacion || '-' }}</td>
+                                <td class="px-5 py-3.5 text-right text-slate-500 line-through">{{ formatMonto(c.total)
+                                    }}</td>
+                            </tr>
+                            <tr *ngIf="ordenesCanceladas.length === 0">
+                                <td colspan="7" class="px-5 py-8 text-center text-slate-500 italic bg-red-950/10">
+                                    No hay órdenes canceladas para esta fecha.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ┌────────────────────────────────────────────────
+           │  TABLA 3: Historial de cortes
+           └──────────────────────────────────────────── -->
+            <section class="flex flex-col gap-3">
+                <h3 class="text-white text-lg font-bold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-blue-400">history</span>
+                    Historial de Cortes del {{ formatFechaCorta(filtroFecha) }}
+                </h3>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-700/60 shadow-md">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr
+                                class="bg-[#1e293b] text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                                <th class="px-5 py-3.5">Tipo</th>
+                                <th class="px-5 py-3.5">Hora</th>
+                                <th class="px-5 py-3.5">Usuario</th>
+                                <th class="px-5 py-3.5"># Órdenes</th>
+                                <th class="px-5 py-3.5 text-right">Monto Total</th>
+                                <th class="px-5 py-3.5 text-center">Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700/60">
+                            <tr *ngFor="let corte of cortes"
+                                class="bg-[#0f172a] hover:bg-[#1e293b]/70 transition-colors">
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex items-center gap-1.5 font-bold"
+                                        [class.text-blue-400]="corte.tipo === 'X'"
+                                        [class.text-violet-400]="corte.tipo === 'Z'"
+                                        [class.text-amber-400]="corte.tipo === 'TOTAL'">
+                                        <span class="w-2 h-2 rounded-full" [class.bg-blue-400]="corte.tipo === 'X'"
+                                            [class.bg-violet-400]="corte.tipo === 'Z'"
+                                            [class.bg-amber-400]="corte.tipo === 'TOTAL'"></span>
+                                        Corte {{ corte.tipo }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-slate-400">{{ formatHora(corte.hora_corte) }}</td>
+                                <td class="px-5 py-3.5 text-slate-300">{{ corte.usuario }}</td>
+                                <td class="px-5 py-3.5 text-slate-300">{{ corte.ordenes }}</td>
+                                <td class="px-5 py-3.5 text-right font-bold text-white">{{
+                                    formatMonto(corte.monto_total) }}</td>
+                                <td class="px-5 py-3.5 text-center">
+                                    <button (click)="verDetalleCorte(corte.id)" class="inline-flex items-center gap-1 bg-slate-700 hover:bg-slate-600 text-slate-200
+                           px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
+                                        <span class="material-symbols-outlined text-[14px]">visibility</span>
+                                        Ver
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr *ngIf="cortes.length === 0">
+                                <td colspan="6" class="px-5 py-8 text-center text-slate-500 italic bg-[#0f172a]">
+                                    No hay cortes registrados para esta fecha.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div><!-- end !isLoading -->
+
+    </div><!-- end max-w -->
+</ng-container>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MODAL: TICKET DE CORTE
+     ════════════════════════════════════════════════════════ -->
+<div *ngIf="showTicketModal"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+    (click)="cerrarTicket()">
+
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden ticket-container"
+        (click)="$event.stopPropagation()">
+
+        <!-- Ticket Header -->
+        <div class="bg-gradient-to-r from-slate-800 to-slate-900 px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-white text-[22px]">receipt_long</span>
+                <h3 class="text-white font-bold text-lg">{{ ticketTitulo }}</h3>
+            </div>
+            <button (click)="cerrarTicket()" class="text-slate-400 hover:text-white transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Ticket Body (Monospace) -->
+        <div class="bg-white p-6 font-mono text-sm overflow-y-auto max-h-[60vh]">
+
+            <!-- ── Desde generarCorte ── -->
+            <ng-container *ngIf="ticketData">
+                <div class="text-center mb-4">
+                    <p class="font-bold text-lg">¡TomaPedidos! Restaurant</p>
+                    <p class="text-slate-500 text-xs">Calle Principal #123 | Tel: (123) 456-7890</p>
+                    <p class="text-slate-500 text-xs">RFC: XXXX000000XXX</p>
+                    <p class="mt-2 text-slate-600 text-xs">Fecha y hora: {{ ticketData.fecha_hora_corte }}</p>
+                </div>
+                <hr class="border-dashed border-slate-300 my-3">
+                <p class="font-bold mb-2 text-slate-700">Descripción:</p>
+                <div *ngFor="let linea of ticketData.lineas" [class.text-red-600]="linea.includes('CANCELADA')"
+                    [class.bg-red-50]="linea.includes('CANCELADA')"
+                    class="text-xs py-1 border-b border-dashed border-slate-200 leading-relaxed">
+                    {{ linea }}
+                </div>
+                <div *ngIf="ticketData.lineas.length === 0" class="text-slate-500 text-center py-4 italic text-xs">
+                    No hay órdenes en esta caja.
+                </div>
+                <hr class="border-slate-400 my-3 border-2">
+                <div class="flex flex-col gap-1 text-sm">
+                    <div class="flex justify-between">
+                        <span>Órdenes totales:</span>
+                        <span class="font-bold">{{ ticketData.total_ordenes }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Monto total:</span>
+                        <span class="font-bold">{{ formatMonto(ticketData.monto_total) }}</span>
+                    </div>
+                    <div class="flex justify-between text-green-700">
+                        <span>↳ Efectivo:</span>
+                        <span>{{ formatMonto(ticketData.totales_pago.efectivo) }}</span>
+                    </div>
+                    <div class="flex justify-between text-blue-700">
+                        <span>↳ Tarjeta:</span>
+                        <span>{{ formatMonto(ticketData.totales_pago.tarjeta) }}</span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>↳ Otro:</span>
+                        <span>{{ formatMonto(ticketData.totales_pago.otro) }}</span>
+                    </div>
+                    <div *ngIf="ticketData.canceladas > 0" class="mt-2 flex justify-between text-red-600 font-bold">
+                        <span>Canceladas: {{ ticketData.canceladas }}</span>
+                        <span>{{ formatMonto(ticketData.total_canceladas) }}</span>
+                    </div>
+                </div>
+            </ng-container>
+
+            <!-- ── Desde historial ── -->
+            <ng-container *ngIf="ticketDetalle">
+                <div class="text-center mb-4">
+                    <p class="font-bold text-lg">¡TomaPedidos! Restaurant</p>
+                    <p class="text-slate-500 text-xs">Corte {{ ticketDetalle.tipo }}</p>
+                    <p class="text-slate-500 text-xs">{{ ticketDetalle.hora_corte | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+                    <p class="text-slate-500 text-xs">Usuario: {{ ticketDetalle.usuario }}</p>
+                </div>
+                <hr class="border-dashed border-slate-300 my-3">
+                <div *ngFor="let linea of ticketDetalle.detalles" [class.text-red-600]="linea.includes('CANCELADA')"
+                    [class.bg-red-50]="linea.includes('CANCELADA')"
+                    class="text-xs py-1 border-b border-dashed border-slate-200 leading-relaxed">
+                    {{ linea }}
+                </div>
+                <div *ngIf="!ticketDetalle.detalles || ticketDetalle.detalles.length === 0"
+                    class="text-slate-500 text-center py-4 italic text-xs">
+                    No hay detalles disponibles.
+                </div>
+                <hr class="border-slate-400 my-3 border-2">
+                <div class="flex flex-col gap-1 text-sm">
+                    <div class="flex justify-between">
+                        <span># Órdenes:</span>
+                        <span class="font-bold">{{ ticketDetalle.ordenes }}</span>
+                    </div>
+                    <div class="flex justify-between font-bold">
+                        <span>Monto total:</span>
+                        <span>{{ formatMonto(ticketDetalle.monto_total) }}</span>
+                    </div>
+                </div>
+            </ng-container>
+
+        </div><!-- end ticket body -->
+
+        <!-- Actions -->
+        <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex gap-3 justify-end no-print">
+            <button (click)="imprimirTicket()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold
+               px-4 py-2 rounded-lg text-sm transition-colors">
+                <span class="material-symbols-outlined text-[18px]">print</span>
+                Imprimir
+            </button>
+            <ng-container *ngIf="ticketData?.cerrar_sesion; else btnCerrar">
+                <button (click)="cerrarTicketYSalir()" class="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-semibold
+                 px-4 py-2 rounded-lg text-sm transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">logout</span>
+                    Cerrar sesión
+                </button>
+            </ng-container>
+            <ng-template #btnCerrar>
+                <button (click)="cerrarTicket()" class="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold
+                 px-4 py-2 rounded-lg text-sm transition-colors">
+                    Cerrar
+                </button>
+            </ng-template>
+        </div>
+
+    </div>
+</div>

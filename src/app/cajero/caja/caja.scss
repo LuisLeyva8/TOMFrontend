@@ -1,0 +1,16 @@
+@media print {
+
+    header,
+    nav,
+    .no-print {
+        display: none !important;
+    }
+
+    .ticket-container {
+        box-shadow: none !important;
+    }
+
+    body {
+        background: white !important;
+    }
+}

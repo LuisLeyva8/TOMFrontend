@@ -11,6 +11,12 @@ import { Reportes } from './admin/reportes/reportes';
 import { Inventario } from './admin/inventario/inventario';
 import { NotFoundComponent } from './not-found/not-found';
 import { AuthGuard } from './auth/auth.guard';
+import { CajeroLayout } from './cajero/cajero-layout/cajero-layout';
+import { Caja } from './cajero/caja/caja';
+import { MeseroLayout } from './mesero/mesero-layout/mesero-layout';
+import { MesasMesero } from './mesero/mesas/mesas';
+import { NuevaOrden } from './mesero/nueva-orden/nueva-orden';
+import { MisOrdenes } from './mesero/mis-ordenes/mis-ordenes';
 
 const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -29,6 +35,28 @@ const routes: Routes = [
       { path: 'employees', component: Empleados },
       { path: 'reports', component: Reportes },
       { path: 'inventory', component: Inventario }
+    ]
+  },
+  {
+    path: 'cajero',
+    component: CajeroLayout,
+    canActivate: [AuthGuard],
+    canActivateChild: [AuthGuard],
+    children: [
+      { path: '', redirectTo: 'caja', pathMatch: 'full' },
+      { path: 'caja', component: Caja },
+    ]
+  },
+  {
+    path: 'mesero',
+    component: MeseroLayout,
+    canActivate: [AuthGuard],
+    canActivateChild: [AuthGuard],
+    children: [
+      { path: '', redirectTo: 'mesas', pathMatch: 'full' },
+      { path: 'mesas', component: MesasMesero },
+      { path: 'nueva-orden', component: NuevaOrden },
+      { path: 'ordenes', component: MisOrdenes },
     ]
   },
   { path: '**', component: NotFoundComponent }

@@ -20,6 +20,12 @@ import { JwtInterceptor } from './auth/jwt.interceptor';
 import { Empleados } from './admin/empleados/empleados';
 import { Reportes } from './admin/reportes/reportes';
 import { Inventario } from './admin/inventario/inventario';
+import { CajeroLayout } from './cajero/cajero-layout/cajero-layout';
+import { Caja } from './cajero/caja/caja';
+import { MeseroLayout } from './mesero/mesero-layout/mesero-layout';
+import { MesasMesero } from './mesero/mesas/mesas';
+import { NuevaOrden } from './mesero/nueva-orden/nueva-orden';
+import { MisOrdenes } from './mesero/mis-ordenes/mis-ordenes';
 
 @NgModule({
   declarations: [
@@ -36,6 +42,12 @@ import { Inventario } from './admin/inventario/inventario';
     Empleados,
     Reportes,
     Inventario,
+    CajeroLayout,
+    Caja,
+    MeseroLayout,
+    MesasMesero,
+    NuevaOrden,
+    MisOrdenes,
   ],
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule],
   providers: [

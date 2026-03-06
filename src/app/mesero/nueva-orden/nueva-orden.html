@@ -1,0 +1,204 @@
+<div class="max-w-[1440px] mx-auto px-4 md:px-8 py-6 flex flex-col gap-4">
+
+    <!-- Breadcrumb -->
+    <div class="flex items-center gap-2 text-sm">
+        <button (click)="router.navigate(['/mesero/mesas'])"
+            class="flex items-center gap-1 text-slate-400 hover:text-white transition-colors">
+            <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+            Mesas
+        </button>
+        <span class="text-slate-600">/</span>
+        <span class="text-white font-medium">Nueva Orden — Mesa {{ mesa }}</span>
+    </div>
+
+    <!-- Alert -->
+    <div *ngIf="success"
+        class="bg-emerald-900/40 border border-emerald-700/50 text-emerald-300 rounded-xl px-4 py-3 flex items-center gap-2">
+        <span class="material-symbols-outlined text-[20px]">check_circle</span>
+        {{ success }}
+    </div>
+    <div *ngIf="error"
+        class="bg-red-900/40 border border-red-700/50 text-red-300 rounded-xl px-4 py-3 flex items-center gap-2">
+        <span class="material-symbols-outlined text-[20px]">error</span>
+        {{ error }}
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-6">
+
+        <!-- ── Panel izquierdo: Menú ───────────────────────── -->
+        <div class="flex-1 flex flex-col gap-4 min-w-0">
+
+            <!-- Buscador -->
+            <div class="relative">
+                <span
+                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-[20px] pointer-events-none">search</span>
+                <input [(ngModel)]="busqueda" placeholder="Buscar producto..." class="w-full pl-10 pr-4 py-2.5 bg-[#1e293b] border border-slate-700/60 rounded-xl text-white text-sm
+                      focus:ring-2 focus:ring-emerald-500 outline-none placeholder-slate-500" />
+            </div>
+
+            <!-- Categorías -->
+            <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+                <button *ngFor="let cat of categorias" (click)="categoriaActiva = cat; busqueda = ''"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all flex-shrink-0"
+                    [class.bg-emerald-600]="categoriaActiva === cat" [class.text-white]="categoriaActiva === cat"
+                    [class.bg-slate-800]="categoriaActiva !== cat" [class.text-slate-400]="categoriaActiva !== cat">
+                    <span class="material-symbols-outlined text-[14px]">{{ getCategoriaIcon(cat) }}</span>
+                    {{ cat | titlecase }}
+                </button>
+            </div>
+
+            <!-- Loading -->
+            <div *ngIf="isLoading" class="flex justify-center py-12">
+                <svg class="animate-spin w-7 h-7 text-emerald-500" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+            </div>
+
+            <!-- Grid de productos -->
+            <div *ngIf="!isLoading" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+
+                <div *ngFor="let prod of productosFiltrados"
+                    class="bg-[#1e293b] rounded-xl border border-slate-700/60 overflow-hidden flex flex-col hover:border-emerald-600/50 transition-all group">
+
+                    <!-- Imagen placeholder -->
+                    <div
+                        class="h-28 bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                        <img *ngIf="prod.imagen_path" [src]="prod.imagen_path" [alt]="prod.nombre"
+                            class="w-full h-full object-cover" />
+                        <span *ngIf="!prod.imagen_path" class="material-symbols-outlined text-[40px] text-slate-700">
+                            {{ getCategoriaIcon(prod.categoria) }}
+                        </span>
+                        <!-- Categoria badge -->
+                        <span class="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wide
+                         bg-black/50 text-slate-300 px-1.5 py-0.5 rounded-md">
+                            {{ prod.categoria }}
+                        </span>
+                    </div>
+
+                    <!-- Info + botones -->
+                    <div class="p-3 flex flex-col gap-2 flex-1">
+                        <div class="flex flex-col gap-0.5">
+                            <p class="text-white text-sm font-semibold leading-tight line-clamp-2">{{ prod.nombre }}</p>
+                            <p *ngIf="prod.descripcion" class="text-slate-500 text-[11px] line-clamp-1">{{
+                                prod.descripcion }}</p>
+                        </div>
+                        <p class="text-orange-400 font-bold text-base mt-auto">{{ formatMonto(prod.precio) }}</p>
+
+                        <!-- Control cantidad -->
+                        <div class="flex items-center gap-2">
+                            <ng-container *ngIf="getCantidad(prod) === 0; else conCantidad">
+                                <button (click)="agregarAlCarrito(prod)" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold
+                               py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1">
+                                    <span class="material-symbols-outlined text-[16px]">add</span> Agregar
+                                </button>
+                            </ng-container>
+                            <ng-template #conCantidad>
+                                <button (click)="decrementar(prod)"
+                                    class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-[16px]">remove</span>
+                                </button>
+                                <span class="flex-1 text-center text-white font-bold text-sm">{{ getCantidad(prod)
+                                    }}</span>
+                                <button (click)="agregarAlCarrito(prod)"
+                                    class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-[16px]">add</span>
+                                </button>
+                            </ng-template>
+                        </div>
+                    </div>
+
+                </div><!-- fin producto card -->
+
+                <div *ngIf="productosFiltrados.length === 0 && !isLoading"
+                    class="col-span-full text-center py-12 text-slate-500">
+                    <span class="material-symbols-outlined text-[40px] block mb-2">search_off</span>
+                    No se encontraron productos
+                </div>
+
+            </div><!-- fin grid -->
+
+        </div><!-- fin panel izquierdo -->
+
+        <!-- ── Panel derecho: Carrito / Orden ─────────────── -->
+        <div class="lg:w-80 xl:w-96 flex-shrink-0">
+            <div class="bg-[#1e293b] rounded-2xl border border-slate-700/60 overflow-hidden sticky top-20">
+
+                <!-- Carrito Header -->
+                <div class="px-5 py-4 border-b border-slate-700/60 flex items-center justify-between">
+                    <h3 class="text-white font-bold flex items-center gap-2">
+                        <span class="material-symbols-outlined text-emerald-400 text-[20px]">shopping_cart</span>
+                        Mesa {{ mesa }}
+                    </h3>
+                    <span *ngIf="totalItems > 0"
+                        class="bg-emerald-600 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">
+                        {{ totalItems }}
+                    </span>
+                </div>
+
+                <!-- Items del carrito -->
+                <div class="divide-y divide-slate-700/40 max-h-[40vh] overflow-y-auto">
+                    <div *ngFor="let item of carrito; let i = index" class="flex items-center gap-3 px-5 py-3">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-white text-sm font-medium truncate">{{ item.producto.nombre }}</p>
+                            <p class="text-slate-400 text-xs">{{ formatMonto(item.producto.precio) }} c/u</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button (click)="decrementar(item.producto)"
+                                class="w-6 h-6 rounded-md bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[13px]">remove</span>
+                            </button>
+                            <span class="w-6 text-center text-white text-sm font-bold">{{ item.cantidad }}</span>
+                            <button (click)="agregarAlCarrito(item.producto)"
+                                class="w-6 h-6 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[13px]">add</span>
+                            </button>
+                        </div>
+                        <span class="text-orange-400 text-sm font-bold w-16 text-right">
+                            {{ formatMonto(item.producto.precio * item.cantidad) }}
+                        </span>
+                        <button (click)="eliminarDelCarrito(i)"
+                            class="text-slate-500 hover:text-red-400 transition-colors">
+                            <span class="material-symbols-outlined text-[16px]">delete</span>
+                        </button>
+                    </div>
+
+                    <div *ngIf="carrito.length === 0"
+                        class="flex flex-col items-center justify-center py-10 text-slate-500 text-sm gap-2">
+                        <span class="material-symbols-outlined text-[36px]">shopping_cart</span>
+                        El carrito está vacío
+                    </div>
+                </div>
+
+                <!-- Comentarios -->
+                <div class="px-5 py-3 border-t border-slate-700/40">
+                    <label class="text-slate-400 text-xs font-semibold uppercase mb-1.5 block">Comentarios</label>
+                    <textarea [(ngModel)]="comentarios" rows="2" placeholder="Alergias, instrucciones especiales..."
+                        class="w-full bg-[#0f172a] border border-slate-600 text-white rounded-lg px-3 py-2 text-sm
+                           focus:ring-2 focus:ring-emerald-500 outline-none resize-none placeholder-slate-600">
+          </textarea>
+                </div>
+
+                <!-- Total + Confirmar -->
+                <div class="px-5 py-4 border-t border-slate-700/60">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-slate-400 text-sm">Total estimado</span>
+                        <span class="text-white text-xl font-black">{{ formatMonto(totalMonto) }}</span>
+                    </div>
+                    <button (click)="confirmarOrden()" [disabled]="carrito.length === 0 || enviando"
+                        class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed
+                         text-white font-bold py-3 rounded-xl transition-all flex items-center justify-center gap-2 text-sm">
+                        <svg *ngIf="enviando" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                        </svg>
+                        <span *ngIf="!enviando" class="material-symbols-outlined text-[18px]">send</span>
+                        {{ enviando ? 'Enviando a cocina...' : 'Enviar orden a cocina' }}
+                    </button>
+                </div>
+
+            </div>
+        </div><!-- fin carrito -->
+
+    </div><!-- fin flex -->
+</div>

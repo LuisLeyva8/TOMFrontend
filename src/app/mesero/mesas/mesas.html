@@ -1,0 +1,262 @@
+<!-- ── Stats Bar ─────────────────────────────────────────────────────── -->
+<div class="max-w-[1440px] mx-auto px-4 md:px-8 py-6 flex flex-col gap-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-emerald-400">table_restaurant</span>
+                Gestión de Mesas
+            </h2>
+            <p class="text-slate-400 text-sm mt-0.5">Selecciona una mesa para crear una nueva orden</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 bg-emerald-900/30 border border-emerald-700/40 rounded-lg px-3 py-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span class="text-emerald-300 text-sm font-medium">{{ mesasLibres }} libres</span>
+            </div>
+            <div class="flex items-center gap-2 bg-orange-900/30 border border-orange-700/40 rounded-lg px-3 py-1.5">
+                <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                <span class="text-orange-300 text-sm font-medium">{{ mesasOcupadas }} ocupadas</span>
+            </div>
+            <button (click)="loadMesas()" class="w-9 h-9 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white
+                     flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">refresh</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="flex items-center justify-center py-20">
+        <svg class="animate-spin w-8 h-8 text-emerald-500" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+        </svg>
+    </div>
+
+    <!-- Mesas Grid -->
+    <div *ngIf="!isLoading" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+
+        <div *ngFor="let mesa of mesas"
+            class="relative rounded-2xl border-2 p-4 flex flex-col gap-3 transition-all duration-200 cursor-pointer group"
+            [ngClass]="getEstadoMesaClass(mesa.estado)" (click)="mesa.estado === 'libre' ? irANuevaOrden(mesa) : null">
+
+            <!-- Mesa número e ícono -->
+            <div class="flex items-center justify-between">
+                <div class="flex flex-col">
+                    <span class="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Mesa</span>
+                    <span class="text-white text-2xl font-black leading-none">{{ mesa.numero }}</span>
+                </div>
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+                    [class.bg-emerald-500/20]="mesa.estado === 'libre'"
+                    [class.bg-orange-500/20]="mesa.estado === 'ocupada'"
+                    [class.bg-blue-500/20]="mesa.estado === 'reservada'"
+                    [class.bg-slate-500/20]="mesa.estado === 'mantenimiento'">
+                    <span class="material-symbols-outlined text-[22px]"
+                        [class.text-emerald-400]="mesa.estado === 'libre'"
+                        [class.text-orange-400]="mesa.estado === 'ocupada'"
+                        [class.text-blue-400]="mesa.estado === 'reservada'"
+                        [class.text-slate-400]="mesa.estado === 'mantenimiento'">
+                        {{ getMesaIcon(mesa.estado) }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Estado Badge -->
+            <span
+                class="inline-flex items-center self-start px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide"
+                [ngClass]="getEstadoMesaBadge(mesa.estado)">
+                {{ mesa.estado | titlecase }}
+            </span>
+
+            <!-- Info de orden activa -->
+            <div *ngIf="mesa.orden_activa" class="flex flex-col gap-1.5 text-xs mt-auto">
+                <span [ngClass]="getEstadoOrdenClase(mesa.orden_activa.estado)"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium self-start">
+                    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                    {{ mesa.orden_activa.estado | titlecase }}
+                </span>
+                <span class="text-slate-400">{{ formatMonto(mesa.orden_activa.total) }}</span>
+                <span class="text-slate-500 text-[10px]">{{ formatHora(mesa.orden_activa.fecha) }}</span>
+
+                <!-- Acciones rápidas -->
+                <div class="flex gap-1 mt-1" (click)="$event.stopPropagation()">
+                    <button (click)="verDetalle(mesa.orden_activa.orden_id)"
+                        class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white
+                         rounded-lg py-1 text-[11px] font-medium transition-colors flex items-center justify-center gap-1">
+                        <span class="material-symbols-outlined text-[13px]">visibility</span> Ver
+                    </button>
+                    <button (click)="abrirCancelar(mesa.orden_activa.orden_id)"
+                        class="flex-1 bg-red-900/40 hover:bg-red-900/70 text-red-400 hover:text-red-300
+                         rounded-lg py-1 text-[11px] font-medium transition-colors flex items-center justify-center gap-1">
+                        <span class="material-symbols-outlined text-[13px]">cancel</span> Cancel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Overlay para mesas libres: hover -->
+            <div *ngIf="mesa.estado === 'libre'" class="absolute inset-0 rounded-2xl bg-emerald-500/0 group-hover:bg-emerald-500/10
+                  flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                <div
+                    class="bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-lg">
+                    <span class="material-symbols-outlined text-[16px]">add</span> Nueva Orden
+                </div>
+            </div>
+
+        </div><!-- fin mesa card -->
+
+        <!-- Sin mesas -->
+        <div *ngIf="mesas.length === 0"
+            class="col-span-full flex flex-col items-center justify-center py-16 text-slate-500">
+            <span class="material-symbols-outlined text-[48px] mb-2">table_restaurant</span>
+            <p>No hay mesas registradas</p>
+        </div>
+
+    </div><!-- fin grid -->
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: Detalle de Orden
+     ═══════════════════════════════════════════════════ -->
+<div *ngIf="showDetalleModal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+    (click)="showDetalleModal = false; detalleOrden = null">
+    <div class="bg-[#1e293b] rounded-2xl border border-slate-700/60 shadow-2xl w-full max-w-lg overflow-hidden"
+        (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700/60">
+            <h3 class="text-white font-bold text-lg flex items-center gap-2">
+                <span class="material-symbols-outlined text-emerald-400">receipt_long</span>
+                Detalle de Orden
+            </h3>
+            <button (click)="showDetalleModal = false; detalleOrden = null"
+                class="text-slate-400 hover:text-white transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6">
+            <div *ngIf="cargandoDetalle" class="flex items-center justify-center py-8">
+                <svg class="animate-spin w-6 h-6 text-emerald-500" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+            </div>
+
+            <ng-container *ngIf="!cargandoDetalle && detalleOrden">
+                <!-- Info -->
+                <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
+                    <div class="bg-[#0f172a] rounded-lg p-3">
+                        <p class="text-slate-500 text-xs mb-0.5">Mesa</p>
+                        <p class="text-white font-bold">MESA-{{ detalleOrden.mesa }}</p>
+                    </div>
+                    <div class="bg-[#0f172a] rounded-lg p-3">
+                        <p class="text-slate-500 text-xs mb-0.5">Estado</p>
+                        <p class="text-white font-bold capitalize">{{ detalleOrden.estado }}</p>
+                    </div>
+                    <div class="bg-[#0f172a] rounded-lg p-3">
+                        <p class="text-slate-500 text-xs mb-0.5">Hora</p>
+                        <p class="text-white font-bold">{{ formatHora(detalleOrden.fecha) }}</p>
+                    </div>
+                    <div class="bg-[#0f172a] rounded-lg p-3">
+                        <p class="text-slate-500 text-xs mb-0.5">Total</p>
+                        <p class="text-orange-400 font-bold text-lg">{{ formatMonto(detalleOrden.total) }}</p>
+                    </div>
+                </div>
+
+                <!-- Comentarios -->
+                <div *ngIf="detalleOrden.comentarios"
+                    class="bg-amber-900/20 border border-amber-700/30 rounded-lg p-3 mb-4 text-sm text-amber-300">
+                    <span class="material-symbols-outlined text-[14px] align-middle mr-1">comment</span>
+                    {{ detalleOrden.comentarios }}
+                </div>
+
+                <!-- Items -->
+                <div class="rounded-xl border border-slate-700/60 overflow-hidden">
+                    <div
+                        class="bg-slate-800/60 px-4 py-2.5 text-xs text-slate-400 font-semibold uppercase tracking-wider flex">
+                        <span class="flex-1">Producto</span>
+                        <span class="w-12 text-center">Cant.</span>
+                        <span class="w-24 text-right">Subtotal</span>
+                    </div>
+                    <div class="divide-y divide-slate-700/40">
+                        <div *ngFor="let item of detalleOrden.items"
+                            class="flex items-center px-4 py-3 text-sm bg-[#0f172a]">
+                            <span class="flex-1 text-slate-200 font-medium">{{ item.nombre }}</span>
+                            <span class="w-12 text-center text-slate-400">{{ item.cantidad }}</span>
+                            <span class="w-24 text-right text-orange-400 font-bold">{{ formatMonto(item.subtotal)
+                                }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Acciones -->
+                <div class="flex gap-2 mt-4">
+                    <button (click)="completarOrden(detalleOrden.id); showDetalleModal = false" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold
+                         py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                        Completar orden
+                    </button>
+                    <button (click)="abrirCancelar(detalleOrden.id); showDetalleModal = false" class="flex-1 bg-red-900/40 hover:bg-red-700 text-red-400 hover:text-white font-semibold
+                         py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">cancel</span>
+                        Cancelar
+                    </button>
+                </div>
+            </ng-container>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: Cancelar Orden
+     ═══════════════════════════════════════════════════ -->
+<div *ngIf="showCancelarModal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+    (click)="showCancelarModal = false">
+    <div class="bg-[#1e293b] rounded-2xl border border-red-900/40 shadow-2xl w-full max-w-md"
+        (click)="$event.stopPropagation()">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700/60">
+            <h3 class="text-red-400 font-bold text-lg flex items-center gap-2">
+                <span class="material-symbols-outlined">warning</span>
+                Cancelar Orden
+            </h3>
+            <button (click)="showCancelarModal = false" class="text-slate-400 hover:text-white transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div class="p-6 flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+                <label class="text-slate-300 text-sm font-semibold">Motivo de cancelación *</label>
+                <select [(ngModel)]="cancelMotivo" class="w-full bg-[#0f172a] border border-slate-600 text-white rounded-lg px-3 py-2.5 text-sm
+                       focus:ring-2 focus:ring-red-500 outline-none">
+                    <option value="">Selecciona un motivo...</option>
+                    <option *ngFor="let m of cancelMotivoOpciones" [value]="m">{{ m }}</option>
+                </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label class="text-slate-300 text-sm font-semibold">Comentarios adicionales</label>
+                <textarea [(ngModel)]="cancelComentarios" rows="3" placeholder="Información adicional..." class="w-full bg-[#0f172a] border border-slate-600 text-white rounded-lg px-3 py-2.5 text-sm
+                         focus:ring-2 focus:ring-red-500 outline-none resize-none placeholder-slate-600">
+        </textarea>
+            </div>
+            <div class="flex gap-3">
+                <button (click)="showCancelarModal = false"
+                    class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2.5 rounded-lg text-sm transition-colors">
+                    Cancelar
+                </button>
+                <button (click)="confirmarCancelacion()" [disabled]="!cancelMotivo || cancelando" class="flex-1 bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white font-semibold
+                       py-2.5 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+                    <svg *ngIf="cancelando" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                    </svg>
+                    {{ cancelando ? 'Cancelando...' : 'Confirmar cancelación' }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

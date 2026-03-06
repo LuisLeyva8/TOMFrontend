@@ -22,10 +22,14 @@ export class Login implements OnInit {
   ngOnInit() {
     if (localStorage.getItem('jwt_token')) {
       const role = localStorage.getItem('user_role');
-      if (role === 'admin' || role === '1') {
+      if (role === '1') {
         this.router.navigate(['/admin/dashboard']);
-      } else if (role === 'mesero' || role === '2') {
+      } else if (role === '2') {
         this.router.navigate(['/mesero']);
+      } else if (role === '3') {
+        this.router.navigate(['/cocina']);
+      } else if (role === '4') {
+        this.router.navigate(['/cajero/caja']);
       }
     }
   }
