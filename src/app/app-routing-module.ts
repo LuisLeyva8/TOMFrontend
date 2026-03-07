@@ -12,6 +12,8 @@ import { Inventario } from './admin/inventario/inventario';
 import { NotFoundComponent } from './not-found/not-found';
 import { AuthGuard } from './auth/auth.guard';
 import { CajeroLayout } from './cajero/cajero-layout/cajero-layout';
+import { CocinaLayout } from './cocina/cocina-layout/cocina-layout';
+import { Ordenes as OrdenesCocina } from './cocina/ordenes/ordenes';
 import { Caja } from './cajero/caja/caja';
 import { MeseroLayout } from './mesero/mesero-layout/mesero-layout';
 import { MesasMesero } from './mesero/mesas/mesas';
@@ -60,6 +62,17 @@ const routes: Routes = [
       { path: 'mesas', component: MesasMesero },
       { path: 'nueva-orden', component: NuevaOrden },
       { path: 'ordenes', component: MisOrdenes },
+    ]
+  },
+  {
+    path: 'cocina',
+    component: CocinaLayout,
+    canActivate: [AuthGuard],
+    canActivateChild: [AuthGuard],
+    data: { roles: [1, 3] },
+    children: [
+      { path: '', redirectTo: 'ordenes', pathMatch: 'full' },
+      { path: 'ordenes', component: OrdenesCocina },
     ]
   },
   { path: '**', component: NotFoundComponent }

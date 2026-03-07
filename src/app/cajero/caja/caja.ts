@@ -377,8 +377,21 @@ export class Caja implements OnInit, OnDestroy {
             .reduce((acc, o) => acc + (o.total || 0), 0);
     }
 
+    get totalVentasEfectivo(): number {
+        return this.ordenes
+            .filter(o => o.estado === 'completada' && (o.metodo_pago || '').toLowerCase() === 'efectivo')
+            .reduce((acc, o) => acc + (o.total || 0), 0);
+    }
+
+    get totalVentasTarjeta(): number {
+        return this.ordenes
+            .filter(o => o.estado === 'completada' && (o.metodo_pago || '').toLowerCase() === 'tarjeta')
+            .reduce((acc, o) => acc + (o.total || 0), 0);
+    }
+
     get dineroEnCaja(): number {
-        return Number(this.montoInicial) + this.totalVentasActuales;
+        // Solo fondo inicial + ventas en efectivo
+        return Number(this.montoInicial) + this.totalVentasEfectivo;
     }
 }
 

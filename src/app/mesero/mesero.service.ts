@@ -14,6 +14,7 @@ export interface Mesa {
         estado: string;
         total: number;
         fecha: string;
+        comentarios?: string;
     } | null;
 }
 
@@ -138,6 +139,11 @@ export class MeseroService {
 
     entregarTodo(orden_id: number): Observable<{ error: boolean; message: string }> {
         const params = new HttpParams().set('action', 'entregar_todo');
+        return this.http.post<any>(this.api, { orden_id }, { params, withCredentials: true });
+    }
+
+    acusarNotificacion(orden_id: number): Observable<{ error: boolean; message: string }> {
+        const params = new HttpParams().set('action', 'acusar_notificacion');
         return this.http.post<any>(this.api, { orden_id }, { params, withCredentials: true });
     }
 
