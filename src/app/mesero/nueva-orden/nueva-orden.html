@@ -207,10 +207,17 @@
                             </span>
                         </div>
 
-                        <button (click)="eliminarDelCarrito(i)"
-                            class="text-slate-200 dark:text-slate-700 hover:text-red-500 transition-colors">
-                            <span class="material-symbols-outlined text-[18px]">close</span>
-                        </button>
+                        <div class="flex flex-col gap-1">
+                            <button *ngIf="item.cantidad > 1" (click)="separarPlato(i)"
+                                title="Separar 1 unidad como plato independiente"
+                                class="text-slate-300 dark:text-slate-600 hover:text-brand-blue transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">call_split</span>
+                            </button>
+                            <button (click)="eliminarDelCarrito(i)"
+                                class="text-slate-200 dark:text-slate-700 hover:text-red-500 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">close</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div *ngIf="carrito.length === 0"

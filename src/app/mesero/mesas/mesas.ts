@@ -46,6 +46,9 @@ export class MesasMesero implements OnInit, OnDestroy {
     detalleOrden: any = null;
     cargandoDetalle = false;
 
+    // Notificaciones
+    notifications: any[] = [];
+
     private autoRefreshInterval: any;
 
     constructor(
@@ -71,9 +74,14 @@ export class MesasMesero implements OnInit, OnDestroy {
         if (!silent) this.isLoading = true;
         this.meseroService.getMesas().subscribe({
             next: (res) => {
-                if (!res.error) this.mesas = res.mesas;
-                else this.error = 'Error al cargar mesas';
+                if (!res.error) {
+                    this.checkChangesForNotifications(res.mesas);
+                    this.mesas = res.mesas;
+                } else {
+                    this.error = 'Error al cargar mesas';
+                }
                 this.isLoading = false;
+                this.cleanExpiredNotifications();
                 this.cdr.detectChanges();
             },
             error: () => {
@@ -82,6 +90,72 @@ export class MesasMesero implements OnInit, OnDestroy {
                 this.cdr.detectChanges();
             }
         });
+    }
+
+    private checkChangesForNotifications(newMesas: Mesa[]) {
+        newMesas.forEach(newMesa => {
+            if (newMesa.orden_activa) {
+                // Notificación de Agotado
+                const comentarios = newMesa.orden_activa.comentarios || '';
+                if (comentarios.includes('[AGOTADO]')) {
+                    const idNotif = `agotado-${newMesa.orden_activa.orden_id}`;
+                    if (!this.notifications.find(n => n.id === idNotif)) {
+                        const parts = comentarios.split('[AGOTADO]');
+                        const userNotes = parts[0].trim();
+                        const kitchenNote = (parts[1] || '').trim();
+
+                        this.addNotification({
+                            id: idNotif,
+                            mesa: newMesa.numero,
+                            titulo: '¡PRODUCTO AGOTADO!',
+                            mensaje: userNotes,
+                            extra: kitchenNote,
+                            tipo: 'danger',
+                            icon: 'production_quantity_limits'
+                        });
+                    }
+                }
+
+                // Notificación de Plato Listo
+                const oldMesa = this.mesas.find(m => m.numero === newMesa.numero);
+                if (oldMesa?.orden_activa && oldMesa.orden_activa.estado !== 'listo' && newMesa.orden_activa.estado === 'listo') {
+                    this.addNotification({
+                        id: `listo-${newMesa.orden_activa.orden_id}-${Date.now()}`,
+                        mesa: newMesa.numero,
+                        titulo: '¡PEDIDO LISTO!',
+                        mensaje: `Pasa a cocina por la orden de la Mesa ${newMesa.numero}`,
+                        tipo: 'success',
+                        icon: 'restaurant'
+                    });
+                }
+            }
+        });
+    }
+
+    private addNotification(notif: any) {
+        notif.timestamp = Date.now();
+        this.notifications.unshift(notif);
+        // Autoremove después de 15 minutos (900000 ms)
+        setTimeout(() => this.removeNotification(notif.id), 900000);
+    }
+
+    removeNotification(id: string) {
+        // Si es una notificación de agotado, avisamos al servidor para que limpie el comentario
+        if (id.startsWith('agotado-')) {
+            const orden_id = parseInt(id.split('-')[1], 10);
+            if (orden_id) {
+                this.meseroService.acusarNotificacion(orden_id).subscribe();
+            }
+        }
+
+        this.notifications = this.notifications.filter(n => n.id !== id);
+        this.cdr.detectChanges();
+    }
+
+    private cleanExpiredNotifications() {
+        const now = Date.now();
+        const fifteenMins = 900000;
+        this.notifications = this.notifications.filter(n => (now - n.timestamp) < fifteenMins);
     }
 
     irANuevaOrden(mesa: Mesa): void {

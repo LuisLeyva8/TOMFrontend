@@ -1,0 +1,285 @@
+<div class="px-6 py-8 max-w-[1600px] mx-auto animate-fade-in">
+    <!-- Header Minimalista -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+            <h1 class="text-4xl font-display font-black tracking-tight text-slate-800">Órdenes</h1>
+            <p class="text-sm text-slate-500 font-medium mt-1 tracking-wide uppercase">Panel de Cocina en tiempo real
+            </p>
+        </div>
+        <div class="flex items-center gap-3">
+            <button (click)="toggleAutoRefresh()"
+                class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all border"
+                [ngClass]="autoRefreshEnabled ? 'bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'">
+                <span class="material-symbols-outlined text-[18px]">sync</span>
+                Auto: {{ autoRefreshEnabled ? 'ON' : 'OFF' }}
+            </button>
+            <button (click)="loadData()" [disabled]="loading"
+                class="flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-blue text-white rounded-2xl text-sm font-bold shadow-md shadow-brand-blue/20 hover:shadow-lg hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0 transition-all">
+                <span class="material-symbols-outlined text-[18px]" [class.animate-spin]="loading">refresh</span>
+                {{ loading ? 'Actualizando...' : 'Actualizar' }}
+            </button>
+        </div>
+    </div>
+
+    <!-- Error Block -->
+    <div *ngIf="errorMessage"
+        class="mb-10 p-5 bg-red-50/80 backdrop-blur-sm border border-red-100 rounded-3xl text-red-600 shadow-sm">
+        <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-red-500 text-2xl">warning</span>
+            <p class="font-bold text-sm">{{ errorMessage }}</p>
+        </div>
+    </div>
+
+    <!-- Content -->
+    <div *ngIf="data">
+        <!-- Contadores Minimalistas -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
+            <!-- Pendientes -->
+            <div
+                class="flex items-center gap-5 p-6 bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 transition-transform hover:-translate-y-1">
+                <div class="w-14 h-14 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[28px]">receipt_long</span>
+                </div>
+                <div>
+                    <h3 class="text-3xl font-black text-slate-800">{{ data.contadores.pendientes }}</h3>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">Pendientes</p>
+                </div>
+            </div>
+
+            <!-- Preparando -->
+            <div
+                class="flex items-center gap-5 p-6 bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 transition-transform hover:-translate-y-1">
+                <div class="w-14 h-14 rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[28px]">soup_kitchen</span>
+                </div>
+                <div>
+                    <h3 class="text-3xl font-black text-slate-800">{{ data.contadores.preparando }}</h3>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">En Fuego</p>
+                </div>
+            </div>
+
+            <!-- Completadas -->
+            <div
+                class="flex items-center gap-5 p-6 bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 transition-transform hover:-translate-y-1">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[28px]">task_alt</span>
+                </div>
+                <div>
+                    <h3 class="text-3xl font-black text-slate-800">{{ data.contadores.completadas }}</h3>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">Entregadas</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Órdenes Pendientes -->
+        <div *ngIf="data.ordenes_pendientes.length" class="mb-14">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-2 h-8 rounded-full bg-orange-400 shadow-sm"></div>
+                <h2 class="text-2xl font-black text-slate-800 tracking-tight">Fila de Espera</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Card Orden -->
+                <div *ngFor="let o of data.ordenes_pendientes"
+                    class="bg-white rounded-[2rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-slate-100 flex flex-col justify-between relative group overflow-hidden transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
+
+                    <!-- Alert if old -->
+                    <div *ngIf="o.minutos_pasados > 10" class="absolute top-0 right-0">
+                        <div
+                            class="bg-red-500 text-white text-[10px] font-black tracking-widest uppercase px-4 py-2 rounded-bl-2xl shadow-sm">
+                            Retraso
+                        </div>
+                    </div>
+
+                    <!-- Card Header -->
+                    <div class="mb-6">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h4 class="text-xl font-black text-slate-800">Orden #{{ o.id }}</h4>
+                                <span
+                                    class="inline-flex items-center gap-1 mt-1.5 bg-orange-50 text-orange-600 px-3 py-1 rounded-xl text-xs font-bold border border-orange-100">
+                                    <span class="material-symbols-outlined text-[14px]">table_bar</span>
+                                    Mesa {{ o.mesa }}
+                                </span>
+                            </div>
+                            <div class="text-right mt-1">
+                                <p class="text-xs font-bold text-slate-500 flex items-center justify-end gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">schedule</span>
+                                    {{ o.minutos_pasados }} min
+                                </p>
+                                <p class="text-[10px] font-semibold text-slate-400 mt-1">{{ o.hora_formateada }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Items List -->
+                    <div class="flex-1 space-y-4 mb-8">
+                        <div *ngFor="let item of o.items" class="flex items-start justify-between group/item">
+                            <div class="flex items-start gap-4">
+                                <span
+                                    class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-slate-50 text-slate-600 text-sm font-black rounded-xl border border-slate-100 shadow-sm">{{
+                                    item.cantidad }}</span>
+                                <span class="text-sm font-semibold text-slate-700 leading-snug pt-1">{{ item.nombre
+                                    }}</span>
+                            </div>
+                            <!-- Botón Agotado - Solo visible en Pendientes -->
+                            <button (click)="abrirRechazar(o.id, item.producto_id, item.nombre)"
+                                title="Reportar Agotado"
+                                class="opacity-0 group-hover/item:opacity-100 p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all">
+                                <span class="material-symbols-outlined text-[18px]">block</span>
+                            </button>
+                        </div>
+
+                        <!-- Notes -->
+                        <div *ngIf="o.comentarios" class="mt-4 p-4 bg-slate-50/70 rounded-2xl border border-slate-100">
+                            <p class="text-xs font-medium text-slate-500 flex items-start gap-2 leading-relaxed">
+                                <span class="material-symbols-outlined text-[16px] text-slate-400">edit_note</span>
+                                <span class="italic">"{{ o.comentarios }}"</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div>
+                        <button (click)="iniciarPreparacion(o.id)"
+                            class="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-sm font-bold transition-all shadow-lg shadow-slate-900/20 hover:-translate-y-1">
+                            <span class="material-symbols-outlined text-[18px]">local_fire_department</span>
+                            Empezar a Cocinar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Órdenes En Preparación -->
+        <div *ngIf="data.ordenes_preparando.length" class="mb-14">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-2 h-8 rounded-full bg-brand-blue shadow-sm"></div>
+                <h2 class="text-2xl font-black text-slate-800 tracking-tight">Cocinando Ahora</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Card Orden -->
+                <div *ngFor="let o of data.ordenes_preparando"
+                    class="bg-white rounded-[2rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border-2 border-brand-blue/10 flex flex-col justify-between relative group overflow-hidden transition-all hover:border-brand-blue/30 hover:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
+
+                    <!-- Card Header -->
+                    <div class="mb-6">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h4 class="text-xl font-black text-slate-800">Orden #{{ o.id }}</h4>
+                                <span
+                                    class="inline-flex items-center gap-1 mt-1.5 bg-blue-50 text-brand-blue px-3 py-1 rounded-xl text-xs font-bold border border-blue-100">
+                                    <span class="material-symbols-outlined text-[14px]">table_bar</span>
+                                    Mesa {{ o.mesa }}
+                                </span>
+                            </div>
+                            <div class="text-right mt-1">
+                                <p class="text-xs font-bold text-brand-blue flex items-center justify-end gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">timer</span>
+                                    {{ o.minutos_pasados }} min
+                                </p>
+                                <p class="text-[10px] font-semibold text-slate-400 mt-1">{{ o.hora_formateada }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Items List -->
+                    <div class="flex-1 space-y-4 mb-8">
+                        <div *ngFor="let item of o.items" class="flex items-start justify-between group/item">
+                            <div class="flex items-start gap-4">
+                                <span
+                                    class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-brand-blue/10 text-brand-blue text-sm font-black rounded-xl border border-brand-blue/20 shadow-sm">{{
+                                    item.cantidad }}</span>
+                                <span class="text-sm font-semibold text-slate-700 leading-snug pt-1">{{ item.nombre
+                                    }}</span>
+                            </div>
+                            <!-- Botón Agotado -->
+                            <button (click)="abrirRechazar(o.id, item.producto_id, item.nombre)"
+                                title="Reportar Agotado"
+                                class="opacity-0 group-hover/item:opacity-100 p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all">
+                                <span class="material-symbols-outlined text-[18px]">block</span>
+                            </button>
+                        </div>
+
+                        <!-- Notes -->
+                        <div *ngIf="o.comentarios" class="mt-4 p-4 bg-blue-50/50 rounded-2xl border border-blue-100/50">
+                            <p class="text-xs font-medium text-slate-600 flex items-start gap-2 leading-relaxed">
+                                <span class="material-symbols-outlined text-[16px] text-brand-blue">edit_note</span>
+                                <span class="italic">"{{ o.comentarios }}"</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div>
+                        <button (click)="completarOrden(o.id)"
+                            class="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-sm font-bold transition-all shadow-lg shadow-emerald-500/30 hover:-translate-y-1">
+                            <span class="material-symbols-outlined text-[18px]">done_all</span>
+                            ¡Platillo Listo!
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!data.ordenes_pendientes.length && !data.ordenes_preparando.length"
+            class="flex flex-col items-center justify-center py-24 px-4 mt-8 bg-white rounded-[3rem] shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-slate-50">
+            <div
+                class="w-24 h-24 bg-slate-50 rounded-[2rem] flex items-center justify-center mb-6 shadow-sm border border-slate-100">
+                <span class="material-symbols-outlined text-[48px] text-slate-300">outdoor_grill</span>
+            </div>
+            <h3 class="text-2xl font-black text-slate-800 mb-2">Cocina Despejada</h3>
+            <p class="text-base font-medium text-slate-500">No hay órdenes en la fila. Todo bajo control.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Reporte de Agotado -->
+<div *ngIf="showRechazarModal"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="cerrarRechazar()">
+    <div class="bg-white rounded-[2.5rem] shadow-premium w-full max-w-sm overflow-hidden animate-slide-up"
+        (click)="$event.stopPropagation()">
+
+        <div class="bg-slate-900 px-8 py-8 flex flex-col items-center gap-4 text-white text-center">
+            <div
+                class="w-16 h-16 rounded-3xl bg-red-500/10 flex items-center justify-center text-red-500 border border-red-500/20">
+                <span class="material-symbols-outlined text-[32px]">production_quantity_limits</span>
+            </div>
+            <div class="flex flex-col gap-1">
+                <h3 class="font-display font-black text-xl italic uppercase tracking-tighter">Reportar Agotado</h3>
+                <p class="text-slate-400 text-xs font-bold">{{ rechazarData.nombre }}</p>
+            </div>
+        </div>
+
+        <div class="p-8 flex flex-col gap-6">
+            <div class="bg-red-50 p-4 rounded-2xl border border-red-100 mb-2">
+                <p class="text-red-800 text-xs font-medium leading-relaxed">
+                    Al confirmar, se notificará al mesero y el producto será **descontado** del total de la cuenta
+                    automáticamente.
+                </p>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Motivo (Mensaje al
+                    Mesero)</label>
+                <input type="text" [(ngModel)]="rechazarData.motivo" placeholder="Ej: Se terminó el insumo..."
+                    class="w-full bg-slate-50 border border-slate-100 text-slate-800 rounded-2xl px-6 py-4 text-sm font-bold outline-none focus:ring-2 focus:ring-red-500 shadow-inner">
+            </div>
+
+            <div class="flex flex-col gap-3 mt-2">
+                <button (click)="confirmarRechazo()"
+                    class="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-black rounded-2xl transition-all shadow-lg shadow-red-600/20 flex items-center justify-center gap-3 active:scale-95">
+                    <span class="material-symbols-outlined text-[20px]">send</span>
+                    CONFIRMAR Y NOTIFICAR
+                </button>
+                <button (click)="cerrarRechazar()"
+                    class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest transition-colors font-mono">
+                    CANCELAR
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

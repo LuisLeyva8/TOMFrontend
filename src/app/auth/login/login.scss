@@ -87,6 +87,16 @@ $border-color: #dee2e6;
             font-size: 3rem;
         }
 
+        .brand-logo-img {
+            width: 5rem;
+            height: 5rem;
+            object-fit: contain;
+            background: white;
+            padding: 10px;
+            border-radius: 20px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
         .brand-title {
             color: white;
             font-size: 2.25rem;

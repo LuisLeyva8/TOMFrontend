@@ -2,6 +2,7 @@ import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
+import { Router } from '@angular/router';
 
 export interface LoginResponse {
   success: boolean;
@@ -18,7 +19,52 @@ export class Auth {
   // Using relative path assuming development proxy or same-origin deployment
   private apiUrl = environment.apiUrl + '/api/login_angular.php';
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, private router: Router) {
+    this.initInactivityTracking();
+
+    // Revisar validez del token e inactividad periódicamente
+    setInterval(() => {
+      this.checkTokenValidity();
+      this.checkAdminInactivity();
+    }, environment.sessionTimeouts.tokenRefreshIntervalMs);
+  }
+
+  private initInactivityTracking(): void {
+    const events = ['mousedown', 'mousemove', 'keypress', 'touchstart', 'scroll'];
+    events.forEach(ev => {
+      document.addEventListener(ev, () => {
+        if (this.isLoggedIn()) {
+          localStorage.setItem('last_activity', Date.now().toString());
+        }
+      }, { passive: true });
+    });
+  }
+
+  private checkAdminInactivity(): void {
+    if (this.getUserRole() === 1) { // 1 = Administrador
+      const last = parseInt(localStorage.getItem('last_activity') || Date.now().toString(), 10);
+      const diff = Date.now() - last;
+      const timeoutMs = environment.sessionTimeouts.adminInactivityMinutes * 60 * 1000;
+
+      if (diff >= timeoutMs) {
+        this.forceLogout();
+        alert(`Sesión cerrada por inactividad. El administrador ha estado inactivo más de ${environment.sessionTimeouts.adminInactivityMinutes} minutos.`);
+      }
+    }
+  }
+
+  private checkTokenValidity(): void {
+    const token = localStorage.getItem('jwt_token');
+    if (token && this.isTokenExpired(token)) {
+      console.warn('Su sesión ha expirado. Redirigiendo...');
+      this.forceLogout();
+    }
+  }
+
+  private forceLogout(): void {
+    this.localLogout();
+    this.router.navigate(['/auth/login']);
+  }
 
   login(usuario: string, password: string, remember: boolean): Observable<LoginResponse> {
     const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });

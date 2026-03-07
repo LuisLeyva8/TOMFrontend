@@ -93,8 +93,12 @@ export class Caja implements OnInit, OnDestroy {
     }
 
     // ── Persistencia de estado de caja ──────────────────────
+    private get estadoKey(): string {
+        return 'cajero_estado_' + (localStorage.getItem('user_name') || 'default');
+    }
+
     private restoreEstadoCaja(): void {
-        const raw = localStorage.getItem('cajero_estado');
+        const raw = localStorage.getItem(this.estadoKey);
         if (raw) {
             try {
                 const estado: EstadoCaja = JSON.parse(raw);
@@ -113,11 +117,11 @@ export class Caja implements OnInit, OnDestroy {
             apertura: this.cajaApertura,
             orden_inicio: this.cajaOrdenInicio
         };
-        localStorage.setItem('cajero_estado', JSON.stringify(estado));
+        localStorage.setItem(this.estadoKey, JSON.stringify(estado));
     }
 
     private clearEstadoCaja(): void {
-        localStorage.removeItem('cajero_estado');
+        localStorage.removeItem(this.estadoKey);
         this.cajaAbierta = false;
         this.montoInicial = 0;
         this.cajaApertura = '';
@@ -373,8 +377,21 @@ export class Caja implements OnInit, OnDestroy {
             .reduce((acc, o) => acc + (o.total || 0), 0);
     }
 
+    get totalVentasEfectivo(): number {
+        return this.ordenes
+            .filter(o => o.estado === 'completada' && (o.metodo_pago || '').toLowerCase() === 'efectivo')
+            .reduce((acc, o) => acc + (o.total || 0), 0);
+    }
+
+    get totalVentasTarjeta(): number {
+        return this.ordenes
+            .filter(o => o.estado === 'completada' && (o.metodo_pago || '').toLowerCase() === 'tarjeta')
+            .reduce((acc, o) => acc + (o.total || 0), 0);
+    }
+
     get dineroEnCaja(): number {
-        return Number(this.montoInicial) + this.totalVentasActuales;
+        // Solo fondo inicial + ventas en efectivo
+        return Number(this.montoInicial) + this.totalVentasEfectivo;
     }
 }
 

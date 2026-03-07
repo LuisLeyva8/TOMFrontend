@@ -25,7 +25,16 @@ export class Empleados implements OnInit {
   showAddModal: boolean = false;
   isEditing: boolean = false;
   isSaving: boolean = false;
+  isDeleting: number | null = null;
   modalTitle: string = 'Nuevo Empleado';
+
+  // Para notificación de éxito
+  showSuccessMessage: boolean = false;
+  successMessage: string = '';
+
+  // Para el modal de confirmación de eliminación
+  showDeleteModal: boolean = false;
+  deleteTarget: Empleado | null = null;
 
   newEmpleado: any = {
     id: null,
@@ -105,29 +114,94 @@ export class Empleados implements OnInit {
     this.isSaving = true;
     this.cdr.detectChanges();
 
+    // Asegurar que categoria_id sea número
+    const empleadoData = {
+      ...this.newEmpleado,
+      categoria_id: Number(this.newEmpleado.categoria_id)
+    };
+
+    // Para creación, siempre usar 'password' como contraseña por defecto
+    if (!this.isEditing && (!empleadoData.password || empleadoData.password.trim() === '')) {
+      empleadoData.password = 'password';
+    }
+
     const request$ = this.isEditing
-      ? this.empleadosService.updateEmpleado(this.newEmpleado)
-      : this.empleadosService.createEmpleado(this.newEmpleado);
+      ? this.empleadosService.updateEmpleado(empleadoData)
+      : this.empleadosService.createEmpleado(empleadoData);
 
     request$.subscribe({
       next: (res) => {
         this.isSaving = false;
         if (!res.error) {
           this.showAddModal = false;
+          this.showSuccess(this.isEditing ? 'Empleado actualizado exitosamente' : 'Empleado creado exitosamente');
           this.cdr.detectChanges();
           setTimeout(() => { this.fetchData(); }, 100);
         } else {
-          alert(res.message);
+          alert(res.message || 'Error al guardar empleado');
           this.cdr.detectChanges();
         }
       },
       error: (err) => {
-        console.error(err);
-        alert('Error al guardar empleado');
+        console.error('Error HTTP:', err);
+        const msg = err?.error?.message || 'Error al guardar empleado. Verifica la conexión con el servidor.';
+        alert(msg);
         this.isSaving = false;
         this.cdr.detectChanges();
       }
     });
+  }
+
+  deleteEmpleado(empleado: Empleado) {
+    this.deleteTarget = empleado;
+    this.showDeleteModal = true;
+    this.cdr.detectChanges();
+  }
+
+  closeDeleteModal() {
+    this.showDeleteModal = false;
+    this.deleteTarget = null;
+    this.cdr.detectChanges();
+  }
+
+  confirmDelete() {
+    if (!this.deleteTarget) return;
+
+    const empleado = this.deleteTarget;
+    this.showDeleteModal = false;
+    this.deleteTarget = null;
+    this.isDeleting = empleado.id;
+    this.cdr.detectChanges();
+
+    this.empleadosService.deleteEmpleado(empleado.id).subscribe({
+      next: (res) => {
+        this.isDeleting = null;
+        if (!res.error) {
+          this.showSuccess('Empleado eliminado exitosamente');
+          this.fetchData();
+        } else {
+          alert(res.message || 'Error al eliminar empleado');
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error al eliminar:', err);
+        const msg = err?.error?.message || 'Error al eliminar empleado. Verifica la conexión con el servidor.';
+        alert(msg);
+        this.isDeleting = null;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  showSuccess(message: string) {
+    this.successMessage = message;
+    this.showSuccessMessage = true;
+    this.cdr.detectChanges();
+    setTimeout(() => {
+      this.showSuccessMessage = false;
+      this.cdr.detectChanges();
+    }, 3500);
   }
 
   updateFilter() {

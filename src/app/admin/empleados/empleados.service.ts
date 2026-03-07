@@ -58,4 +58,9 @@ export class EmpleadosService {
         let params = new HttpParams().set('action', 'update');
         return this.http.post<any>(this.apiUrl, empleado, { params, withCredentials: true });
     }
+
+    deleteEmpleado(id: number): Observable<any> {
+        let params = new HttpParams().set('action', 'delete');
+        return this.http.post<any>(this.apiUrl, { id }, { params, withCredentials: true });
+    }
 }

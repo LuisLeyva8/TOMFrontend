@@ -193,7 +193,11 @@ export class MisOrdenes implements OnInit {
     }
 
     // Helpers
-    getEstadoClase(estado: string): string {
+    getEstadoClase(estado: string, comentarios?: string): string {
+        if (this.tieneAgotado(comentarios || '')) {
+            return 'bg-red-600 text-white border-red-700 animate-pulse font-black';
+        }
+
         switch (estado?.toLowerCase()) {
             case 'pendiente': return 'bg-amber-900/40 text-amber-300 border-amber-700/50';
             case 'preparacion':
@@ -209,6 +213,10 @@ export class MisOrdenes implements OnInit {
 
     formatMonto(n: number): string {
         return '$' + (n ?? 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    tieneAgotado(comentarios: string): boolean {
+        return (comentarios || '').includes('[AGOTADO]');
     }
 
     formatFecha(fecha: string): string {

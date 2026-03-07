@@ -10,21 +10,36 @@ export class AuthGuard implements CanActivate, CanActivateChild {
     constructor(private authService: Auth, private router: Router) { }
 
     canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
-        return this.checkLogin();
+        return this.checkAccess(route);
     }
 
     canActivateChild(childRoute: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
-        return this.checkLogin();
+        return this.checkAccess(childRoute);
     }
 
-    private checkLogin(): boolean {
-        // isLoggedIn() ahora también verifica si el JWT ha expirado
-        if (this.authService.isLoggedIn()) {
-            return true;
+    private checkAccess(route: ActivatedRouteSnapshot): boolean {
+        if (!this.authService.isLoggedIn()) {
+            this.router.navigate(['/login']);
+            return false;
         }
 
-        // Si no está logueado (no hay token o expiró), forzamos redirección al login
-        this.router.navigate(['/login']);
-        return false;
+        // Check role-based access if route has roles data
+        const allowedRoles: number[] | undefined = route.data?.['roles'] || route.parent?.data?.['roles'];
+        if (allowedRoles && allowedRoles.length > 0) {
+            const userRole = this.authService.getUserRole();
+            if (!allowedRoles.includes(userRole)) {
+                // Redirect to the correct module based on role
+                switch (userRole) {
+                    case 1: this.router.navigate(['/admin/dashboard']); break;
+                    case 2: this.router.navigate(['/mesero']); break;
+                    case 3: this.router.navigate(['/cocina']); break;
+                    case 4: this.router.navigate(['/cajero']); break;
+                    default: this.router.navigate(['/login']);
+                }
+                return false;
+            }
+        }
+
+        return true;
     }
 }

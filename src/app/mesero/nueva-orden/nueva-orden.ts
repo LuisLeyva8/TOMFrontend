@@ -94,6 +94,13 @@ export class NuevaOrden implements OnInit {
         this.carrito.splice(idx, 1);
     }
 
+    separarPlato(idx: number): void {
+        const item = this.carrito[idx];
+        if (!item || item.cantidad <= 1) return;
+        item.cantidad--;
+        this.carrito.splice(idx + 1, 0, { producto: item.producto, cantidad: 1 });
+    }
+
     getCantidad(producto: Producto): number {
         const item = this.carrito.find(c => c.producto.id === producto.id);
         return item ? item.cantidad : 0;

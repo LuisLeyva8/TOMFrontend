@@ -52,7 +52,7 @@
     <div class="max-w-[1440px] mx-auto px-4 md:px-8 py-6 flex flex-col gap-6">
 
         <!-- ── Info Panel ───────────────────────────────────── -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
 
             <!-- Apertura -->
             <div
@@ -69,14 +69,22 @@
             <!-- Órdenes -->
             <div
                 class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 flex flex-col gap-2 shadow-sm relative overflow-hidden group transition-all hover:shadow-md">
-                <div class="flex items-center gap-3 text-brand-blue dark:text-blue-400">
-                    <span
-                        class="material-symbols-outlined text-[22px] bg-blue-50 dark:bg-blue-900/30 p-2 rounded-xl">receipt</span>
-                    <span class="text-xs font-bold uppercase tracking-widest font-display">Ventas</span>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3 text-brand-blue dark:text-blue-400">
+                        <span
+                            class="material-symbols-outlined text-[22px] bg-blue-50 dark:bg-blue-900/30 p-2 rounded-xl">receipt</span>
+                        <span class="text-xs font-bold uppercase tracking-widest font-display">Ventas</span>
+                    </div>
                 </div>
-                <p class="text-slate-900 dark:text-white text-2xl font-black mt-1">{{ ordenesCount }}</p>
-                <span class="text-[10px] text-brand-blue/70 font-bold uppercase">+{{ totalVentasActuales |
-                    currency:'MXN' }} HOY</span>
+                <div class="flex items-end justify-between mt-1">
+                    <p class="text-slate-900 dark:text-white text-2xl font-black">{{ ordenesCount }}</p>
+                    <div class="flex flex-col items-end">
+                        <span class="text-[10px] text-emerald-600 font-bold uppercase">Cash: {{ totalVentasEfectivo |
+                            currency:'MXN' }}</span>
+                        <span class="text-[10px] text-blue-600 font-bold uppercase">Card: {{ totalVentasTarjeta |
+                            currency:'MXN' }}</span>
+                    </div>
+                </div>
             </div>
 
             <!-- Fondo Inicial -->
@@ -91,6 +99,19 @@
                 <span class="text-[10px] text-slate-400 font-medium italic font-display">DINERO BASE</span>
             </div>
 
+            <!-- Total Tarjeta -->
+            <div
+                class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 flex flex-col gap-2 shadow-sm relative overflow-hidden group transition-all hover:shadow-md">
+                <div class="flex items-center gap-3 text-blue-600 dark:text-blue-400">
+                    <span
+                        class="material-symbols-outlined text-[22px] bg-blue-50 dark:bg-blue-900/30 p-2 rounded-xl">credit_score</span>
+                    <span class="text-xs font-bold uppercase tracking-widest font-display">Total Tarjeta</span>
+                </div>
+                <p class="text-slate-900 dark:text-white text-xl font-black mt-1">{{ formatMonto(totalVentasTarjeta) }}
+                </p>
+                <span class="text-[10px] text-slate-400 font-medium font-display uppercase italic">TOTAL BANCARIO</span>
+            </div>
+
             <!-- Balance Total -->
             <div
                 class="bg-gradient-to-br from-brand-blue to-slate-900 rounded-2xl p-6 flex flex-col gap-1 shadow-lg shadow-brand-blue/20 relative overflow-hidden">
@@ -99,7 +120,7 @@
                 </div>
                 <div class="flex items-center gap-2 text-blue-200">
                     <span class="material-symbols-outlined text-[18px]">point_of_sale</span>
-                    <span class="text-xs font-bold uppercase tracking-widest font-display">Total en Caja</span>
+                    <span class="text-xs font-bold uppercase tracking-widest font-display">Total caja (Efectivo)</span>
                 </div>
                 <p class="text-white text-3xl font-black">{{ formatMonto(dineroEnCaja) }}</p>
                 <div class="flex items-center gap-2 mt-auto pt-2 border-t border-white/10 uppercase tracking-tighter">
@@ -591,9 +612,8 @@
             <!-- ── Desde generarCorte ── -->
             <ng-container *ngIf="ticketData">
                 <div class="text-center mb-4">
-                    <p class="font-bold text-lg">¡TomaPedidos! Restaurant</p>
-                    <p class="text-slate-500 text-xs">Calle Principal #123 | Tel: (123) 456-7890</p>
-                    <p class="text-slate-500 text-xs">RFC: XXXX000000XXX</p>
+                    <p class="font-bold text-lg">ServiCore</p>
+                    <p class="text-slate-500 text-xs">Sistema de Punto de Venta</p>
                     <p class="mt-2 text-slate-600 text-xs">Fecha y hora: {{ ticketData.fecha_hora_corte }}</p>
                 </div>
                 <hr class="border-dashed border-slate-300 my-3">
@@ -638,7 +658,7 @@
             <!-- ── Desde historial ── -->
             <ng-container *ngIf="ticketDetalle">
                 <div class="text-center mb-4">
-                    <p class="font-bold text-lg">¡TomaPedidos! Restaurant</p>
+                    <p class="font-bold text-lg">ServiCore</p>
                     <p class="text-slate-500 text-xs">Corte {{ ticketDetalle.tipo }}</p>
                     <p class="text-slate-500 text-xs">{{ ticketDetalle.hora_corte | date:'dd/MM/yyyy HH:mm:ss' }}</p>
                     <p class="text-slate-500 text-xs">Usuario: {{ ticketDetalle.usuario }}</p>
