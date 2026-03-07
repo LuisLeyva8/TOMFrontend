@@ -6,8 +6,11 @@ import { Dashboard } from './admin/dashboard/dashboard';
 import { Orders } from './admin/orders/orders/orders';
 import { Products } from './admin/products/products';
 import { Mesas } from './admin/mesas/mesas';
+import { Calendario } from './admin/calendario/calendario';
 import { Empleados } from './admin/empleados/empleados';
 import { Reportes } from './admin/reportes/reportes';
+import { Facturacion } from './admin/facturacion/facturacion';
+import { Invoice } from './admin/invoice/invoice';
 import { Inventario } from './admin/inventario/inventario';
 import { NotFoundComponent } from './not-found/not-found';
 import { AuthGuard } from './auth/auth.guard';
@@ -15,6 +18,7 @@ import { CajeroLayout } from './cajero/cajero-layout/cajero-layout';
 import { CocinaLayout } from './cocina/cocina-layout/cocina-layout';
 import { Ordenes as OrdenesCocina } from './cocina/ordenes/ordenes';
 import { Caja } from './cajero/caja/caja';
+import { CajeroMesas } from './cajero/cajero-mesas/cajero-mesas';
 import { MeseroLayout } from './mesero/mesero-layout/mesero-layout';
 import { MesasMesero } from './mesero/mesas/mesas';
 import { NuevaOrden } from './mesero/nueva-orden/nueva-orden';
@@ -35,9 +39,12 @@ const routes: Routes = [
       { path: 'orders', component: Orders },
       { path: 'products', component: Products },
       { path: 'mesas', component: Mesas },
+      { path: 'calendario', component: Calendario },
       { path: 'employees', component: Empleados },
       { path: 'reports', component: Reportes },
-      { path: 'inventory', component: Inventario }
+      { path: 'inventory', component: Inventario },
+      { path: 'billing', component: Facturacion },
+      { path: 'billing/invoice', component: Invoice }
     ]
   },
   {
@@ -49,6 +56,8 @@ const routes: Routes = [
     children: [
       { path: '', redirectTo: 'caja', pathMatch: 'full' },
       { path: 'caja', component: Caja },
+      { path: 'mesas', component: CajeroMesas },
+      { path: 'calendario', component: Calendario },
     ]
   },
   {
@@ -75,6 +84,7 @@ const routes: Routes = [
       { path: 'ordenes', component: OrdenesCocina },
     ]
   },
+  { path: 'menu/generar_factura.php', component: Invoice },
   { path: '**', component: NotFoundComponent }
 ];
 

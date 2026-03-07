@@ -24,8 +24,12 @@ import { JwtInterceptor } from "./auth/jwt.interceptor";
 import { Empleados } from "./admin/empleados/empleados";
 import { Reportes } from "./admin/reportes/reportes";
 import { Inventario } from "./admin/inventario/inventario";
+import { Calendario } from "./admin/calendario/calendario";
+import { Facturacion } from './admin/facturacion/facturacion';
+import { Invoice } from './admin/invoice/invoice';
 import { CajeroLayout } from "./cajero/cajero-layout/cajero-layout";
 import { Caja } from "./cajero/caja/caja";
+import { CajeroMesas } from "./cajero/cajero-mesas/cajero-mesas";
 import { MeseroLayout } from "./mesero/mesero-layout/mesero-layout";
 import { MesasMesero } from "./mesero/mesas/mesas";
 import { NuevaOrden } from "./mesero/nueva-orden/nueva-orden";
@@ -48,8 +52,12 @@ import { Ordenes } from "./cocina/ordenes/ordenes";
     Empleados,
     Reportes,
     Inventario,
+    Calendario,
+    Facturacion,
+    Invoice,
     CajeroLayout,
     Caja,
+    CajeroMesas,
     MeseroLayout,
     MesasMesero,
     NuevaOrden,
@@ -65,4 +73,4 @@ import { Ordenes } from "./cocina/ordenes/ordenes";
   ],
   bootstrap: [App],
 })
-export class AppModule {}
+export class AppModule { }

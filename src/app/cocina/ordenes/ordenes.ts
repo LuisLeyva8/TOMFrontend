@@ -23,6 +23,18 @@ export class Ordenes implements OnInit, OnDestroy {
     motivo: 'Agotado'
   };
 
+  // Generic Confirm Modal
+  showConfirmModal = false;
+  confirmData = {
+    title: '',
+    message: '',
+    type: 'info', // info, danger, warning
+    icon: 'help',
+    confirmText: 'Aceptar',
+    cancelText: 'Cancelar',
+    action: () => { }
+  };
+
   constructor(
     private cocinaService: CocinaService,
     private cdr: ChangeDetectorRef
@@ -69,7 +81,7 @@ export class Ordenes implements OnInit, OnDestroy {
       if (this.autoRefreshEnabled && !this.loading) {
         this.loadData();
       }
-    }, 10000);
+    }, 5000);
   }
 
   stopAutoRefresh() {
@@ -85,31 +97,47 @@ export class Ordenes implements OnInit, OnDestroy {
       next: (res) => {
         if (!res.error) {
           this.loadData();
-        } else alert(res.message);
+        } else {
+          this.abrirAlert('Error', res.message, 'danger');
+        }
       }
     });
   }
 
   completarOrden(ordenId: number) {
-    if (confirm('¿Marcar la orden #' + ordenId + ' como lista?')) {
-      this.cocinaService.actualizarEstado(ordenId, 'listo').subscribe({
-        next: (res) => {
-          if (!res.error) this.loadData();
-          else alert(res.message);
-        }
-      });
-    }
+    this.abrirConfirm(
+      'Completar Orden',
+      '¿Marcar la orden #' + ordenId + ' como lista?',
+      'info',
+      'check_circle',
+      '¡Listo!',
+      () => {
+        this.cocinaService.actualizarEstado(ordenId, 'listo').subscribe({
+          next: (res) => {
+            if (!res.error) this.loadData();
+            else this.abrirAlert('Error', res.message, 'danger');
+          }
+        });
+      }
+    );
   }
 
   cancelarOrden(ordenId: number) {
-    if (confirm('¿Está seguro de cancelar la orden #' + ordenId + '?\nEsta acción no se puede deshacer.')) {
-      this.cocinaService.actualizarEstado(ordenId, 'cancelado').subscribe({
-        next: (res) => {
-          if (!res.error) this.loadData();
-          else alert(res.message);
-        }
-      });
-    }
+    this.abrirConfirm(
+      'Cancelar Orden',
+      '¿Está seguro de cancelar la orden #' + ordenId + '?\nEsta acción no se puede deshacer.',
+      'danger',
+      'delete_forever',
+      'Sí, Cancelar',
+      () => {
+        this.cocinaService.actualizarEstado(ordenId, 'cancelado').subscribe({
+          next: (res) => {
+            if (!res.error) this.loadData();
+            else this.abrirAlert('Error', res.message, 'danger');
+          }
+        });
+      }
+    );
   }
 
   abrirRechazar(ordenId: number, productoId: number, itemNombre: string) {
@@ -140,15 +168,69 @@ export class Ordenes implements OnInit, OnDestroy {
         if (!res.error) {
           this.loadData();
         } else {
-          alert(res.message);
+          this.abrirAlert('Error', res.message, 'danger');
         }
         this.cdr.detectChanges();
       },
       error: () => {
         this.loading = false;
-        alert('Error de red al notificar');
+        this.abrirAlert('Error', 'Error de red al notificar', 'danger');
         this.cdr.detectChanges();
       }
     });
+  }
+
+  // Confirm Helpers
+  abrirConfirm(title: string, message: string, type: string, icon: string, confirmText: string, action: () => void) {
+    this.confirmData = {
+      title, message, type, icon, confirmText, cancelText: 'Cancelar', action
+    };
+    this.showConfirmModal = true;
+    this.cdr.detectChanges();
+  }
+
+  abrirAlert(title: string, message: string, type: string = 'info') {
+    this.confirmData = {
+      title,
+      message,
+      type,
+      icon: type === 'danger' ? 'warning' : 'info',
+      confirmText: 'Entendido',
+      cancelText: '',
+      action: () => { }
+    };
+    this.showConfirmModal = true;
+    this.cdr.detectChanges();
+  }
+
+  cerrarConfirm() {
+    this.showConfirmModal = false;
+  }
+
+  ejecutarConfirm() {
+    this.showConfirmModal = false;
+    if (this.confirmData.action) this.confirmData.action();
+  }
+
+  tieneMasOrdenes(mesa: string, currentId: number): boolean {
+    if (!this.data) return false;
+    return this.data.ordenes_pendientes.some(o => o.mesa === mesa && o.id !== currentId) ||
+      this.data.ordenes_preparando.some(o => o.mesa === mesa && o.id !== currentId);
+  }
+
+  get consolidado(): { nombre: string, cantidad: number }[] {
+    if (!this.data) return [];
+    const map = new Map<string, number>();
+    const allOrders = [...this.data.ordenes_pendientes, ...this.data.ordenes_preparando];
+
+    allOrders.forEach(o => {
+      o.items.forEach(it => {
+        const current = map.get(it.nombre) || 0;
+        // Force numeric addition to avoid string concatenation
+        map.set(it.nombre, Number(current) + Number(it.cantidad));
+      });
+    });
+
+    return Array.from(map.entries()).map(([nombre, cantidad]) => ({ nombre, cantidad }));
   }
 }

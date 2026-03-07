@@ -9,12 +9,14 @@ export interface Mesa {
     numero: number;
     estado: string;   // libre | ocupada | reservada | mantenimiento
     capacidad: number;
+    proxima_reserva?: string;
     orden_activa?: {
         orden_id: number;
         estado: string;
         total: number;
         fecha: string;
         comentarios?: string;
+        items_listos?: number;
     } | null;
 }
 

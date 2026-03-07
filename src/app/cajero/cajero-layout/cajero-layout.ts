@@ -15,6 +15,8 @@ export class CajeroLayout implements OnInit {
 
     navItems = [
         { label: 'Caja', icon: 'point_of_sale', route: '/cajero/caja' },
+        { label: 'Mesas', icon: 'table_restaurant', route: '/cajero/mesas' },
+        { label: 'Calendario', icon: 'calendar_month', route: '/cajero/calendario' },
     ];
 
     constructor(

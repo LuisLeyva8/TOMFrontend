@@ -32,8 +32,21 @@
             </div>
             <p class="text-2xl font-bold text-slate-800 dark:text-white mt-2">{{ stats?.ventas?.total_ventas || 0 |
                 currency:'MXN' }}</p>
-            <div class="flex items-center gap-1 text-sm font-medium text-green-600 mt-1">
-                <span>{{ stats?.ventas?.total_ordenes || 0 }} órdenes entregadas</span>
+            <div class="flex flex-col gap-0.5 mt-1">
+                <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span>Efectivo:</span>
+                    <span class="text-slate-700 dark:text-slate-300">{{ stats?.ventas?.total_efectivo || 0 |
+                        currency:'MXN' }}</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span>Tarjeta:</span>
+                    <span class="text-slate-700 dark:text-slate-300">{{ stats?.ventas?.total_tarjeta || 0 |
+                        currency:'MXN' }}</span>
+                </div>
+                <div
+                    class="flex items-center gap-1 text-[11px] font-bold text-emerald-600 mt-1 pt-1 border-t border-slate-100 dark:border-slate-700">
+                    <span>{{ stats?.ventas?.total_ordenes || 0 }} órdenes cobradas</span>
+                </div>
             </div>
         </div>
 

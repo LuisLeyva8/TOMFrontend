@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { MeseroService, Mesa } from '../mesero.service';
 
@@ -28,6 +28,18 @@ export class MesasMesero implements OnInit, OnDestroy {
     cancelando = false;
     cerrandoCuenta = false;
 
+    // Generic Confirm Modal
+    showConfirmModal = false;
+    confirmData = {
+        title: '',
+        message: '',
+        type: 'info', // info, danger, warning, success
+        icon: 'help',
+        confirmText: 'Aceptar',
+        cancelText: 'Cancelar',
+        action: () => { }
+    };
+
     // Modal cancelar item
     showCancelarItemModal = false;
     cancelItemData = {
@@ -54,13 +66,14 @@ export class MesasMesero implements OnInit, OnDestroy {
     constructor(
         private meseroService: MeseroService,
         private router: Router,
-        private cdr: ChangeDetectorRef
+        private cdr: ChangeDetectorRef,
+        private ngZone: NgZone
     ) { }
 
     ngOnInit(): void {
         this.loadMesas();
-        // Auto-refresh cada 15 segundos
-        this.autoRefreshInterval = setInterval(() => this.loadMesas(true), 15000);
+        // Auto-refresh automático cada 5 segundos
+        this.autoRefreshInterval = setInterval(() => this.loadMesas(true), 5000);
     }
 
     ngOnDestroy(): void {
@@ -68,26 +81,35 @@ export class MesasMesero implements OnInit, OnDestroy {
     }
 
     loadMesas(silent = false): void {
-        // No actualizar si hay algún modal abierto para no interferir con la UI
-        if (silent && (this.showDetalleModal || this.showCancelarModal)) return;
+        // Bloquear actualización de mesas enteras solo en modals críticos de interacción como cancelar
+        if (silent && this.showCancelarModal) return;
+
+        if (silent && this.showDetalleModal && this.detalleOrden?.id) {
+            // Refrescar el detalle de la orden silente si el modal está abierto
+            this.silentRefreshDetalle(this.detalleOrden.id);
+        }
 
         if (!silent) this.isLoading = true;
         this.meseroService.getMesas().subscribe({
             next: (res) => {
-                if (!res.error) {
-                    this.checkChangesForNotifications(res.mesas);
-                    this.mesas = res.mesas;
-                } else {
-                    this.error = 'Error al cargar mesas';
-                }
-                this.isLoading = false;
-                this.cleanExpiredNotifications();
-                this.cdr.detectChanges();
+                this.ngZone.run(() => {
+                    if (!res.error) {
+                        this.checkChangesForNotifications(res.mesas);
+                        this.mesas = res.mesas;
+                    } else {
+                        this.error = 'Error al cargar mesas';
+                    }
+                    this.isLoading = false;
+                    this.cleanExpiredNotifications();
+                    this.cdr.detectChanges();
+                });
             },
             error: () => {
-                this.error = 'Error de conexión';
-                this.isLoading = false;
-                this.cdr.detectChanges();
+                this.ngZone.run(() => {
+                    this.error = 'Error de conexión';
+                    this.isLoading = false;
+                    this.cdr.detectChanges();
+                });
             }
         });
     }
@@ -170,13 +192,31 @@ export class MesasMesero implements OnInit, OnDestroy {
         this.detalleOrden = null;
         this.meseroService.getDetalleOrden(orden_id).subscribe({
             next: (res) => {
-                this.detalleOrden = res.error ? null : res.orden;
-                this.cargandoDetalle = false;
-                this.cdr.detectChanges();
+                this.ngZone.run(() => {
+                    this.detalleOrden = res.error ? null : res.orden;
+                    this.cargandoDetalle = false;
+                    this.cdr.detectChanges();
+                });
             },
             error: () => {
-                this.cargandoDetalle = false;
-                this.cdr.detectChanges();
+                this.ngZone.run(() => {
+                    this.cargandoDetalle = false;
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    private silentRefreshDetalle(orden_id: number): void {
+        // Igual que verDetalle pero sin los state resets que causan brincos visuales
+        this.meseroService.getDetalleOrden(orden_id).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    if (!res.error) {
+                        this.detalleOrden = res.orden;
+                        this.cdr.detectChanges();
+                    }
+                });
             }
         });
     }
@@ -199,42 +239,59 @@ export class MesasMesero implements OnInit, OnDestroy {
 
     cerrarCuenta(orden_id: number): void {
         if (!this.todosEntregados()) {
-            alert('No puedes cerrar la cuenta hasta que todos los productos hayan sido entregados.');
+            this.abrirAlert('Acción Requerida', 'No puedes cerrar la cuenta hasta que todos los productos hayan sido entregados.', 'warning');
             return;
         }
-        if (!confirm('¿Seguro que deseas cerrar la cuenta de esta mesa? Una vez cerrada, pasará a caja para su cobro y no se podrán agregar más productos.')) return;
-        this.cerrandoCuenta = true;
-        this.meseroService.cerrarCuenta(orden_id).subscribe({
-            next: (res) => {
-                this.cerrandoCuenta = false;
-                if (!res.error) {
-                    this.cerrarDetalle();
-                    this.loadMesas(true);
-                } else {
-                    alert(res.message || 'Error al cerrar cuenta');
-                }
-            },
-            error: () => {
-                this.cerrandoCuenta = false;
-                alert('Error de conexión al cerrar cuenta');
+
+        this.abrirConfirm(
+            'Cerrar Cuenta',
+            '¿Seguro que deseas cerrar la cuenta de esta mesa?\nUna vez cerrada, pasará a caja para su cobro y no se podrán agregar más productos.',
+            'warning',
+            'account_balance_wallet',
+            'Confirmar Cierre',
+            () => {
+                this.cerrandoCuenta = true;
+                this.meseroService.cerrarCuenta(orden_id).subscribe({
+                    next: (res) => {
+                        this.ngZone.run(() => {
+                            this.cerrandoCuenta = false;
+                            if (!res.error) {
+                                this.cerrarDetalle();
+                                this.loadMesas(true);
+                            } else {
+                                this.abrirAlert('Error', res.message || 'Error al cerrar cuenta', 'danger');
+                            }
+                            this.cdr.detectChanges();
+                        });
+                    },
+                    error: () => {
+                        this.ngZone.run(() => {
+                            this.cerrandoCuenta = false;
+                            this.abrirAlert('Error de Conexión', 'No se pudo cerrar la cuenta. Verifica tu internet.', 'danger');
+                            this.cdr.detectChanges();
+                        });
+                    }
+                });
             }
-        });
+        );
     }
 
     entregarItem(producto_id: number): void {
         if (!this.detalleOrden) return;
         this.meseroService.entregarItem(this.detalleOrden.id, producto_id).subscribe({
             next: (res) => {
-                if (!res.error) {
-                    // Actualizar localmente para feedback inmediato
-                    const item = this.detalleOrden?.items.find((i: any) => i.producto_id === producto_id);
-                    if (item) item.item_estado = 'entregado';
+                this.ngZone.run(() => {
+                    if (!res.error) {
+                        // Actualizar localmente para feedback inmediato
+                        const item = this.detalleOrden?.items.find((i: any) => i.producto_id === producto_id);
+                        if (item) item.item_estado = 'entregado';
 
-                    if (res.orden_entregada && this.detalleOrden) {
-                        this.detalleOrden.estado = 'entregado';
+                        if (res.orden_entregada && this.detalleOrden) {
+                            this.detalleOrden.estado = 'entregado';
+                        }
+                        this.cdr.detectChanges();
                     }
-                    this.cdr.detectChanges();
-                }
+                });
             }
         });
     }
@@ -243,13 +300,26 @@ export class MesasMesero implements OnInit, OnDestroy {
         if (!this.detalleOrden) return;
         this.meseroService.entregarTodo(this.detalleOrden.id).subscribe({
             next: (res) => {
-                if (!res.error) {
-                    this.detalleOrden?.items.forEach((i: any) => i.item_estado = 'entregado');
-                    if (this.detalleOrden) this.detalleOrden.estado = 'entregado';
-                    this.cdr.detectChanges();
-                }
+                this.ngZone.run(() => {
+                    if (!res.error) {
+                        this.detalleOrden?.items.forEach((i: any) => {
+                            if (i.item_estado === 'listo') i.item_estado = 'entregado';
+                        });
+
+                        // Si ya todo quedó entregado, el backend lo marca general como entregado
+                        if (this.todosEntregados() && this.detalleOrden) {
+                            this.detalleOrden.estado = 'entregado';
+                        }
+                        this.cdr.detectChanges();
+                    }
+                });
             }
         });
+    }
+
+    hayItemsListos(): boolean {
+        if (!this.detalleOrden || !this.detalleOrden.items) return false;
+        return this.detalleOrden.items.some((i: any) => i.item_estado === 'listo');
     }
 
     todosEntregados(): boolean {
@@ -263,13 +333,19 @@ export class MesasMesero implements OnInit, OnDestroy {
         this.cancelando = true;
         this.meseroService.cancelarOrden(this.cancelOrdenId, this.cancelMotivo, this.cancelComentarios).subscribe({
             next: () => {
-                this.showCancelarModal = false;
-                this.cancelando = false;
-                this.loadMesas();
+                this.ngZone.run(() => {
+                    this.showCancelarModal = false;
+                    this.cancelando = false;
+                    this.loadMesas();
+                    this.cdr.detectChanges();
+                });
             },
             error: () => {
-                this.cancelando = false;
-                alert('Error al cancelar la orden');
+                this.ngZone.run(() => {
+                    this.cancelando = false;
+                    this.abrirAlert('Error', 'No se pudo cancelar la orden.', 'danger');
+                    this.cdr.detectChanges();
+                });
             }
         });
     }
@@ -310,20 +386,26 @@ export class MesasMesero implements OnInit, OnDestroy {
             this.cancelItemComentarios
         ).subscribe({
             next: (res) => {
-                this.cancelandoItem = false;
-                this.showCancelarItemModal = false;
-                if (!res.error) {
-                    alert('Producto(s) cancelado(s) exitosamente');
-                    // Recargar detalles y mesas
-                    this.verDetalle(this.cancelItemData.orden_id);
-                    this.loadMesas(true);
-                } else {
-                    alert(res.message || 'Error al cancelar producto');
-                }
+                this.ngZone.run(() => {
+                    this.cancelandoItem = false;
+                    this.showCancelarItemModal = false;
+                    if (!res.error) {
+                        this.abrirAlert('Éxito', 'Producto(s) cancelado(s) exitosamente', 'success');
+                        // Recargar detalles y mesas
+                        this.verDetalle(this.cancelItemData.orden_id);
+                        this.loadMesas(true);
+                    } else {
+                        this.abrirAlert('Error', res.message || 'Error al cancelar producto', 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
             },
             error: () => {
-                this.cancelandoItem = false;
-                alert('Error de conexión al cancelar producto');
+                this.ngZone.run(() => {
+                    this.cancelandoItem = false;
+                    this.abrirAlert('Error', 'Error de conexión al cancelar producto', 'danger');
+                    this.cdr.detectChanges();
+                });
             }
         });
     }
@@ -385,5 +467,37 @@ export class MesasMesero implements OnInit, OnDestroy {
     }
     get mesasOcupadas(): number {
         return this.mesas.filter(m => m.estado?.toLowerCase() === 'ocupada').length;
+    }
+
+    // Confirm Helpers
+    abrirConfirm(title: string, message: string, type: string, icon: string, confirmText: string, action: () => void) {
+        this.confirmData = {
+            title, message, type, icon, confirmText, cancelText: 'Cancelar', action
+        };
+        this.showConfirmModal = true;
+        this.cdr.detectChanges();
+    }
+
+    abrirAlert(title: string, message: string, type: string = 'info') {
+        this.confirmData = {
+            title,
+            message,
+            type,
+            icon: type === 'danger' ? 'warning' : (type === 'success' ? 'check_circle' : 'info'),
+            confirmText: 'Entendido',
+            cancelText: '',
+            action: () => { }
+        };
+        this.showConfirmModal = true;
+        this.cdr.detectChanges();
+    }
+
+    cerrarConfirm() {
+        this.showConfirmModal = false;
+    }
+
+    ejecutarConfirm() {
+        this.showConfirmModal = false;
+        if (this.confirmData.action) this.confirmData.action();
     }
 }

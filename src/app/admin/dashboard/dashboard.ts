@@ -86,8 +86,12 @@ export class Dashboard implements OnInit, OnDestroy {
   getTotalCategorySales(): number {
     if (!this.stats || !this.stats.ventas_por_categoria) return 1;
     let categorySum = 0;
-    this.stats.ventas_por_categoria.forEach((c: any) => categorySum += c.total_ventas);
-    return this.stats.ventas.total_ventas > 0 ? Math.max(this.stats.ventas.total_ventas, categorySum) : (categorySum > 0 ? categorySum : 1);
+    this.stats.ventas_por_categoria.forEach((c: any) => {
+      // Force numeric addition to avoid string concatenation
+      categorySum += Number(c.total_ventas || 0);
+    });
+    const mainTotal = Number(this.stats.ventas.total_ventas || 0);
+    return mainTotal > 0 ? Math.max(mainTotal, categorySum) : (categorySum > 0 ? categorySum : 1);
   }
 
   getCategoryColor(index: number): string {
@@ -110,11 +114,13 @@ export class Dashboard implements OnInit, OnDestroy {
 
     // Calculate total from categories if the main total is 0 (e.g. mock data mismatch)
     let categorySum = 0;
-    this.stats.ventas_por_categoria.forEach((c: any) => categorySum += c.total_ventas);
-    const total = this.stats.ventas.total_ventas > 0 ? Math.max(this.stats.ventas.total_ventas, categorySum) : (categorySum > 0 ? categorySum : 1);
+    this.stats.ventas_por_categoria.forEach((c: any) => categorySum += Number(c.total_ventas || 0));
+    const total = Number(this.stats.ventas.total_ventas || 0) > 0
+      ? Math.max(Number(this.stats.ventas.total_ventas), categorySum)
+      : (categorySum > 0 ? categorySum : 1);
 
     this.stats.ventas_por_categoria.slice(0, 5).forEach((cat: any, index: number) => {
-      const percentage = (cat.total_ventas / total) * 100;
+      const percentage = (Number(cat.total_ventas || 0) / total) * 100;
       const color = this.getCategoryHex(index);
 
       const start = currentPercentage;

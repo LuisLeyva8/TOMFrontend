@@ -91,12 +91,14 @@ export class CajeroService {
         fecha?: string;
         mesa?: string;
         mesero_id?: string;
+        orden_id?: number;
     }): Observable<CajeroDataResponse> {
         let params = new HttpParams().set('action', 'get_data');
         if (filters) {
             if (filters.fecha) params = params.set('fecha', filters.fecha);
             if (filters.mesa) params = params.set('mesa', filters.mesa);
             if (filters.mesero_id) params = params.set('mesero_id', filters.mesero_id);
+            if (filters.orden_id) params = params.set('orden_id', filters.orden_id.toString());
         }
         return this.http.get<CajeroDataResponse>(this.apiUrl, { params, withCredentials: true });
     }
@@ -124,5 +126,14 @@ export class CajeroService {
             .set('action', 'get_corte_detalle')
             .set('id_corte', id_corte.toString());
         return this.http.get<CorteDetalleResponse>(this.apiUrl, { params, withCredentials: true });
+    }
+
+    getFacturacion(orden_id: number): Observable<any> {
+        return this.http.get(`${environment.apiUrl}/api/obtener_facturacion.php?orden_id=${orden_id}`, { withCredentials: true });
+    }
+
+    guardarFacturacion(data: string): Observable<any> {
+        const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+        return this.http.post(`${environment.apiUrl}/api/guardar_facturacion.php`, data, { headers, withCredentials: true });
     }
 }

@@ -20,6 +20,8 @@ export interface DashboardStats {
         ventas_ultima_hora: number;
         ventas_preservadas: number;
         num_eliminaciones: number;
+        total_efectivo?: number;
+        total_tarjeta?: number;
     };
     ventas_por_categoria: any[];
     productos_populares: any[];

@@ -1,5 +1,5 @@
 import { environment } from '../../environments/environment';
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
@@ -18,6 +18,9 @@ export interface LoginResponse {
 export class Auth {
   // Using relative path assuming development proxy or same-origin deployment
   private apiUrl = environment.apiUrl + '/api/login_angular.php';
+
+  // Signal for global inactivity alert
+  public inactivityMessage = signal<string | null>(null);
 
   constructor(private http: HttpClient, private router: Router) {
     this.initInactivityTracking();
@@ -47,10 +50,16 @@ export class Auth {
       const timeoutMs = environment.sessionTimeouts.adminInactivityMinutes * 60 * 1000;
 
       if (diff >= timeoutMs) {
+        const msg = `Sesión cerrada por inactividad. El administrador ha estado inactivo más de ${environment.sessionTimeouts.adminInactivityMinutes} minutos.`;
         this.forceLogout();
-        alert(`Sesión cerrada por inactividad. El administrador ha estado inactivo más de ${environment.sessionTimeouts.adminInactivityMinutes} minutos.`);
+        // Trigger global alert
+        this.inactivityMessage.set(msg);
       }
     }
+  }
+
+  public clearInactivityAlert(): void {
+    this.inactivityMessage.set(null);
   }
 
   private checkTokenValidity(): void {
@@ -63,7 +72,7 @@ export class Auth {
 
   private forceLogout(): void {
     this.localLogout();
-    this.router.navigate(['/auth/login']);
+    this.router.navigate(['/login']);
   }
 
   login(usuario: string, password: string, remember: boolean): Observable<LoginResponse> {

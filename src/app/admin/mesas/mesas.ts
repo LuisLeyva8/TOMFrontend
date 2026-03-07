@@ -24,7 +24,7 @@ export class Mesas implements OnInit, OnDestroy {
     isAdmin = false;
 
     autoRefreshEnabled = true;
-    autoRefreshSeconds = 60;
+    autoRefreshSeconds = 30;
     private refreshInterval: any;
 
     nuevaMesa = {
@@ -106,7 +106,7 @@ export class Mesas implements OnInit, OnDestroy {
     }
 
     startAutoRefresh() {
-        this.autoRefreshSeconds = 60;
+        this.autoRefreshSeconds = 30;
         if (this.refreshInterval) {
             clearInterval(this.refreshInterval);
         }
@@ -139,7 +139,7 @@ export class Mesas implements OnInit, OnDestroy {
                     this.error = res.message || 'Error al cargar mesas';
                 }
                 this.isLoading = false;
-                if (this.autoRefreshEnabled) this.autoRefreshSeconds = 60;
+                if (this.autoRefreshEnabled) this.autoRefreshSeconds = 30;
                 this.cdr.detectChanges();
             },
             error: (err) => {
@@ -285,6 +285,27 @@ export class Mesas implements OnInit, OnDestroy {
                 error: () => alert('Error al eliminar')
             });
         });
+    }
+
+    liberarMesa(res: Reservacion) {
+        this.requestConfirmation(
+            'Liberar Mesa',
+            `¿Confirmas que el cliente "${res.nombre_cliente}" ya se fue? La Mesa ${res.numero_mesa} quedará disponible.`,
+            () => {
+                // Marcar la reservación como finalizada
+                this.reservacionesService.updateEstado(res.id, 'no_show').subscribe({
+                    next: (response) => {
+                        if (response.error) {
+                            alert(response.message);
+                        } else {
+                            this.loadReservaciones();
+                            this.loadMesas(true);
+                        }
+                    },
+                    error: () => alert('Error al liberar la mesa')
+                });
+            }
+        );
     }
 
     // Helper logic to check if a mesa is reserved for TODAY

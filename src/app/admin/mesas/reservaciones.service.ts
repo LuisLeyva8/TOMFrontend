@@ -10,6 +10,10 @@ export interface Reservacion {
     nombre_cliente: string;
     fecha: string;
     hora: string;
+    hora_fin?: string;
+    hora_llegada?: string;
+    hora_salida?: string;
+    tipo?: string;
     personas: number;
     estado: 'pendiente' | 'completada' | 'cancelada' | 'no_show';
     fecha_creacion: string;
@@ -34,7 +38,7 @@ export class ReservacionesService {
         return this.http.get<ReservacionesResponse>(this.apiUrl, { params, withCredentials: true });
     }
 
-    createReservacion(data: { mesa_id: number, nombre_cliente: string, fecha: string, hora: string, personas: number }): Observable<any> {
+    createReservacion(data: { mesa_id: number, nombre_cliente: string, fecha: string, hora: string, personas: number, hora_fin?: string }): Observable<any> {
         return this.http.post<any>(this.apiUrl, { action: 'create', ...data }, { withCredentials: true });
     }
 
@@ -42,7 +46,7 @@ export class ReservacionesService {
         return this.http.post<any>(this.apiUrl, { action: 'update_estado', id, estado }, { withCredentials: true });
     }
 
-    updateReservacion(data: { id: number, mesa_id: number, nombre_cliente: string, fecha: string, hora: string, personas: number }): Observable<any> {
+    updateReservacion(data: { id: number, mesa_id: number, nombre_cliente: string, fecha: string, hora: string, personas: number, hora_fin?: string }): Observable<any> {
         return this.http.post<any>(this.apiUrl, { action: 'edit', ...data }, { withCredentials: true });
     }
 

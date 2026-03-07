@@ -191,13 +191,13 @@
 
                         <div class="flex flex-col items-end gap-1">
                             <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 p-1 rounded-lg">
-                                <button (click)="decrementar(item.producto)"
+                                <button (click)="decrementarItem(i)"
                                     class="w-6 h-6 rounded-md bg-white dark:bg-slate-800 text-slate-400 hover:text-red-500 flex items-center justify-center shadow-sm">
                                     <span class="material-symbols-outlined text-[14px]">remove</span>
                                 </button>
                                 <span class="w-4 text-center text-slate-800 dark:text-white text-xs font-black">{{
                                     item.cantidad }}</span>
-                                <button (click)="agregarAlCarrito(item.producto)"
+                                <button (click)="incrementarItem(i)"
                                     class="w-6 h-6 rounded-md bg-brand-blue text-white flex items-center justify-center shadow-sm">
                                     <span class="material-symbols-outlined text-[14px]">add</span>
                                 </button>

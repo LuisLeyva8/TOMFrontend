@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { Auth } from './auth/auth';
 import { environment } from '../environments/environment';
 
 @Component({
@@ -10,7 +11,7 @@ import { environment } from '../environments/environment';
 export class App {
   protected readonly title = signal('pos-frontend');
 
-  constructor() {
+  constructor(public auth: Auth) {
     this.applyTheme();
   }
 

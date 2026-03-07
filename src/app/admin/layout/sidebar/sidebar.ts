@@ -19,16 +19,14 @@ export class Sidebar implements OnInit {
 
   menuItems: MenuItem[] = [
     { label: 'Dashboard', icon: 'dashboard', route: '/admin/dashboard', exact: true },
-    { label: 'Menú', icon: 'restaurant_menu', route: '/admin/menu', exact: false },
     { label: 'Órdenes', icon: 'receipt_long', route: '/admin/orders', exact: false },
     { label: 'Productos', icon: 'inventory_2', route: '/admin/products', exact: false },
     { label: 'Mesas', icon: 'table_restaurant', route: '/admin/mesas', exact: false },
+    { label: 'Calendario', icon: 'calendar_month', route: '/admin/calendario', exact: false },
     { label: 'Empleados', icon: 'group', route: '/admin/employees', exact: false },
     { label: 'Reportes', icon: 'bar_chart', route: '/admin/reports', exact: false },
     { label: 'Inventario', icon: 'shelves', route: '/admin/inventory', exact: false },
-    { label: 'Calendario', icon: 'calendar_month', route: '/admin/calendar', exact: false },
-    { label: 'Facturación', icon: 'request_quote', route: '/admin/billing', exact: false },
-    { label: 'Ayuda', icon: 'help', route: '/admin/help', exact: false }
+    { label: 'Facturación', icon: 'receipt_long', route: '/admin/billing', exact: false },
   ];
 
   userName: string = 'Administrador';
