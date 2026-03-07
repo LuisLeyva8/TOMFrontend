@@ -7,6 +7,7 @@ export interface DashboardStats {
     error: boolean;
     message?: string;
     ordenes_pendientes: any[];
+    ordenes_recientes: any[];
     mesas: {
         total_mesas: number;
         mesas_ocupadas: number;

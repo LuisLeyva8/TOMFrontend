@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import {
     CajeroService,
@@ -59,6 +59,17 @@ export class Caja implements OnInit, OnDestroy {
     // ── Procesando corte ─────────────────────────────────────
     procesandoCorte = false;
 
+    // ── Pagination ───────────────────────────────────────────
+    currentPage = 1;
+    itemsPerPage = 10;
+    totalOrdenes = 0;
+
+    currentPageCancel = 1;
+    totalCanceladas = 0;
+
+    currentPageCortes = 1;
+    totalCortesCount = 0;
+
     // ── Órdenes pendientes de cobro ──────────────────────────
     ordenesPendientes: any[] = [];
     showCobrarModal = false;
@@ -67,12 +78,21 @@ export class Caja implements OnInit, OnDestroy {
     cobrandoOrden = false;
     private refreshInterval: any;
 
+    // ── Custom Modals (Premium Design) ───────────────────────
+    showInfoModal = false;
+    modalTitle = '';
+    modalMessage = '';
+    modalType: 'info' | 'success' | 'warning' | 'error' = 'info';
+    modalIsConfirm = false;
+    onConfirm: (() => void) | null = null;
+
     constructor(
         private cajeroService: CajeroService,
         private authService: Auth,
         private router: Router,
         private cdr: ChangeDetectorRef,
-        private meseroService: MeseroService
+        private meseroService: MeseroService,
+        private zone: NgZone
     ) { }
 
     ngOnInit(): void {
@@ -145,13 +165,17 @@ export class Caja implements OnInit, OnDestroy {
                 } else {
                     this.error = res.error ? 'Error al abrir la caja' : '';
                 }
-                this.abriendo = false;
-                this.cdr.detectChanges();
+                this.zone.run(() => {
+                    this.abriendo = false;
+                    this.cdr.detectChanges();
+                });
             },
             error: () => {
                 this.error = 'Error de conexión al abrir caja.';
-                this.abriendo = false;
-                this.cdr.detectChanges();
+                this.zone.run(() => {
+                    this.abriendo = false;
+                    this.cdr.detectChanges();
+                });
             }
         });
     }
@@ -162,7 +186,13 @@ export class Caja implements OnInit, OnDestroy {
         this.error = '';
         this.cajeroService.getData({
             fecha: this.filtroFecha,
-            mesero_id: this.filtroMesero
+            mesero_id: this.filtroMesero,
+            limit: this.itemsPerPage,
+            page: this.currentPage,
+            limit_cancel: this.itemsPerPage,
+            page_cancel: this.currentPageCancel,
+            limit_cortes: this.itemsPerPage,
+            page_cortes: this.currentPageCortes
         }).subscribe({
             next: (res) => {
                 if (!res.error) {
@@ -171,17 +201,24 @@ export class Caja implements OnInit, OnDestroy {
                     this.cortes = res.cortes;
                     this.fechas = res.fechas;
                     this.meseros = res.meseros;
+                    this.totalOrdenes = res.total_ordenes;
+                    this.totalCanceladas = res.total_canceladas;
+                    this.totalCortesCount = res.total_cortes;
                     this.esAdmin = res.es_admin;
                 } else {
                     this.error = res.message || 'Error cargando datos de caja.';
                 }
-                this.isLoading = false;
-                this.cdr.detectChanges();
+                this.zone.run(() => {
+                    this.isLoading = false;
+                    this.cdr.detectChanges();
+                });
             },
             error: () => {
                 this.error = 'Error de conexión con el servidor.';
-                this.isLoading = false;
-                this.cdr.detectChanges();
+                this.zone.run(() => {
+                    this.isLoading = false;
+                    this.cdr.detectChanges();
+                });
             }
         });
     }
@@ -193,7 +230,7 @@ export class Caja implements OnInit, OnDestroy {
                     // Filtrar solo las que ya fueron cerradas por el mesero
                     this.ordenesPendientes = (res.ordenes || []).filter((o: any) => o.estado === 'por_pagar');
                 }
-                this.cdr.detectChanges();
+                this.zone.run(() => this.cdr.detectChanges());
             }
         });
     }
@@ -218,20 +255,48 @@ export class Caja implements OnInit, OnDestroy {
                 if (!res.error) {
                     this.cerrarCobrar();
                     this.loadOrdenesPendientes();
-                    this.loadData(); // Refrescar historial
+                    this.loadData();
+                    this.showModal('Cobro Exitoso', 'La orden ha sido liquidada correctamente.', 'success');
                 } else {
-                    alert(res.message || 'Error al cobrar orden');
+                    this.showModal('Error al Cobrar', res.message || 'Hubo un problema procesando el pago.', 'error');
                 }
             },
             error: () => {
                 this.cobrandoOrden = false;
-                alert('Error de conexión');
+                this.showModal('Error de Conexión', 'No se pudo comunicar con el servidor.', 'error');
             }
         });
     }
 
     aplicarFiltros(): void {
+        this.currentPage = 1;
+        this.currentPageCancel = 1;
+        this.currentPageCortes = 1;
         this.loadData();
+    }
+
+    cambiarPagina(p: number, target: 'ordenes' | 'canceladas' | 'cortes' = 'ordenes'): void {
+        if (target === 'ordenes') this.currentPage = p;
+        if (target === 'canceladas') this.currentPageCancel = p;
+        if (target === 'cortes') this.currentPageCortes = p;
+        this.loadData();
+    }
+
+    get totalPages(): number {
+        return Math.ceil(this.totalOrdenes / this.itemsPerPage);
+    }
+
+    get totalPagesCancel(): number {
+        return Math.ceil(this.totalCanceladas / this.itemsPerPage);
+    }
+
+    get totalPagesCortes(): number {
+        return Math.ceil(this.totalCortesCount / this.itemsPerPage);
+    }
+
+    getPagesArray(total: number): number[] {
+        const pages = Math.ceil(total / this.itemsPerPage);
+        return Array.from({ length: pages }, (_, i) => i + 1);
     }
 
 
@@ -242,12 +307,22 @@ export class Caja implements OnInit, OnDestroy {
             z: '¿Deseas ejecutar el Corte Z? (Cierre total de turno. Se cerrará la sesión)',
             total: '¿Deseas generar el Corte Total del día seleccionado?'
         };
-        if (!confirm(mensajes[tipo])) return;
 
+        this.showModal(
+            'Confirmar Corte',
+            mensajes[tipo],
+            'warning',
+            true,
+            () => this.ejecutarCorte(tipo)
+        );
+    }
+
+    private ejecutarCorte(tipo: 'x' | 'z' | 'total'): void {
         this.procesandoCorte = true;
         this.cajeroService.generarCorte(tipo, this.filtroFecha, this.cajaOrdenInicio).subscribe({
             next: (res) => {
                 this.ticketData = res;
+                this.ticketDetalle = null; // Evitar duplicidad
                 this.showTicketModal = true;
                 this.procesandoCorte = false;
 
@@ -259,7 +334,7 @@ export class Caja implements OnInit, OnDestroy {
                 this.cdr.detectChanges();
             },
             error: () => {
-                alert('Error al generar el corte. Intenta de nuevo.');
+                this.showModal('Error', 'No se pudo generar el corte.', 'error');
                 this.procesandoCorte = false;
                 this.cdr.detectChanges();
             }
@@ -274,7 +349,7 @@ export class Caja implements OnInit, OnDestroy {
                 this.ticketData = null;
                 this.cdr.detectChanges();
             },
-            error: () => alert('No se pudo cargar el detalle del corte.')
+            error: () => this.showModal('Error', 'No se pudo cargar el detalle del corte.', 'error')
         });
     }
 
@@ -301,6 +376,31 @@ export class Caja implements OnInit, OnDestroy {
 
     imprimirTicket(): void {
         window.print();
+    }
+
+    // ── Custom Modal Helpers ─────────────────────────────────
+    showModal(title: string, msg: string, type: 'info' | 'success' | 'warning' | 'error' = 'info', isConfirm = false, onConfirm?: () => void): void {
+        this.modalTitle = title;
+        this.modalMessage = msg;
+        this.modalType = type;
+        this.modalIsConfirm = isConfirm;
+        this.onConfirm = onConfirm || null;
+        this.showInfoModal = true;
+        this.zone.run(() => this.cdr.detectChanges());
+    }
+
+    closeModal(): void {
+        this.showInfoModal = false;
+        this.onConfirm = null;
+        this.zone.run(() => this.cdr.detectChanges());
+    }
+
+    handleConfirm(): void {
+        if (this.onConfirm) {
+            const action = this.onConfirm;
+            this.closeModal();
+            action();
+        }
     }
 
     // ── Helpers ──────────────────────────────────────────────
@@ -336,17 +436,28 @@ export class Caja implements OnInit, OnDestroy {
         }
     }
 
-    formatMonto(n: number): string {
-        return '$' + (n ?? 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    formatMonto(n: any): string {
+        const val = Number(n);
+        if (isNaN(val)) return '$0.00';
+        return '$' + val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
     getMetodoPagoIcon(metodo: string): string {
         if (!metodo) return 'help_outline';
         const m = metodo.toLowerCase();
-        if (m === 'efectivo') return 'payments';
-        if (m === 'tarjeta') return 'credit_card';
-        if (m.includes('transf')) return 'qr_code_scanner';
+        if (m === 'efectivo' || m === '01') return 'payments';
+        if (m === 'tarjeta' || m === '04') return 'credit_card';
+        if (m.includes('transf') || m === '03') return 'qr_code_scanner';
         return 'attach_money';
+    }
+
+    getMetodoPagoLabel(metodo: string): string {
+        if (!metodo) return '-';
+        const m = metodo.toUpperCase();
+        if (m === '01' || m === 'EFECTIVO') return 'EFECTIVO';
+        if (m === '04' || m === 'TARJETA') return 'TARJETA';
+        if (m === '03' || m.includes('TRANSF')) return 'TRANSFERENCIA';
+        return m;
     }
 
     get cajaAperturaFormatted(): string {
@@ -374,23 +485,22 @@ export class Caja implements OnInit, OnDestroy {
     get totalVentasActuales(): number {
         return this.ordenes
             .filter(o => o.estado === 'completada')
-            .reduce((acc, o) => acc + (o.total || 0), 0);
+            .reduce((acc, o) => acc + Number(o.total || 0), 0);
     }
 
     get totalVentasEfectivo(): number {
         return this.ordenes
             .filter(o => o.estado === 'completada' && (o.metodo_pago || '').toLowerCase() === 'efectivo')
-            .reduce((acc, o) => acc + (o.total || 0), 0);
+            .reduce((acc, o) => acc + Number(o.total || 0), 0);
     }
 
     get totalVentasTarjeta(): number {
         return this.ordenes
             .filter(o => o.estado === 'completada' && (o.metodo_pago || '').toLowerCase() === 'tarjeta')
-            .reduce((acc, o) => acc + (o.total || 0), 0);
+            .reduce((acc, o) => acc + Number(o.total || 0), 0);
     }
 
     get dineroEnCaja(): number {
-        // Solo fondo inicial + ventas en efectivo
         return Number(this.montoInicial) + this.totalVentasEfectivo;
     }
 }

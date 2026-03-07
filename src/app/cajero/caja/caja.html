@@ -296,7 +296,7 @@
                     </h3>
                     <span
                         class="bg-slate-100 text-slate-500 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest">
-                        {{ ordenesCount }} órdenes
+                        {{ totalOrdenes }} registros totales
                     </span>
                 </div>
 
@@ -341,7 +341,7 @@
                                             class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs font-bold uppercase tracking-tight shadow-sm border border-blue-100/50">
                                             <span class="material-symbols-outlined text-[16px]">{{
                                                 getMetodoPagoIcon(o.metodo_pago) }}</span>
-                                            {{ o.metodo_pago }}
+                                            {{ getMetodoPagoLabel(o.metodo_pago) }}
                                         </div>
                                         <ng-template #sinMetodo>
                                             <span
@@ -362,6 +362,34 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Pagination Footer -->
+                    <div *ngIf="totalPages > 1"
+                        class="px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                        <span class="text-[10px] font-black uppercase text-slate-400">Página {{ currentPage }} de {{
+                            totalPages }}</span>
+                        <div class="flex gap-1">
+                            <button (click)="cambiarPagina(currentPage - 1)" [disabled]="currentPage === 1"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 disabled:opacity-30 transition-all hover:border-brand-blue hover:text-brand-blue">
+                                <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+                            </button>
+
+                            <button *ngFor="let p of getPagesArray(totalOrdenes)" (click)="cambiarPagina(p)"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-bold transition-all"
+                                [class.bg-brand-blue]="p === currentPage" [class.text-white]="p === currentPage"
+                                [class.bg-white]="p !== currentPage" [class.dark:bg-slate-800]="p !== currentPage"
+                                [class.border]="p !== currentPage" [class.border-slate-200]="p !== currentPage"
+                                [class.dark:border-slate-700]="p !== currentPage"
+                                [class.text-slate-500]="p !== currentPage">
+                                {{ p }}
+                            </button>
+
+                            <button (click)="cambiarPagina(currentPage + 1)" [disabled]="currentPage >= totalPages"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 disabled:opacity-30 transition-all hover:border-brand-blue hover:text-brand-blue">
+                                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -376,7 +404,7 @@
                     </h3>
                     <span
                         class="bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border border-red-100/50">
-                        {{ canceladasCount }} eventos
+                        {{ totalCanceladas }} registros
                     </span>
                 </div>
 
@@ -422,6 +450,39 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Pagination Footer (Canceladas) -->
+                    <div *ngIf="totalPagesCancel > 1"
+                        class="px-6 py-4 bg-red-50/10 dark:bg-red-950/10 border-t border-red-50 dark:border-red-900/10 flex items-center justify-between">
+                        <span class="text-[10px] font-black uppercase text-red-400">Página {{ currentPageCancel }} de {{
+                            totalPagesCancel }}</span>
+                        <div class="flex gap-1">
+                            <button (click)="cambiarPagina(currentPageCancel - 1, 'canceladas')"
+                                [disabled]="currentPageCancel === 1"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 disabled:opacity-30 transition-all hover:border-red-500 hover:text-red-500">
+                                <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+                            </button>
+
+                            <button *ngFor="let p of getPagesArray(totalCanceladas)"
+                                (click)="cambiarPagina(p, 'canceladas')"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-bold transition-all"
+                                [class.bg-red-500]="p === currentPageCancel"
+                                [class.text-white]="p === currentPageCancel" [class.bg-white]="p !== currentPageCancel"
+                                [class.dark:bg-slate-800]="p !== currentPageCancel"
+                                [class.border]="p !== currentPageCancel"
+                                [class.border-slate-200]="p !== currentPageCancel"
+                                [class.dark:border-slate-700]="p !== currentPageCancel"
+                                [class.text-slate-500]="p !== currentPageCancel">
+                                {{ p }}
+                            </button>
+
+                            <button (click)="cambiarPagina(currentPageCancel + 1, 'canceladas')"
+                                [disabled]="currentPageCancel >= totalPagesCancel"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 disabled:opacity-30 transition-all hover:border-red-500 hover:text-red-500">
+                                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -434,6 +495,10 @@
                         <span class="w-2 h-8 bg-slate-300 dark:bg-slate-700 rounded-full"></span>
                         Historial de Cortes
                     </h3>
+                    <span
+                        class="bg-slate-100 dark:bg-slate-900/40 text-slate-500 dark:text-slate-400 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border border-slate-200/50">
+                        {{ totalCortesCount }} cortes
+                    </span>
                 </div>
 
                 <div
@@ -495,6 +560,39 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <!-- Pagination Footer (Cortes) -->
+                    <div *ngIf="totalPagesCortes > 1"
+                        class="px-6 py-4 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                        <span class="text-[10px] font-black uppercase text-slate-400">Página {{ currentPageCortes }} de
+                            {{ totalPagesCortes }}</span>
+                        <div class="flex gap-1">
+                            <button (click)="cambiarPagina(currentPageCortes - 1, 'cortes')"
+                                [disabled]="currentPageCortes === 1"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 disabled:opacity-30 transition-all hover:border-brand-blue hover:text-brand-blue">
+                                <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+                            </button>
+
+                            <button *ngFor="let p of getPagesArray(totalCortesCount)"
+                                (click)="cambiarPagina(p, 'cortes')"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-bold transition-all"
+                                [class.bg-brand-blue]="p === currentPageCortes"
+                                [class.text-white]="p === currentPageCortes" [class.bg-white]="p !== currentPageCortes"
+                                [class.dark:bg-slate-800]="p !== currentPageCortes"
+                                [class.border]="p !== currentPageCortes"
+                                [class.border-slate-200]="p !== currentPageCortes"
+                                [class.dark:border-slate-700]="p !== currentPageCortes"
+                                [class.text-slate-500]="p !== currentPageCortes">
+                                {{ p }}
+                            </button>
+
+                            <button (click)="cambiarPagina(currentPageCortes + 1, 'cortes')"
+                                [disabled]="currentPageCortes >= totalPagesCortes"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 disabled:opacity-30 transition-all hover:border-brand-blue hover:text-brand-blue">
+                                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -586,6 +684,64 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════
+     MODAL: ALERTAS / CONFIRMACIONES (PREMIUM)
+     ════════════════════════════════════════════════════════ -->
+<div *ngIf="showInfoModal"
+    class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="closeModal()">
+
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-sm overflow-hidden animate-slide-up"
+        (click)="$event.stopPropagation()">
+
+        <!-- Header con Icono Dinámico -->
+        <div class="p-8 pb-4 flex flex-col items-center gap-4 text-center">
+            <div class="w-20 h-20 rounded-[2rem] flex items-center justify-center shadow-lg transition-transform hover:scale-105"
+                [class.bg-emerald-50]="modalType === 'success'" [class.text-emerald-500]="modalType === 'success'"
+                [class.bg-amber-50]="modalType === 'warning'" [class.text-amber-500]="modalType === 'warning'"
+                [class.bg-red-50]="modalType === 'error'" [class.text-red-500]="modalType === 'error'"
+                [class.bg-blue-50]="modalType === 'info'" [class.text-blue-500]="modalType === 'info'">
+
+                <span class="material-symbols-outlined text-[40px]">
+                    {{ modalType === 'success' ? 'check_circle' :
+                    modalType === 'error' ? 'cancel' :
+                    modalType === 'warning' ? 'warning' : 'info' }}
+                </span>
+            </div>
+
+            <div class="space-y-1">
+                <h3 class="text-slate-800 dark:text-white font-display font-black text-2xl leading-none">{{ modalTitle
+                    }}</h3>
+                <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] pt-1">Notificación del
+                    Sistema</p>
+            </div>
+        </div>
+
+        <!-- Body -->
+        <div class="px-10 pb-4 text-center">
+            <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed font-medium">
+                {{ modalMessage }}
+            </p>
+        </div>
+
+        <!-- Footer / Actions -->
+        <div class="p-8 flex flex-col gap-3">
+            <button *ngIf="modalIsConfirm" (click)="handleConfirm()"
+                class="w-full h-14 bg-brand-orange hover:bg-brand-orange-hover text-white font-black rounded-2xl transition-all shadow-lg shadow-brand-orange/20 flex items-center justify-center gap-3 active:scale-95 group">
+                <span class="uppercase tracking-widest text-xs">Confirmar Acción</span>
+                <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">check</span>
+            </button>
+
+            <button (click)="closeModal()" [class.bg-slate-100]="modalIsConfirm" [class.text-slate-600]="modalIsConfirm"
+                [class.bg-brand-blue]="!modalIsConfirm" [class.text-white]="!modalIsConfirm"
+                class="w-full h-14 font-black rounded-2xl transition-all flex items-center justify-center gap-3 active:scale-95 shadow-sm">
+                <span class="uppercase tracking-widest text-xs">{{ modalIsConfirm ? 'Cancelar' : 'Entendido' }}</span>
+                <span class="material-symbols-outlined text-[18px]">{{ modalIsConfirm ? 'close' : 'check' }}</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
      MODAL: TICKET DE CORTE
      ════════════════════════════════════════════════════════ -->
 <div *ngIf="showTicketModal"
@@ -606,85 +762,75 @@
             </button>
         </div>
 
-        <!-- Ticket Body (Monospace) -->
-        <div class="bg-white p-6 font-mono text-sm overflow-y-auto max-h-[60vh]">
+        <!-- Ticket Area for Printing -->
+        <div id="printableTicket" class="bg-white p-8 font-mono text-sm overflow-y-auto max-h-[65vh]">
 
-            <!-- ── Desde generarCorte ── -->
-            <ng-container *ngIf="ticketData">
-                <div class="text-center mb-4">
-                    <p class="font-bold text-lg">ServiCore</p>
-                    <p class="text-slate-500 text-xs">Sistema de Punto de Venta</p>
-                    <p class="mt-2 text-slate-600 text-xs">Fecha y hora: {{ ticketData.fecha_hora_corte }}</p>
+            <!-- Ticket Header (Bonito) -->
+            <div class="text-center mb-6 space-y-1">
+                <div class="w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                    <img src="assets/logo.png" alt="Logo" class="max-w-full max-h-full object-contain">
                 </div>
-                <hr class="border-dashed border-slate-300 my-3">
-                <p class="font-bold mb-2 text-slate-700">Descripción:</p>
-                <div *ngFor="let linea of ticketData.lineas" [class.text-red-600]="linea.includes('CANCELADA')"
-                    [class.bg-red-50]="linea.includes('CANCELADA')"
-                    class="text-xs py-1 border-b border-dashed border-slate-200 leading-relaxed">
-                    {{ linea }}
-                </div>
-                <div *ngIf="ticketData.lineas.length === 0" class="text-slate-500 text-center py-4 italic text-xs">
-                    No hay órdenes en esta caja.
-                </div>
-                <hr class="border-slate-400 my-3 border-2">
-                <div class="flex flex-col gap-1 text-sm">
-                    <div class="flex justify-between">
-                        <span>Órdenes totales:</span>
-                        <span class="font-bold">{{ ticketData.total_ordenes }}</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span>Monto total:</span>
-                        <span class="font-bold">{{ formatMonto(ticketData.monto_total) }}</span>
-                    </div>
-                    <div class="flex justify-between text-green-700">
-                        <span>↳ Efectivo:</span>
-                        <span>{{ formatMonto(ticketData.totales_pago.efectivo) }}</span>
-                    </div>
-                    <div class="flex justify-between text-blue-700">
-                        <span>↳ Tarjeta:</span>
-                        <span>{{ formatMonto(ticketData.totales_pago.tarjeta) }}</span>
-                    </div>
-                    <div class="flex justify-between text-slate-600">
-                        <span>↳ Otro:</span>
-                        <span>{{ formatMonto(ticketData.totales_pago.otro) }}</span>
-                    </div>
-                    <div *ngIf="ticketData.canceladas > 0" class="mt-2 flex justify-between text-red-600 font-bold">
-                        <span>Canceladas: {{ ticketData.canceladas }}</span>
-                        <span>{{ formatMonto(ticketData.total_canceladas) }}</span>
-                    </div>
-                </div>
-            </ng-container>
+                <h2 class="font-black text-2xl tracking-tight text-slate-800 uppercase">ServiCore</h2>
+                <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] pb-3">Ticket de Punto de
+                    Venta</p>
 
-            <!-- ── Desde historial ── -->
-            <ng-container *ngIf="ticketDetalle">
-                <div class="text-center mb-4">
-                    <p class="font-bold text-lg">ServiCore</p>
-                    <p class="text-slate-500 text-xs">Corte {{ ticketDetalle.tipo }}</p>
-                    <p class="text-slate-500 text-xs">{{ ticketDetalle.hora_corte | date:'dd/MM/yyyy HH:mm:ss' }}</p>
-                    <p class="text-slate-500 text-xs">Usuario: {{ ticketDetalle.usuario }}</p>
+                <div class="pt-2 border-t border-slate-100 flex flex-col gap-0.5">
+                    <p class="font-bold text-slate-700">Corte {{ ticketData ? ticketData.tipo : (ticketDetalle ?
+                        ticketDetalle.tipo : 'X') }}</p>
+                    <p class="text-slate-500 text-[11px]">{{ (ticketData ? ticketData.fecha_hora_corte :
+                        ticketDetalle?.hora_corte) | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+                    <p class="text-slate-500 text-[11px]">Emitido por: {{ (ticketData ? 'Sistema' :
+                        ticketDetalle?.usuario) }}</p>
                 </div>
-                <hr class="border-dashed border-slate-300 my-3">
-                <div *ngFor="let linea of ticketDetalle.detalles" [class.text-red-600]="linea.includes('CANCELADA')"
-                    [class.bg-red-50]="linea.includes('CANCELADA')"
-                    class="text-xs py-1 border-b border-dashed border-slate-200 leading-relaxed">
-                    {{ linea }}
-                </div>
-                <div *ngIf="!ticketDetalle.detalles || ticketDetalle.detalles.length === 0"
-                    class="text-slate-500 text-center py-4 italic text-xs">
-                    No hay detalles disponibles.
-                </div>
-                <hr class="border-slate-400 my-3 border-2">
-                <div class="flex flex-col gap-1 text-sm">
-                    <div class="flex justify-between">
-                        <span># Órdenes:</span>
-                        <span class="font-bold">{{ ticketDetalle.ordenes }}</span>
+            </div>
+
+            <div class="border-b-2 border-dashed border-slate-200 my-4"></div>
+
+            <!-- ── Listado de Órdenes ── -->
+            <div class="space-y-1">
+                <ng-container *ngIf="ticketData">
+                    <div *ngFor="let linea of ticketData.lineas" [class.text-red-600]="linea.includes('CANCELADA')"
+                        [class.bg-red-50]="linea.includes('CANCELADA')"
+                        class="text-[11px] py-1 border-b border-slate-50 leading-tight">
+                        {{ linea }}
                     </div>
-                    <div class="flex justify-between font-bold">
-                        <span>Monto total:</span>
-                        <span>{{ formatMonto(ticketDetalle.monto_total) }}</span>
+                </ng-container>
+
+                <ng-container *ngIf="ticketDetalle">
+                    <div *ngFor="let linea of ticketDetalle.detalles" [class.text-red-600]="linea.includes('CANCELADA')"
+                        [class.bg-red-50]="linea.includes('CANCELADA')"
+                        class="text-[11px] py-1 border-b border-slate-50 leading-tight">
+                        {{ linea }}
                     </div>
+                </ng-container>
+
+                <div *ngIf="(ticketData?.lineas?.length === 0) && (!ticketDetalle?.detalles?.length)"
+                    class="text-slate-400 text-center py-6 italic text-xs">
+                    No se encontraron registros en el periodo.
                 </div>
-            </ng-container>
+            </div>
+
+            <div class="border-t-2 border-dashed border-slate-200 mt-6 mb-4"></div>
+
+            <!-- Resumen Final (Simplificado) -->
+            <div class="space-y-2">
+                <div class="flex justify-between items-center text-slate-500 text-xs">
+                    <span class="uppercase tracking-widest font-bold">Total Órdenes</span>
+                    <span class="font-black text-slate-800">{{ ticketData ? ticketData.total_ordenes :
+                        ticketDetalle?.ordenes }}</span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <span class="font-black uppercase tracking-widest text-[10px] text-slate-400">Monto Total
+                        Recaudado</span>
+                    <span class="text-xl font-black text-slate-900">{{ formatMonto(ticketData ? ticketData.monto_total :
+                        ticketDetalle?.monto_total) }}</span>
+                </div>
+            </div>
+
+            <div class="mt-8 text-center">
+                <p class="text-[10px] text-slate-300 font-black uppercase tracking-[0.3em]">*** GRACIAS POR USAR
+                    SERVICORE ***</p>
+            </div>
 
         </div><!-- end ticket body -->
 

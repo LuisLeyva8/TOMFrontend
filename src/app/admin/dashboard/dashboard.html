@@ -208,39 +208,145 @@
                     </tr>
                 </thead>
                 <tbody class="text-sm divide-y divide-slate-100 dark:divide-slate-700">
-                    <tr *ngFor="let orden of stats?.ordenes_pendientes?.slice(0, 10)"
+                    <tr *ngFor="let orden of stats?.ordenes_recientes"
                         class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
                         <td class="p-4 font-medium text-slate-800 dark:text-white">#{{ orden.id }}</td>
                         <td class="p-4 text-slate-600 dark:text-slate-300">Mesa {{ orden.mesa }}</td>
-                        <td class="p-4 text-slate-600 dark:text-slate-300 flex items-center gap-2">
-                            <div
-                                class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300">
-                                {{ orden.mesero_nombre ? orden.mesero_nombre.charAt(0).toUpperCase() : '?' }}
+                        <td class="p-4 text-slate-600 dark:text-slate-300">
+                            <div class="flex items-center gap-2">
+                                <div
+                                    class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300">
+                                    {{ orden.mesero_nombre ? orden.mesero_nombre.charAt(0).toUpperCase() : '?' }}
+                                </div>
+                                {{ orden.mesero_nombre || 'Desconocido' }}
                             </div>
-                            {{ orden.mesero_nombre || 'Desconocido' }}
                         </td>
                         <td class="p-4 text-slate-600 dark:text-slate-300">{{ orden.fecha | date:'shortTime' }}</td>
                         <td class="p-4">
                             <span [ngClass]="getEstadoClasses(orden.estado)"
-                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium uppercase">
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-tighter">
                                 {{ orden.estado }}
                             </span>
                         </td>
 
                         <td class="p-4 text-right">
-                            <button class="text-slate-400 hover:text-primary transition-colors">
-                                <span class="material-symbols-outlined text-[20px]">more_vert</span>
+                            <button (click)="verOrden(orden.id)"
+                                class="text-brand-blue hover:text-white hover:bg-brand-blue px-3 py-1.5 rounded-lg border border-brand-blue/20 text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
+                                Ver
                             </button>
                         </td>
                     </tr>
 
-                    <tr *ngIf="!stats?.ordenes_pendientes?.length">
-                        <td colspan="7" class="p-8 text-center text-slate-500">
-                            No hay órdenes pendientes en este momento
+                    <tr *ngIf="!stats?.ordenes_recientes?.length">
+                        <td colspan="7" class="p-8 text-center text-slate-500 italic font-medium">
+                            No hay actividad reciente
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
+    </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fade-in no-print"
+    *ngIf="showOrderModal">
+    <div
+        class="bg-white dark:bg-slate-800 rounded-[2.5rem] w-full max-w-xl p-8 shadow-2xl border border-slate-100 dark:border-slate-700 flex flex-col gap-6 animate-slide-up max-h-[90vh] overflow-hidden">
+
+        <!-- Header -->
+        <div class="flex justify-between items-start">
+            <div class="flex flex-col gap-1">
+                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Detalles de Orden</span>
+                <h3 class="text-2xl font-black text-brand-blue dark:text-white flex items-center gap-3">
+                    Orden #{{ selectedOrder?.id }}
+                    <span *ngIf="selectedOrder" [ngClass]="getEstadoClasses(selectedOrder.estado)"
+                        class="text-[10px] px-3 py-1 rounded-full uppercase tracking-widest">
+                        {{ selectedOrder.estado }}
+                    </span>
+                </h3>
+            </div>
+            <button (click)="cerrarModal()"
+                class="text-slate-400 hover:text-slate-600 transition-all p-2 bg-slate-50 dark:bg-slate-900 rounded-xl">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Content -->
+        <div *ngIf="isFetchingOrder" class="py-20 flex flex-col items-center justify-center gap-4">
+            <div class="w-10 h-10 border-4 border-brand-blue/20 border-t-brand-blue rounded-full animate-spin"></div>
+            <span class="text-xs font-bold text-slate-400 italic">Cargando información...</span>
+        </div>
+
+        <div *ngIf="!isFetchingOrder && selectedOrder"
+            class="flex flex-col gap-6 overflow-y-auto pr-2 custom-scrollbar">
+            <!-- Meta Grid -->
+            <div class="grid grid-cols-2 gap-4">
+                <div
+                    class="p-4 rounded-3xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 flex items-center gap-4">
+                    <span
+                        class="material-symbols-outlined text-brand-orange bg-brand-orange/10 p-2 rounded-xl">table_restaurant</span>
+                    <div class="flex flex-col">
+                        <span class="text-[9px] font-black uppercase text-slate-400">Mesa</span>
+                        <span class="text-sm font-bold text-slate-700 dark:text-white">Mesa {{ selectedOrder.mesa
+                            }}</span>
+                    </div>
+                </div>
+                <div
+                    class="p-4 rounded-3xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 flex items-center gap-4">
+                    <span class="material-symbols-outlined text-blue-500 bg-blue-500/10 p-2 rounded-xl">person</span>
+                    <div class="flex flex-col">
+                        <span class="text-[9px] font-black uppercase text-slate-400">Mesero</span>
+                        <span class="text-sm font-bold text-slate-700 dark:text-white">{{ selectedOrder.mesero_nombre
+                            }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Items -->
+            <div class="flex flex-col gap-3">
+                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 pl-2">Productos</span>
+                <div class="flex flex-col gap-2">
+                    <div *ngFor="let item of selectedOrder.items"
+                        class="flex items-center justify-between p-4 rounded-2xl border border-slate-50 dark:border-slate-800/50 hover:bg-slate-50/50 transition-all">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-900 flex items-center justify-center font-black text-xs text-brand-blue">
+                                {{ item.cantidad }}x
+                            </div>
+                            <span class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ item.nombre }}</span>
+                        </div>
+                        <span class="text-sm font-black text-brand-blue dark:text-white">{{ formatMonto(item.subtotal ||
+                            (item.precio * item.cantidad)) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div *ngIf="selectedOrder.comentarios"
+                class="p-4 rounded-2xl bg-brand-blue/5 border border-brand-blue/10 flex flex-col gap-1">
+                <span class="text-[9px] font-black uppercase text-brand-blue">Comentarios / Notas</span>
+                <p class="text-xs text-slate-600 dark:text-slate-400 font-medium italic">"{{ selectedOrder.comentarios
+                    }}"</p>
+            </div>
+
+            <!-- Footer Stats -->
+            <div class="mt-auto pt-6 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                <div class="flex flex-col">
+                    <span class="text-[9px] font-black uppercase text-slate-400">Fecha y Hora</span>
+                    <span class="text-xs font-bold text-slate-500">{{ selectedOrder.fecha | date:'dd/MM/yyyy HH:mm'
+                        }}</span>
+                </div>
+                <div class="flex flex-col items-end">
+                    <span class="text-[9px] font-black uppercase text-slate-400">Total de la Orden</span>
+                    <span class="text-3xl font-black text-brand-orange">{{ formatMonto(selectedOrder.total) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <button (click)="cerrarModal()"
+            class="w-full bg-brand-blue text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-brand-blue/20 transition-all active:scale-95">
+            Cerrar Detalles
+        </button>
     </div>
 </div>

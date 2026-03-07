@@ -42,6 +42,9 @@ export interface CajeroDataResponse {
     cortes: CorteCajero[];
     fechas: string[];
     meseros: { id: string; usuario: string }[];
+    total_ordenes: number;
+    total_canceladas: number;
+    total_cortes: number;
     es_admin: boolean;
 }
 
@@ -83,7 +86,8 @@ export interface CorteDetalleResponse {
     providedIn: 'root'
 })
 export class CajeroService {
-    private apiUrl = environment.apiUrl + '/api/cajero.php';
+    private apiBase = environment.apiUrl + '/api';
+    private apiUrl = this.apiBase + '/cajero.php';
 
     constructor(private http: HttpClient) { }
 
@@ -92,6 +96,12 @@ export class CajeroService {
         mesa?: string;
         mesero_id?: string;
         orden_id?: number;
+        limit?: number;
+        page?: number;
+        limit_cancel?: number;
+        page_cancel?: number;
+        limit_cortes?: number;
+        page_cortes?: number;
     }): Observable<CajeroDataResponse> {
         let params = new HttpParams().set('action', 'get_data');
         if (filters) {
@@ -99,6 +109,12 @@ export class CajeroService {
             if (filters.mesa) params = params.set('mesa', filters.mesa);
             if (filters.mesero_id) params = params.set('mesero_id', filters.mesero_id);
             if (filters.orden_id) params = params.set('orden_id', filters.orden_id.toString());
+            if (filters.limit) params = params.set('limit', filters.limit.toString());
+            if (filters.page) params = params.set('page', filters.page.toString());
+            if (filters.limit_cancel) params = params.set('limit_cancel', filters.limit_cancel.toString());
+            if (filters.page_cancel) params = params.set('page_cancel', filters.page_cancel.toString());
+            if (filters.limit_cortes) params = params.set('limit_cortes', filters.limit_cortes.toString());
+            if (filters.page_cortes) params = params.set('page_cortes', filters.page_cortes.toString());
         }
         return this.http.get<CajeroDataResponse>(this.apiUrl, { params, withCredentials: true });
     }
@@ -128,12 +144,32 @@ export class CajeroService {
         return this.http.get<CorteDetalleResponse>(this.apiUrl, { params, withCredentials: true });
     }
 
-    getFacturacion(orden_id: number): Observable<any> {
-        return this.http.get(`${environment.apiUrl}/api/obtener_facturacion.php?orden_id=${orden_id}`, { withCredentials: true });
+    getFacturacion(orden_id: number, includeHistory: boolean = false): Observable<any> {
+        return this.http.get<any>(this.apiBase + '/obtener_facturacion.php', {
+            params: new HttpParams()
+                .set('orden_id', orden_id.toString())
+                .set('include_history', includeHistory ? 'true' : 'false'),
+            withCredentials: true
+        });
+    }
+
+    getFacturacionByToken(token: string): Observable<any> {
+        return this.http.get<any>(this.apiBase + '/obtener_facturacion.php', {
+            params: new HttpParams().set('token', token),
+            withCredentials: true
+        });
+    }
+
+    toggleQR(factura_id: number, enabled: boolean): Observable<any> {
+        return this.http.post(`${this.apiBase}/toggle_qr.php`, { factura_id, enabled }, { withCredentials: true });
+    }
+
+    revalidarAdmin(credentials: any): Observable<any> {
+        return this.http.post(`${this.apiBase}/revalidar_admin.php`, credentials, { withCredentials: true });
     }
 
     guardarFacturacion(data: string): Observable<any> {
         const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
-        return this.http.post(`${environment.apiUrl}/api/guardar_facturacion.php`, data, { headers, withCredentials: true });
+        return this.http.post(`${this.apiBase}/guardar_facturacion.php`, data, { headers, withCredentials: true });
     }
 }

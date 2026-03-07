@@ -84,7 +84,7 @@ const routes: Routes = [
       { path: 'ordenes', component: OrdenesCocina },
     ]
   },
-  { path: 'menu/generar_factura.php', component: Invoice },
+  { path: 'factura/consulta', component: Invoice },
   { path: '**', component: NotFoundComponent }
 ];
 

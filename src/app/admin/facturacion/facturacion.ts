@@ -27,6 +27,10 @@ export class Facturacion implements OnInit {
     selectedOrdenId: number | null = null;
     detalleOrden: DetalleOrden | null = null;
     isCargandoDetalle = false;
+    isEditable = true;
+    savedToken: string | null = null;
+    activeFacturaId: number | null = null;
+    invoiceHistory: any[] = [];
 
     billingData = {
         nombre_cliente: 'Público en General',
@@ -40,6 +44,33 @@ export class Facturacion implements OnInit {
 
     currentDate = new Date();
     invoiceNumber = '';
+
+    // Security Modal State
+    showSecurityModal = false;
+    securityCredentials = {
+        usuario: '',
+        password: ''
+    };
+    isRevalidando = false;
+    forceReGenerate = false;
+
+    // View States
+    showDialog = false;
+    dialogData = {
+        title: '',
+        message: '',
+        type: 'info' as 'success' | 'error' | 'info'
+    };
+
+    openDialog(title: string, message: string, type: 'success' | 'error' | 'info' = 'info') {
+        this.dialogData = { title, message, type };
+        this.showDialog = true;
+        this.cdr.detectChanges();
+    }
+
+    closeDialog() {
+        this.showDialog = false;
+    }
 
     constructor(
         private cajeroService: CajeroService,
@@ -101,9 +132,12 @@ export class Facturacion implements OnInit {
                     this.detalleOrden = res.orden;
                     this.invoiceNumber = `FACT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${ordenId}`;
 
-                    this.cajeroService.getFacturacion(ordenId).subscribe({
+                    this.cajeroService.getFacturacion(ordenId, true).subscribe({
                         next: (billRes) => {
-                            if (billRes.success && billRes.datos) {
+                            this.invoiceHistory = billRes.history || [];
+                            if (billRes.success && billRes.datos && billRes.datos.id) {
+                                this.activeFacturaId = billRes.datos.id;
+                                this.savedToken = billRes.datos.token;
                                 this.billingData = {
                                     nombre_cliente: billRes.datos.nombre_cliente || 'Público en General',
                                     rfc: billRes.datos.rfc || 'XAXX010101000',
@@ -112,6 +146,20 @@ export class Facturacion implements OnInit {
                                     regimen_fiscal: billRes.datos.regimen_fiscal || '616',
                                     metodo_pago: billRes.datos.metodo_pago || '01',
                                     uso_cfdi: billRes.datos.uso_cfdi || 'S01'
+                                };
+                                this.isEditable = false; // Bloqueado si ya existe
+                            } else {
+                                this.isEditable = true;
+                                this.savedToken = null;
+                                this.activeFacturaId = null;
+                                this.billingData = {
+                                    nombre_cliente: 'Público en General',
+                                    rfc: 'XAXX010101000',
+                                    direccion: '',
+                                    email: '',
+                                    regimen_fiscal: '616',
+                                    metodo_pago: '01',
+                                    uso_cfdi: 'S01'
                                 };
                             }
                             this.isCargandoDetalle = false;
@@ -145,6 +193,44 @@ export class Facturacion implements OnInit {
         this.selectedOrdenId = null;
     }
 
+    solicitarModificacion(): void {
+        this.showSecurityModal = true;
+        this.securityCredentials = { usuario: '', password: '' };
+        this.cdr.detectChanges();
+    }
+
+    cancelarSeguridad(): void {
+        this.showSecurityModal = false;
+    }
+
+    confirmarRevalidar(): void {
+        if (!this.securityCredentials.usuario || !this.securityCredentials.password) {
+            this.openDialog('Campos Incompletos', 'Por favor ingrese usuario y contraseña', 'info');
+            return;
+        }
+
+        this.isRevalidando = true;
+        this.cajeroService.revalidarAdmin(this.securityCredentials).subscribe({
+            next: (res) => {
+                this.isRevalidando = false;
+                if (res.success) {
+                    this.showSecurityModal = false;
+                    this.isEditable = true;
+                    this.forceReGenerate = true; // Flag for the next save
+                    this.openDialog('Acceso Concedido', 'Los campos se han habilitado para generar una nueva factura. La factura anterior quedará como descartada.', 'success');
+                } else {
+                    this.openDialog('Error de Validación', res.message, 'error');
+                }
+                this.cdr.detectChanges();
+            },
+            error: (err) => {
+                this.isRevalidando = false;
+                this.openDialog('Error de Seguridad', (err.error?.message || 'Credenciales incorrectas'), 'error');
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
     generarDocumento(): void {
         if (!this.selectedOrdenId) return;
 
@@ -159,19 +245,26 @@ export class Facturacion implements OnInit {
         body.set('metodo_pago', this.billingData.metodo_pago);
         body.set('uso_cfdi', this.billingData.uso_cfdi);
 
+        if (this.forceReGenerate) {
+            body.set('re_generar', 'true');
+        }
+
         this.cajeroService.guardarFacturacion(body.toString()).subscribe({
             next: (res) => {
                 this.isLoading = false;
                 if (res.success) {
-                    // Navigate in the SAME window as requested
-                    this.router.navigate(['/admin/billing/invoice'], { queryParams: { id: this.selectedOrdenId } });
+                    this.savedToken = res.token;
+                    this.forceReGenerate = false;
+                    // Navigate in the SAME window as requested, using token for security
+                    this.router.navigate(['/admin/billing/invoice'], { queryParams: { token: res.token } });
                 } else {
-                    alert('Error al guardar datos: ' + (res.message || res.error));
+                    this.openDialog('Atención', (res.message || res.error || 'Respuesta fallida del servidor'), 'error');
                 }
             },
-            error: () => {
+            error: (err) => {
                 this.isLoading = false;
-                alert('Error al enviar datos al servidor.');
+                const msg = err.error?.message || err.error?.error || 'Error de conexión con la API.';
+                this.openDialog('Error del Sistema', msg, 'error');
             }
         });
     }
@@ -192,9 +285,49 @@ export class Facturacion implements OnInit {
         return (this.detalleOrden?.total || 0) - this.subtotal;
     }
 
+    verFactura(token: string): void {
+        this.router.navigate(['/admin/billing/invoice'], { queryParams: { token: token } });
+    }
+
+    actualizarHistorial(): void {
+        if (!this.selectedOrdenId) return;
+        this.cajeroService.getFacturacion(this.selectedOrdenId, true).subscribe({
+            next: (res) => {
+                this.invoiceHistory = res.history || [];
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    toggleQRStatus(facturaId: number, currentStatus: boolean): void {
+        const newStatus = !currentStatus;
+        if (this.isLoading) return;
+
+        this.isLoading = true;
+        this.cajeroService.toggleQR(facturaId, newStatus).subscribe({
+            next: (res) => {
+                this.isLoading = false;
+                if (res.success) {
+                    this.actualizarHistorial();
+                } else {
+                    this.openDialog('Error', 'Error al actualizar estado del QR', 'error');
+                }
+            },
+            error: () => {
+                this.isLoading = false;
+                this.openDialog('Conexión', 'Error de conexión con la API', 'error');
+            }
+        });
+    }
+
     get qrUrl(): string {
         const baseUrl = window.location.origin;
-        const data = `${baseUrl}/menu/generar_factura.php?id=${this.selectedOrdenId}`;
-        return `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(data)}`;
+        let url = `${baseUrl}/factura/consulta`;
+        if (this.savedToken) {
+            url += `?token=${this.savedToken}`;
+        } else {
+            url += `?id=${this.selectedOrdenId}`;
+        }
+        return `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}`;
     }
 }

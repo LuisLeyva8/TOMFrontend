@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { OrdersService, Orden, OrdenesResponse } from '../orders.service';
 import { Auth } from '../../../auth/auth';
+import { MeseroService, DetalleOrden } from '../../../mesero/mesero.service';
 
 @Component({
   selector: 'app-orders',
@@ -25,6 +26,11 @@ export class Orders implements OnInit {
 
   isLoading = true;
   error = '';
+
+  // Modal State
+  showOrderModal = false;
+  selectedOrder: DetalleOrden | null = null;
+  isFetchingOrder = false;
   esMesero = false;
   esAdmin = false;
   currentDate = new Date();
@@ -36,6 +42,7 @@ export class Orders implements OnInit {
   constructor(
     private ordersService: OrdersService,
     private authService: Auth,
+    private meseroService: MeseroService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -115,9 +122,44 @@ export class Orders implements OnInit {
       case 'completada':
         return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400';
       case 'cancelada':
-        return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
+        return 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400';
       default:
         return 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-400';
     }
+  }
+
+  verOrden(ordenId: number): void {
+    this.isFetchingOrder = true;
+    this.showOrderModal = true;
+    this.selectedOrder = null;
+    this.cdr.detectChanges();
+
+    this.meseroService.getDetalleOrden(ordenId).subscribe({
+      next: (res) => {
+        if (!res.error) {
+          this.selectedOrder = res.orden;
+        } else {
+          this.showOrderModal = false;
+          // You might want to show an error message here
+        }
+        this.isFetchingOrder = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.isFetchingOrder = false;
+        this.showOrderModal = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  cerrarModal(): void {
+    this.showOrderModal = false;
+    this.selectedOrder = null;
+  }
+
+  formatMonto(monto: any): string {
+    const value = parseFloat(monto || 0);
+    return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(value);
   }
 }
