@@ -1,59 +1,54 @@
-# ServiCore
+# ServiCore Frontend 🚀
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.0.
+Este proyecto es la interfaz de usuario del sistema de Punto de Venta (POS) para restaurantes, construido con [Angular](https://angular.dev/).
 
-## Development server
+## 🛠️ Requisitos Previos
 
-To start a local development server, run:
+*   [Node.js](https://nodejs.org/) (Versión 18 o superior recomendada)
+*   [Angular CLI](https://angular.dev/tools/cli) (Opcional, se puede usar `npm run` en su lugar)
 
+## 🏗️ Cómo Levantar el Proyecto
+
+1.  **Instalar dependencias:**
+    ```bash
+    npm install
+    ```
+
+2.  **Iniciar servidor de desarrollo:**
+    ```bash
+    npm start
+    # o bien
+    ng serve
+    ```
+
+3.  **Acceder a la aplicación:**
+    Abre tu navegador en [http://localhost:4200/](http://localhost:4200/). La aplicación se recargará automáticamente si realizas cambios en el código.
+
+## ⚙️ Variables de Entorno
+
+El proyecto utiliza archivos de entorno ubicados en `src/environments/` para configurar diferentes comportamientos según el ambiente (desarrollo o producción).
+
+*   `environment.ts`: Configuración por defecto.
+*   `environment.development.ts`: Configuración específica para desarrollo local.
+
+### ¿Para qué se usan?
+
+Estas variables permiten cambiar dinámicamente:
+*   **URLs de API:** Define a dónde se conecta el frontend (ej. `apiUrl` para el backend PHP y `api.ai` para el microservicio de IA).
+*   **Feature Toggles:** Activar o desactivar funcionalidades como predicciones de inventario (`ai_inventory`), recomendaciones de menú (`ai_menu`) o alertas de desperdicio (`ai_waste`).
+*   **Información del Negocio:** Personalizar el nombre, tipo de cocina y ubicación del restaurante.
+*   **Timeouts de Sesión:** Ajustar tiempos de inactividad para administradores.
+*   **Temas Visuales:** Definir los colores primarios de la marca.
+
+## 📦 Construcción (Build)
+
+Para generar los archivos de producción:
 ```bash
-ng serve
+npm run build
 ```
+Los archivos optimizados se guardarán en el directorio `dist/`.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## 🧪 Pruebas
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+*   **Unit Tests:** `npm test` (usa Vitest).
+*   **E2E Tests:** `npm run e2e`.
