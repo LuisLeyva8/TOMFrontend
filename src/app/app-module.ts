@@ -36,6 +36,7 @@ import { NuevaOrden } from "./mesero/nueva-orden/nueva-orden";
 import { MisOrdenes } from "./mesero/mis-ordenes/mis-ordenes";
 import { CocinaLayout } from "./cocina/cocina-layout/cocina-layout";
 import { Ordenes } from "./cocina/ordenes/ordenes";
+import { AiPanel } from "./admin/ai-panel/ai-panel";
 
 @NgModule({
   declarations: [
@@ -64,6 +65,7 @@ import { Ordenes } from "./cocina/ordenes/ordenes";
     MisOrdenes,
     CocinaLayout,
     Ordenes,
+    AiPanel,
   ],
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule],
   providers: [

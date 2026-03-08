@@ -1,6 +1,9 @@
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MeseroService, Producto } from '../mesero.service';
+import { AiService, MenuRecommendationResponse } from '../../admin/ai.service';
+import { environment } from '../../../environments/environment';
+
 
 interface ItemCarrito {
     producto: Producto;
@@ -32,10 +35,17 @@ export class NuevaOrden implements OnInit {
     error = '';
     success = '';
 
+    // ── AI ──────────────────────────────────────────────
+    aiEnabled = environment.features.ai_menu;
+    aiLoading = false;
+    aiResult: MenuRecommendationResponse | null = null;
+    aiError = '';
+
     constructor(
         private route: ActivatedRoute,
         public router: Router,
         private meseroService: MeseroService,
+        private aiService: AiService,
         private cdr: ChangeDetectorRef,
         private ngZone: NgZone
     ) { }
@@ -212,6 +222,72 @@ export class NuevaOrden implements OnInit {
                     });
                 }
             });
+        }
+    }
+
+    // ── AI Recomendaciones ───────────────────────────────
+    pedirRecomendacionesAI(): void {
+        if (!this.aiEnabled || this.carrito.length === 0 || this.aiLoading) return;
+
+        this.aiLoading = true;
+        this.aiError = '';
+        this.aiResult = null;
+
+        const ordered_items = this.carrito.map(c => ({
+            nombre: c.producto.nombre,
+            precio: c.producto.precio,
+            cantidad: c.cantidad
+        }));
+
+        const available_products = this.productos.map(p => ({
+            nombre: p.nombre,
+            precio: p.precio,
+            categoria: p.categoria,
+            descripcion: p.descripcion
+        }));
+
+        this.aiService.getMenuRecommendations({
+            ordered_items,
+            available_products
+        }).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.aiResult = res;
+                    this.aiLoading = false;
+                    this.cdr.detectChanges();
+                });
+            },
+            error: (err) => {
+                this.ngZone.run(() => {
+                    this.aiError = 'Error al consultar IA de menú.';
+                    this.aiLoading = false;
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    limpiarAI(): void {
+        this.aiResult = null;
+        this.aiError = '';
+    }
+
+    agregarRecomendacion(nombre: string): void {
+        this.aiError = ''; // Limpiar mensaje previo si lo hubiera
+        const prod = this.productos.find(p => p.nombre.toLowerCase() === nombre.toLowerCase());
+        if (prod) {
+            this.agregarAlCarrito(prod);
+        } else {
+            console.warn(`Producto no encontrado exactamente: ${nombre}. Buscando coincidencias parciales...`);
+            const approx = this.productos.find(p => p.nombre.toLowerCase().includes(nombre.toLowerCase()) || nombre.toLowerCase().includes(p.nombre.toLowerCase()));
+            if (approx) {
+                this.agregarAlCarrito(approx);
+            } else {
+                this.ngZone.run(() => {
+                    this.aiError = `No se pudo añadir "${nombre}" al carrito. Búscalo manualmente en el menú.`;
+                    this.cdr.detectChanges();
+                });
+            }
         }
     }
 

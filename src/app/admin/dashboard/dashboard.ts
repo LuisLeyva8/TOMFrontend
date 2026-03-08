@@ -1,6 +1,10 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener } from '@angular/core';
 import { DashboardService, DashboardStats } from './dashboard.service';
 import { MeseroService, DetalleOrden } from '../../mesero/mesero.service';
+import { InventarioService } from '../inventario/inventario.service';
+import { ProductsService, Product } from '../products/products.service';
+import { AiService } from '../ai.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-dashboard',
@@ -14,6 +18,9 @@ export class Dashboard implements OnInit, OnDestroy {
   isBackgroundLoading = false; // Soft reload state
   error = '';
 
+  // AI Pending Review
+  aiSpecialsPending: Product[] = [];
+
   // Modal State
   showOrderModal = false;
   selectedOrder: DetalleOrden | null = null;
@@ -25,12 +32,62 @@ export class Dashboard implements OnInit, OnDestroy {
   constructor(
     private dashboardService: DashboardService,
     private meseroService: MeseroService,
+    private inventarioService: InventarioService,
+    private productsService: ProductsService,
+    private aiService: AiService,
     private cdr: ChangeDetectorRef
   ) { }
+
+  get aiEnabled(): boolean {
+    return this.aiService.wasteEnabled;
+  }
+
+  get aiInventoryEnabled(): boolean {
+    return this.aiService.inventoryEnabled;
+  }
 
   ngOnInit() {
     this.loadStats();
     this.setupAutoRefresh();
+    this.triggerAIPredictions();
+    if (this.aiEnabled) {
+      this.checkAiRecommendations();
+    }
+  }
+
+  checkAiRecommendations() {
+    this.productsService.getProducts().subscribe(res => {
+      if (res.productos) {
+        this.aiSpecialsPending = res.productos.filter(p =>
+          p.nombre.includes('Especial IA:') && p.habilitado === 0
+        );
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  triggerAIPredictions() {
+    if (!this.aiService.inventoryEnabled) return;
+
+    // Obtener inventario actual y llamar a Gemini silenciosamente.
+    // AiService ya maneja el cache usando sessionStorage.
+    this.inventarioService.getItems().subscribe(res => {
+      if (res.success) {
+        const current_inventory = res.items.map(i => ({
+          nombre: i.nombre,
+          cantidad: i.cantidad,
+          unidad_medida: i.unidad_medida,
+          categoria: i.categoria
+        }));
+
+        this.aiService.predictInventory({
+          business_type: environment.business.type,
+          business_name: environment.business.name,
+          location: environment.business.location,
+          current_inventory
+        }).subscribe(); // Se suscribe para que se ejecute y se guarde en cache
+      }
+    });
   }
 
   ngOnDestroy() {

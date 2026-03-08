@@ -230,6 +230,60 @@
                     </div>
                 </div>
 
+                <!-- AI Recommendations ──────────────────────── -->
+                <div *ngIf="aiEnabled && carrito.length > 0"
+                    class="px-6 py-4 bg-orange-50/30 dark:bg-orange-900/10 border-t border-slate-50 dark:border-slate-700">
+
+                    <button *ngIf="!aiResult" (click)="pedirRecomendacionesAI()" [disabled]="aiLoading"
+                        class="w-full py-2.5 bg-white dark:bg-slate-800 border-2 border-brand-orange/20 text-brand-orange font-bold text-xs uppercase tracking-widest rounded-xl flex justify-center items-center gap-2 hover:border-brand-orange hover:bg-orange-50 dark:hover:bg-slate-700 transition-all active:scale-95">
+                        <div *ngIf="aiLoading"
+                            class="w-4 h-4 border-2 border-brand-orange/30 border-t-brand-orange rounded-full animate-spin">
+                        </div>
+                        <span *ngIf="!aiLoading" class="material-symbols-outlined text-[16px]">auto_awesome</span>
+                        {{ aiLoading ? 'Analizando...' : 'Conseguir Pitch de Ventas' }}
+                    </button>
+
+                    <div *ngIf="aiError" class="mt-2 text-[10px] text-red-500 font-bold px-2">{{ aiError }}</div>
+
+                    <div *ngIf="aiResult" class="flex flex-col gap-3 animate-fade-in text-left">
+                        <div class="flex justify-between items-center">
+                            <span
+                                class="text-[10px] font-black uppercase text-brand-orange flex items-center gap-1 tracking-widest">
+                                <span class="material-symbols-outlined text-[14px]">campaign</span> Pitch de Upsell
+                            </span>
+                            <button (click)="limpiarAI()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">close</span>
+                            </button>
+                        </div>
+
+                        <p
+                            class="text-[13px] text-slate-700 dark:text-slate-200 font-medium italic border-l-2 border-brand-orange pl-3 py-1">
+                            "{{ aiResult.pitch }}"
+                        </p>
+
+                        <div class="flex flex-col gap-2">
+                            <div *ngFor="let rec of aiResult.recommendations"
+                                class="flex items-center justify-between bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-orange-100 dark:border-orange-900/50 shadow-sm transition-all hover:border-brand-orange/40">
+                                <div class="flex-1 min-w-0 pr-2">
+                                    <p class="text-xs font-black text-slate-800 dark:text-white truncate">{{ rec.nombre
+                                        }}</p>
+                                    <p class="text-[10px] text-slate-500 font-medium leading-tight line-clamp-2 mt-0.5">
+                                        {{ rec.razon }}</p>
+                                </div>
+                                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                    <span *ngIf="rec.precio" class="text-brand-orange font-black text-xs">${{ rec.precio
+                                        }}</span>
+                                    <button (click)="agregarRecomendacion(rec.nombre)" title="Añadir a la orden"
+                                        class="h-6 px-2 bg-orange-50 hover:bg-brand-orange text-brand-orange hover:text-white border border-orange-200 hover:border-brand-orange rounded-md flex items-center justify-center gap-1 transition-colors active:scale-95">
+                                        <span class="material-symbols-outlined text-[14px]">add_shopping_cart</span>
+                                        <span class="text-[9px] font-black uppercase tracking-wider">Añadir</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Comments Area -->
                 <div
                     class="px-6 py-5 bg-slate-50/50 dark:bg-slate-900/20 border-t border-slate-50 dark:border-slate-700">

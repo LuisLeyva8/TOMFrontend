@@ -16,6 +16,37 @@
     <span class="block sm:inline ml-2">{{ error }}</span>
 </div>
 
+<!-- AI Recommendation Alert -->
+<div *ngIf="aiEnabled && aiSpecialsPending.length > 0"
+    class="relative overflow-hidden bg-gradient-to-r from-emerald-50 to-emerald-100 dark:from-emerald-950/40 dark:to-emerald-900/40 border border-emerald-200 dark:border-emerald-800/50 p-6 rounded-2xl shadow-sm mb-6 group animate-slide-up-fast">
+    <div
+        class="absolute -right-8 -top-8 w-32 h-32 bg-emerald-200/20 dark:bg-emerald-400/5 rounded-full blur-3xl group-hover:bg-emerald-300/30 transition-all duration-700">
+    </div>
+    <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="flex items-start gap-5">
+            <div
+                class="w-14 h-14 bg-emerald-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 shrink-0">
+                <span class="material-symbols-outlined text-3xl animate-bounce">auto_awesome</span>
+            </div>
+            <div class="flex flex-col gap-1">
+                <h3 class="text-lg font-black text-emerald-900 dark:text-emerald-100 leading-tight">Nuevas
+                    Recomendaciones de Cocina</h3>
+                <p class="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
+                    El chef ha sugerido <span class="font-black underline">{{ aiSpecialsPending.length }}</span> nuevos
+                    especiales basados en el inventario actual.
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <a routerLink="/admin/products" [queryParams]="{ category: 'especiales ia' }"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl text-sm font-black uppercase tracking-widest transition-all shadow-md shadow-emerald-600/20 active:scale-95 flex items-center gap-2">
+                Revisar Sugerencias
+                <span class="material-symbols-outlined text-lg">arrow_forward</span>
+            </a>
+        </div>
+    </div>
+</div>
+
 <!-- Dashboard Content -->
 <div *ngIf="!isLoading && !error" class="flex flex-col gap-6">
     <!-- KPI Cards -->

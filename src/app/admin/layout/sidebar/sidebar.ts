@@ -1,6 +1,7 @@
 import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../../auth/auth';
+import { AiService } from '../../ai.service';
 
 interface MenuItem {
   label: string;
@@ -27,6 +28,7 @@ export class Sidebar implements OnInit {
     { label: 'Reportes', icon: 'bar_chart', route: '/admin/reports', exact: false },
     { label: 'Inventario', icon: 'shelves', route: '/admin/inventory', exact: false },
     { label: 'Facturación', icon: 'receipt_long', route: '/admin/billing', exact: false },
+    { label: 'AI Engine', icon: 'auto_awesome', route: '/admin/ai', exact: false },
   ];
 
   userName: string = 'Administrador';
@@ -37,7 +39,8 @@ export class Sidebar implements OnInit {
   constructor(
     private authService: Auth,
     private router: Router,
-    private eRef: ElementRef
+    private eRef: ElementRef,
+    private aiService: AiService
   ) { }
 
   @HostListener('document:click', ['$event'])
@@ -54,6 +57,13 @@ export class Sidebar implements OnInit {
     if (name) {
       this.userName = name;
       this.userInitials = name.substring(0, 1).toUpperCase();
+    }
+
+    // Hide AI Engine link if admin-specific AI functions (inventory/waste) are disabled.
+    // Even if ai_menu is true (for waiters), we don't show the admin AI Engine entry.
+    const adminAiEnabled = this.aiService.inventoryEnabled || this.aiService.wasteEnabled;
+    if (!adminAiEnabled) {
+      this.menuItems = this.menuItems.filter(item => item.label !== 'AI Engine');
     }
   }
 

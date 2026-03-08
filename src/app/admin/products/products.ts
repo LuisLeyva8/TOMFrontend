@@ -1,5 +1,8 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ProductsService, Product } from './products.service';
+import { AiService, WasteAlertResponse } from '../ai.service';
+import { InventarioService } from '../inventario/inventario.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
     selector: 'app-products',
@@ -31,7 +34,23 @@ export class Products implements OnInit {
     selectedImageFile: File | null = null;
     imagePreviewUrl: string | null = null;
 
-    constructor(private productsService: ProductsService, private cdr: ChangeDetectorRef) { }
+    // AI Specials
+    showAiSpecialsModal = false;
+    aiWasteLoading = false;
+    aiWasteResult: WasteAlertResponse | null = null;
+    aiMenuAddingId: number | null = null;
+    recipeCustomTime: { [key: number]: number } = {};
+
+    constructor(
+        private productsService: ProductsService,
+        private cdr: ChangeDetectorRef,
+        private aiService: AiService,
+        private inventarioService: InventarioService
+    ) { }
+
+    get aiEnabled(): boolean {
+        return this.aiService.wasteEnabled;
+    }
 
     ngOnInit() {
         this.loadProducts();
@@ -63,9 +82,21 @@ export class Products implements OnInit {
     filterProducts() {
         let filtered = this.productos;
 
+        // Identify Especiales IA and assign them a mock category
+        filtered.forEach(p => {
+            if (p.nombre.toLowerCase().startsWith('especial ia:')) {
+                p.categoria = 'Especiales IA';
+            }
+        });
+
         // Filtrar por categoría
         if (this.activeCategory !== 'todos') {
             filtered = filtered.filter(p => p.categoria && p.categoria.toLowerCase() === this.activeCategory.toLowerCase());
+        }
+
+        // Add 'Especiales IA' to categories if not present
+        if (!this.categorias.includes('Especiales IA') && (filtered.some(p => p.categoria === 'Especiales IA') || this.productos.some(p => p.nombre.toLowerCase().startsWith('especial ia:')))) {
+            this.categorias.push('Especiales IA');
         }
 
         // Filtrar por búsqueda
@@ -223,6 +254,111 @@ export class Products implements OnInit {
         if (cc === 'refresco' || cc === 'refrescos') return 'local_drink';
         if (cc === 'postre' || cc === 'postres') return 'icecream';
         if (cc === 'combo' || cc === 'combos') return 'fastfood';
+        if (cc === 'especiales ia') return 'auto_awesome';
         return 'inventory_2';
+    }
+
+    // --- AI Specials logic ---
+    openAiSpecials() {
+        this.showAiSpecialsModal = true;
+        this.fetchAiSpecials();
+    }
+
+    closeAiSpecials() {
+        this.showAiSpecialsModal = false;
+    }
+
+    fetchAiSpecials() {
+        if (!this.aiService.wasteEnabled) {
+            alert("La IA está desactivada en variables de entorno.");
+            return;
+        }
+
+        this.aiWasteLoading = true;
+        this.aiWasteResult = null;
+        this.recipeCustomTime = {};
+
+        this.inventarioService.getItems().subscribe(res => {
+            if (res.success && res.items.length > 0) {
+                const all_inventory = res.items.map(i => ({
+                    nombre: i.nombre,
+                    cantidad: i.cantidad,
+                    unidad_medida: i.unidad_medida,
+                    categoria: i.categoria
+                }));
+
+                const expiring_items = res.items
+                    .filter(i => i.cantidad <= i.stock_minimo)
+                    .slice(0, 3)
+                    .map(i => ({
+                        name: i.nombre,
+                        expiry_days: Math.floor(Math.random() * 5) + 1,
+                        quantity: `${i.cantidad} ${i.unidad_medida || 'unidades'}`
+                    }));
+
+                if (expiring_items.length === 0) {
+                    this.aiWasteLoading = false;
+                    this.aiWasteResult = { alert: '', urgency: 'baja', daily_specials: [], promotions: [] };
+                    this.cdr.detectChanges();
+                    return;
+                }
+
+                this.aiService.getWasteAlerts({
+                    expiring_items,
+                    all_inventory,
+                    business_type: environment.business.type,
+                    restaurant_cuisine: environment.business.cuisine
+                }).subscribe({
+                    next: (r) => {
+                        this.aiWasteResult = r;
+                        this.aiWasteLoading = false;
+                        r.daily_specials.forEach((_, i) => this.recipeCustomTime[i] = 3); // Default 3 days
+                        this.cdr.detectChanges();
+                    },
+                    error: () => {
+                        this.aiWasteLoading = false;
+                        alert("Error al contactar a Gemini AI");
+                        this.cdr.detectChanges();
+                    }
+                });
+            } else {
+                this.aiWasteLoading = false;
+                alert("No hay inventario suficiente para analizar.");
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    addAiSpecialToMenu(recipe: any, index: number) {
+        if (!this.recipeCustomTime[index] || this.recipeCustomTime[index] < 1) {
+            alert("Por favor establece un tiempo válido en días.");
+            return;
+        }
+
+        this.aiMenuAddingId = index;
+        const formData = new FormData();
+        formData.append('nombre', 'Especial IA: ' + recipe.nombre);
+        formData.append('descripcion', recipe.descripcion + ` [Ingredientes: ${recipe.ingredientes_clave.join(', ')}] [Disponible por: ${this.recipeCustomTime[index]} días]`);
+        formData.append('precio', recipe.precio_sugerido.toString());
+        formData.append('categoria', 'Especiales IA');
+        formData.append('habilitado', '0'); // Se añade inactivo por defecto para revisión final
+
+        this.productsService.createProduct(formData).subscribe({
+            next: (res) => {
+                this.aiMenuAddingId = null;
+                if (!res.error) {
+                    alert('El especial "' + recipe.nombre + '" ha sido guardado como borrador (inactivo). Puedes activarlo y ajustar el precio final en la lista de productos o desde tus notificaciones.');
+                    this.loadProducts();
+                } else {
+                    alert('Error: ' + res.message);
+                }
+                this.cdr.detectChanges();
+            },
+            error: () => {
+                this.aiMenuAddingId = null;
+                alert('No se pudo agregar al menú, revisa tu conexión');
+                this.cdr.detectChanges();
+            }
+        });
     }
 }

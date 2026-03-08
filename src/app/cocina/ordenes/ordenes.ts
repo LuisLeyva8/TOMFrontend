@@ -1,5 +1,10 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CocinaService, CocinaData } from '../cocina.service';
+import { InventarioService } from '../../admin/inventario/inventario.service';
+import { AiService, WasteAlertResponse } from '../../admin/ai.service';
+import { environment } from '../../../environments/environment';
+import { ProductsService } from '../../admin/products/products.service';
+
 
 @Component({
   selector: 'app-ordenes',
@@ -13,6 +18,11 @@ export class Ordenes implements OnInit, OnDestroy {
   autoRefreshEnabled = true;
   intervalId: any;
   errorMessage: string | null = null;
+
+  // AI Waste
+  aiWasteLoading = false;
+  aiWasteResult: WasteAlertResponse | null = null;
+  aiMenuAddingId: number | null = null;
 
   // Modals
   showRechazarModal = false;
@@ -37,12 +47,99 @@ export class Ordenes implements OnInit, OnDestroy {
 
   constructor(
     private cocinaService: CocinaService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private inventarioService: InventarioService,
+    private aiService: AiService,
+    private productsService: ProductsService
   ) { }
+
+  get aiEnabled(): boolean {
+    return this.aiService.wasteEnabled;
+  }
 
   ngOnInit() {
     this.loadData();
     this.startAutoRefresh();
+    this.triggerAIWasteAlerts();
+  }
+
+  triggerAIWasteAlerts() {
+    if (!this.aiService.wasteEnabled) return;
+    this.aiWasteLoading = true;
+
+    // Obtener todo el inventario
+    this.inventarioService.getItems().subscribe(res => {
+      if (res.success && res.items.length > 0) {
+
+        const all_inventory = res.items.map(i => ({
+          nombre: i.nombre,
+          cantidad: i.cantidad,
+          unidad_medida: i.unidad_medida,
+          categoria: i.categoria
+        }));
+
+        // Simulamos ingredientes próximos a vencer para el ejemplo
+        // En la vida real, se filtrarían por fecha de caducidad si existiera en la BD.
+        // Aquí tomamos los de "stock_bajo" o "critico" o los primeros 3.
+        const expiring_items = res.items
+          .filter(i => i.cantidad <= i.stock_minimo)
+          .slice(0, 3)
+          .map(i => ({
+            name: i.nombre,
+            expiry_days: Math.floor(Math.random() * 5) + 1, // Simulamos 1-5 días
+            quantity: `${i.cantidad} ${i.unidad_medida || 'unidades'}`
+          }));
+
+        if (expiring_items.length === 0) return;
+
+        this.aiService.getWasteAlerts({
+          expiring_items,
+          all_inventory,
+          business_type: environment.business.type,
+          restaurant_cuisine: environment.business.cuisine
+        }).subscribe({
+          next: (res) => {
+            this.aiWasteResult = res;
+            this.aiWasteLoading = false;
+            this.cdr.detectChanges();
+          },
+          error: () => {
+            this.aiWasteLoading = false;
+            this.cdr.detectChanges();
+          }
+        });
+      } else {
+        this.aiWasteLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  sugerirEspecialAlAdmin(recipe: any, index: number) {
+    this.aiMenuAddingId = index;
+    const formData = new FormData();
+    formData.append('nombre', 'Especial IA: ' + recipe.nombre);
+    formData.append('descripcion', recipe.descripcion + ' [Ingredientes: ' + recipe.ingredientes_clave.join(', ') + ']');
+    formData.append('precio', (recipe.precio_sugerido || Object.keys(recipe).length * 10).toString());
+    formData.append('categoria', 'comida');
+    formData.append('habilitado', '0'); // Se añade inhabilitado para que el administrador lo autorice
+
+    this.productsService.createProduct(formData).subscribe({
+      next: (res) => {
+        this.aiMenuAddingId = null;
+        if (!res.error) {
+          this.abrirAlert('Notificación Enviada', 'La sugerencia del especial "' + recipe.nombre + '" ha sido enviada al administrador para su revisión y activación.', 'info');
+        } else {
+          this.abrirAlert('Error', res.message, 'danger');
+        }
+        this.cdr.detectChanges();
+      },
+      error: (e) => {
+        this.aiMenuAddingId = null;
+        this.abrirAlert('Error al Conectar', 'No se pudo enviar la recomendación, revisa tu conexión', 'danger');
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   ngOnDestroy() {

@@ -14,6 +14,7 @@ import { Invoice } from './admin/invoice/invoice';
 import { Inventario } from './admin/inventario/inventario';
 import { NotFoundComponent } from './not-found/not-found';
 import { AuthGuard } from './auth/auth.guard';
+import { AiPanel } from './admin/ai-panel/ai-panel';
 import { CajeroLayout } from './cajero/cajero-layout/cajero-layout';
 import { CocinaLayout } from './cocina/cocina-layout/cocina-layout';
 import { Ordenes as OrdenesCocina } from './cocina/ordenes/ordenes';
@@ -44,7 +45,8 @@ const routes: Routes = [
       { path: 'reports', component: Reportes },
       { path: 'inventory', component: Inventario },
       { path: 'billing', component: Facturacion },
-      { path: 'billing/invoice', component: Invoice }
+      { path: 'billing/invoice', component: Invoice },
+      { path: 'ai', component: AiPanel },
     ]
   },
   {

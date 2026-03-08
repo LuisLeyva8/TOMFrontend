@@ -293,6 +293,87 @@
             <h3 class="text-2xl font-black text-slate-800 mb-2">Cocina Despejada</h3>
             <p class="text-base font-medium text-slate-500">No hay órdenes en la fila. Todo bajo control.</p>
         </div>
+        <!-- Recomendaciones IA del Chef -->
+        <div *ngIf="aiEnabled && (aiWasteLoading || aiWasteResult)" class="mb-14 mt-10">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-2 h-8 rounded-full bg-emerald-400 shadow-sm"></div>
+                <h2 class="text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+                    <span class="material-symbols-outlined text-emerald-500">auto_awesome</span>
+                    Asistente de Cocina IA
+                </h2>
+                <span
+                    class="ml-2 px-3 py-1 bg-emerald-50 text-emerald-600 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-100">
+                    Chef Inteligente
+                </span>
+                <button (click)="triggerAIWasteAlerts()" [disabled]="aiWasteLoading"
+                    class="ml-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-sm flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px]"
+                        [class.animate-spin]="aiWasteLoading">refresh</span>
+                    Generar más opciones
+                </button>
+            </div>
+
+            <!-- Loading State -->
+            <div *ngIf="aiWasteLoading"
+                class="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 flex items-center justify-center gap-4">
+                <div class="w-8 h-8 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin">
+                </div>
+                <p class="font-bold text-slate-500 text-sm">Analizando inventario próximo a caducar...</p>
+            </div>
+
+            <!-- Result -->
+            <div *ngIf="aiWasteResult" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Tarjeta Principal del Problema (Alert) -->
+                <div
+                    class="bg-orange-50 rounded-[2rem] p-6 shadow-sm border border-orange-200 flex flex-col justify-center h-full">
+                    <div class="flex items-center gap-3 mb-3 text-orange-600">
+                        <span class="material-symbols-outlined text-[32px]">warning</span>
+                        <h3 class="font-black tracking-tight text-xl">Alerta de Desperdicio</h3>
+                    </div>
+                    <p class="text-sm text-orange-800 font-medium leading-relaxed">{{ aiWasteResult.alert }}</p>
+                </div>
+
+                <div *ngFor="let s of aiWasteResult.daily_specials; let idx = index"
+                    class="bg-white dark:bg-slate-800 rounded-[2rem] p-6 shadow-sm border border-emerald-100 dark:border-emerald-900/50 flex flex-col justify-between transition-all hover:shadow-md hover:border-emerald-300 relative overflow-hidden group">
+
+                    <div class="mb-4">
+                        <h4 class="text-lg font-black text-slate-800 dark:text-white mb-2 leading-tight pr-8">
+                            {{ s.nombre }}
+                        </h4>
+                        <p class="text-xs text-slate-500 font-medium leading-relaxed">{{ s.descripcion }}</p>
+                    </div>
+
+                    <div class="mt-auto">
+                        <div class="flex flex-wrap gap-1 mb-4">
+                            <span *ngFor="let ing of s.ingredientes_clave"
+                                class="px-2 py-1 bg-slate-50 border border-slate-200 text-slate-600 rounded-md text-[10px] font-bold uppercase">
+                                {{ ing }}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sugerido</span>
+                                <span class="text-emerald-600 font-black text-lg">${{ s.precio_sugerido }}</span>
+                            </div>
+                            <button (click)="sugerirEspecialAlAdmin(s, idx)" [disabled]="aiMenuAddingId === idx"
+                                class="h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50">
+                                <span class="material-symbols-outlined text-[16px]"
+                                    [class.animate-spin]="aiMenuAddingId === idx">{{ aiMenuAddingId === idx ? 'refresh'
+                                    : 'send' }}</span>
+                                {{ aiMenuAddingId === idx ? 'Enviando...' : 'Sugerir al Admin' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div *ngIf="aiWasteResult && !aiWasteResult.daily_specials.length"
+                class="bg-emerald-50 text-emerald-700 p-4 rounded-2xl border border-emerald-100 text-sm font-bold flex items-center gap-3">
+                <span class="material-symbols-outlined">sentiment_satisfied</span>
+                El inventario está sano. No hay ingredientes en riesgo urgente de caducidad.
+            </div>
+        </div>
     </div>
 </div>
 
