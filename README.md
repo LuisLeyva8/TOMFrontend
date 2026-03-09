@@ -1,75 +1,214 @@
-# ServiCore_Frontend (Omnichannel Web Admin)
+# ServiCore — Frontend Angular
 
 ## Descripción
-La interfaz web principal de ServiCore, construida con **Angular 19** y **TailwindCSS**. Es un dashboard moderno y receptivo diseñado para administradores, cajeros, cocineros y meseros.
 
-## Arquitectura
-Este frontend consume servicios de:
-- **Backend Laravel**: Para datos de negocio y autenticación.
-- **Microservicio IA**: Para funciones inteligentes de inventario y recomendaciones.
+La interfaz web principal de ServiCore, construida con **Angular 21** y **TailwindCSS**. Es un dashboard moderno y responsivo diseñado para cuatro roles:
+
+- **Administrador**: Gestión completa del sistema, usuarios, inventario y reportes.
+- **Cajero**: Procesamiento de pagos y cierre de caja.
+- **Cocinero**: Vista de cocina con órdenes en tiempo real (pantalla KDS).
+- **Mesero**: Toma de órdenes en mesa, gestión de pedidos.
+
+## Arquitectura del Sistema
+
+```
+App Móvil (React Native)
+    │ WebView
+    ▼
+Frontend Angular (:4200)
+    │                        │
+    │ REST /api/*            │ REST /api/ai/*
+    ▼                        ▼
+Backend Laravel (:8000)    Microservicio IA (:8001)
+```
 
 ## Requisitos
-- **Node.js** v20+
-- **npm** (manejador de paquetes)
-- **Angular CLI** v19+
 
-## Variables de Entorno (Configurations)
+| Herramienta | Versión |
+|---|---|
+| Node.js | 20+ |
+| npm | 10+ |
+| Angular CLI | 19+ |
 
-Angular utiliza los archivos en `src/environments/` para configurar variables globales del sistema según el entorno (producción, desarrollo o local).
+---
 
-Archivo clave: `src/environments/environment.ts`
+## Variables de Entorno (Configuración)
 
+Angular utiliza los archivos en `src/environments/` para configurar las URLs de los servicios externos:
+
+| Archivo | Uso |
+|---|---|
+| `src/environments/environment.ts` | Producción y entorno por defecto |
+| `src/environments/environment.development.ts` | Desarrollo local |
+
+### Cómo configurar las URLs
+
+Edita el archivo según tu entorno:
+
+**`src/environments/environment.ts`** (por defecto / producción):
 ```typescript
 export const environment = {
-    production: false,
-    apiUrl: 'http://localhost:8000',           // API principal Laravel (Backend)
+    production: false,   // cambiar a true en producción
+    apiUrl: 'http://localhost:8000',        // URL del Backend Laravel
     api: {
-        main: 'http://localhost:8000',         // Alias explícito de la API principal
-        ai: 'http://localhost:8001'           // Microservicio de IA (Python)
+        main: 'http://localhost:8000',      // Backend Laravel
+        ai:   'http://localhost:8001'       // Microservicio IA Python
     },
-    // ... mas configuraciones de negocio
+    // ... resto de configuración de negocio
 };
 ```
+
+### Variables según el escenario
+
+| Escenario | `api.main` | `api.ai` |
+|---|---|---|
+| Desarrollo Local | `http://localhost:8000` | `http://localhost:8001` |
+| Emulador Android | `http://10.0.2.2:8000` | `http://10.0.2.2:8001` |
+| Túnel Cloudflare | `https://xxxx.trycloudflare.com` | `https://yyyy.trycloudflare.com` |
+| Producción | `https://api.tudominio.com` | `https://ai.tudominio.com` |
+
+> **Nota**: Angular no usa archivos `.env` como Node.js. Todas las configuraciones de entorno van en `src/environments/`.
 
 ---
 
 ## Configuración para Desarrollo Local
 
-1. Instalar dependencias:
-   ```bash
-   npm install
-   ```
-2. Ejecutar Servidor:
-   ```bash
-   npm start
-   ```
-   El frontend estará disponible en: `http://localhost:4200`
+### 1. Instalar dependencias
+```bash
+npm install
+```
+
+### 2. Verificar la configuración de entorno
+
+Asegúrate que `src/environments/environment.ts` tenga:
+```typescript
+apiUrl: 'http://localhost:8000',
+api: {
+    main: 'http://localhost:8000',
+    ai:   'http://localhost:8001'
+}
+```
+
+### 3. Iniciar el servidor de desarrollo
+```bash
+npm start
+```
+
+El frontend estará disponible en: **http://localhost:4200**
+
+> El comando `npm start` usa `ng serve --proxy-config proxy.conf.json` que ya maneja el proxy hacia el backend.
 
 ---
 
 ## Uso con Túneles (ngrok / cloudflared)
-Si necesitas exponer el frontend a internet para usarlo con la APP Móvil:
 
-1. Ejecuta el túnel:
-   ```bash
-   cloudflared tunnel --url http://localhost:4200
-   ```
-2. Toma la URL generada (ej. `https://xxxx.trycloudflare.com`).
-3. Actualiza en la **APP Móvil (App.js)** la variable `WEB_URL` con esta nueva URL.
-4. Asegúrate que en los backends (Laravel y Python) hayas agregado esta URL nueva a sus respectivos archivos `.env` en la sección de **ALLOWED_ORIGINS**.
+Necesitas túneles para usar el sistema con:
+- Dispositivos físicos (celulares en la misma red o fuera de ella)
+- Demostrar el sistema a personas fuera de tu red local
+
+### 1. Iniciar los servicios locales
+
+```bash
+npm start  # Frontend Angular
+```
+
+Asegúrate también de tener el Backend y el Microservicio IA corriendo.
+
+### 2. Crear túneles para el Backend y el IA
+
+```bash
+# Túnel para Backend Laravel (otra terminal)
+cloudflared tunnel --url http://localhost:8000
+
+# Túnel para Microservicio IA (otra terminal)
+cloudflared tunnel --url http://localhost:8001
+
+# Opcional: Túnel para este Frontend (si usas dispositivo físico)
+cloudflared tunnel --url http://localhost:4200
+```
+
+### 3. Actualizar las URLs en `environment.ts`
+
+```typescript
+export const environment = {
+    production: false,
+    apiUrl: 'https://tu-tunnel-backend.trycloudflare.com',
+    api: {
+        main: 'https://tu-tunnel-backend.trycloudflare.com',
+        ai:   'https://tu-tunnel-ai.trycloudflare.com'
+    },
+    // ...
+};
+```
+
+> ⚠️ No olvides reiniciar el servidor dev (`npm start`) después de cambiar `environment.ts` para que tome efecto.
+
+### 4. Si también creas un túnel para el Frontend
+
+Actualiza en la App Móvil (`mobile_servicore/App.js`):
+```javascript
+const WEB_URL = 'https://tu-tunnel-frontend.trycloudflare.com';
+```
 
 ---
 
 ## Configuración para Producción
-1. Construir el proyecto:
-   ```bash
-   npm run build
-   ```
-   Esto generará un directorio `dist/pos-frontend/browser` con archivos estáticos (HTML, JS, CSS).
-2. Desplegar los archivos en un servidor web como **Nginx** o **Apache**.
-3. Asegúrate de configurar la redirección de rutas de Angular (`single-page application`) en tu servidor web.
+
+### 1. Configurar las URLs de producción en `environment.ts`
+```typescript
+export const environment = {
+    production: true,
+    apiUrl: 'https://api.tudominio.com',
+    api: {
+        main: 'https://api.tudominio.com',
+        ai:   'https://ai.tudominio.com'
+    },
+    // ...
+};
+```
+
+### 2. Compilar el proyecto
+```bash
+npm run build
+```
+
+Los archivos estáticos se generarán en:
+```
+dist/pos-frontend/browser/
+```
+
+### 3. Desplegar con Nginx (ejemplo)
+```nginx
+server {
+    listen 80;
+    server_name app.tudominio.com;
+    root /var/www/servicore-frontend/dist/pos-frontend/browser;
+    index index.html;
+
+    # Esencial para Single Page Application (SPA)
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Cache de assets estáticos
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+}
+```
 
 ---
 
-## Guía de Estilos y Temas
-El proyecto utiliza **TailwindCSS** para un diseño rápido y responsive. Puedes personalizar los colores de la marca en `src/environments/environment.ts` bajo la clave `theme`.
+## Flujo de Ejecución del Sistema
+
+```
+Usuario → [App Móvil] → WebView → [Frontend Angular :4200]
+                                          │            │
+                              REST /api/* │            │ REST /api/ai/*
+                                          ▼            ▼
+                              [Laravel :8000]    [Python IA :8001]
+                                    │
+                                    ▼
+                                [MariaDB]
+```
