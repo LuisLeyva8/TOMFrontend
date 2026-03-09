@@ -12,7 +12,6 @@ node_modules/
 
 # Archivos de entorno (Contienen credenciales o APIs locales)
 src/environments/environment.prod.ts
-src/environments/environment.ts
 
 # Logs de error de NPM
 npm-debug.log
