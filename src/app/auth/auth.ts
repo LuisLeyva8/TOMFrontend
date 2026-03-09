@@ -142,9 +142,7 @@ export class Auth {
   }
 
   logout(): Observable<any> {
-    localStorage.removeItem('user_role');
-    localStorage.removeItem('user_name');
-    localStorage.removeItem('jwt_token');
+    localStorage.clear();
     return this.http.get(environment.apiUrl + '/api/logout', { withCredentials: true, responseType: 'text' });
   }
 

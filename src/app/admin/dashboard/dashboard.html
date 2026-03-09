@@ -217,6 +217,65 @@
         </div>
     </div>
 
+    <!-- Employee Performance Section (New) -->
+    <div *ngIf="rendimientoStats?.data" class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <!-- Tiempos de Cocina KPI -->
+        <div
+            class="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col justify-center items-center gap-2 relative overflow-hidden group">
+            <div
+                class="absolute -right-4 -top-4 w-24 h-24 bg-red-500/5 rounded-full group-hover:scale-110 transition-transform">
+            </div>
+            <span
+                class="material-symbols-outlined text-red-500 bg-red-500/10 p-3 rounded-2xl text-[28px] mb-2 z-10">timer</span>
+            <p class="text-sm font-medium text-slate-500 dark:text-slate-400 z-10 text-center">Tiempo Promedio<br>de
+                Preparación</p>
+            <p class="text-4xl font-black text-slate-800 dark:text-white mt-1 z-10">{{
+                rendimientoStats?.data?.tiempo_cocina_promedio || 0 }}<span
+                    class="text-lg text-slate-400 ml-1">min</span></p>
+        </div>
+
+        <!-- Rendimiento Meseros -->
+        <div
+            class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-base font-semibold text-slate-800 dark:text-white flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">emoji_events</span>
+                    Rendimiento de Meseros
+                </h3>
+            </div>
+
+            <div class="flex flex-col gap-4 overflow-y-auto pr-2 max-h-[220px] custom-scrollbar">
+                <div *ngFor="let mesero of rendimientoStats?.data?.ventas_meseros; let i = index"
+                    class="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors border border-transparent hover:border-slate-100 dark:hover:border-slate-700">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-black text-sm relative"
+                            [ngClass]="{'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400': i === 0,
+                                        'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300': i > 0}">
+                            <span *ngIf="i === 0" class="absolute -top-1 -right-1 text-[12px]">👑</span>
+                            {{ i + 1 }}
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="font-bold text-slate-800 dark:text-white text-sm">{{ mesero.nombre }}</span>
+                            <span class="text-[11px] font-medium text-slate-500">{{ mesero.total_ordenes }} órdenes
+                                atendidas</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-end">
+                        <span class="font-black text-primary dark:text-blue-400">{{ mesero.total_ventas | currency:'MXN'
+                            }}</span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Generado</span>
+                    </div>
+                </div>
+
+                <div *ngIf="!rendimientoStats?.data?.ventas_meseros?.length"
+                    class="flex flex-col items-center justify-center py-8 text-slate-400">
+                    <span class="material-symbols-outlined text-3xl mb-2 opacity-50">money_off</span>
+                    <span class="text-xs font-medium">No hay ventas registradas en este período</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Table Section -->
     <div
         class="bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col mb-8">

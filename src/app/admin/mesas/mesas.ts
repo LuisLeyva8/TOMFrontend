@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { MesasService, Mesa, MesasStats } from './mesas.service';
 import { ReservacionesService, Reservacion } from './reservaciones.service';
+import { EmpleadosService, Empleado } from '../empleados/empleados.service';
 import { Auth } from '../../auth/auth';
 import { Router } from '@angular/router';
 
@@ -22,6 +23,13 @@ export class Mesas implements OnInit, OnDestroy {
     showAddModal = false;
     isSaving = false;
     isAdmin = false;
+
+    // Meseros para asignación
+    meseros: Empleado[] = [];
+    showAssignModal = false;
+    mesaToAssign: Mesa | null = null;
+    selectedMeseroId: number | null = null;
+    isAssigning = false;
 
     autoRefreshEnabled = true;
     autoRefreshSeconds = 30;
@@ -76,6 +84,7 @@ export class Mesas implements OnInit, OnDestroy {
     constructor(
         private mesasService: MesasService,
         private reservacionesService: ReservacionesService,
+        private empleadosService: EmpleadosService,
         private cdr: ChangeDetectorRef,
         private authService: Auth,
         private router: Router
@@ -89,6 +98,7 @@ export class Mesas implements OnInit, OnDestroy {
 
         this.loadMesas();
         this.loadReservaciones();
+        this.loadMeseros();
         this.startAutoRefresh();
     }
 
@@ -443,6 +453,49 @@ export class Mesas implements OnInit, OnDestroy {
             error: () => {
                 alert('Error del servidor al intentar crear la mesa.');
                 this.isSaving = false;
+            }
+        });
+    }
+
+    loadMeseros() {
+        this.empleadosService.getEmpleadosData().subscribe({
+            next: (res) => {
+                if (!res.error && res.empleados) {
+                    this.meseros = res.empleados.filter(e => e.categoria_id === 2);
+                }
+            }
+        });
+    }
+
+    openAssignModal(mesa: Mesa) {
+        this.mesaToAssign = mesa;
+        this.selectedMeseroId = mesa.mesero_id || null;
+        this.showAssignModal = true;
+    }
+
+    closeAssignModal() {
+        this.showAssignModal = false;
+        this.mesaToAssign = null;
+        this.selectedMeseroId = null;
+    }
+
+    saveAssignment() {
+        if (!this.mesaToAssign) return;
+
+        this.isAssigning = true;
+        this.mesasService.asignarMesero(this.mesaToAssign.id, this.selectedMeseroId).subscribe({
+            next: (res) => {
+                this.isAssigning = false;
+                if (!res.error) {
+                    this.loadMesas(true);
+                    this.closeAssignModal();
+                } else {
+                    this.error = res.message || 'Error al asignar mesero';
+                }
+            },
+            error: () => {
+                this.isAssigning = false;
+                this.error = 'Error de conexión al asignar mesero';
             }
         });
     }

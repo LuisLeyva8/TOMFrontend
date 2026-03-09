@@ -1,6 +1,6 @@
 export const environment = {
     production: false,
-    apiUrl: 'https://spoken-creating-incentive-experiences.trycloudflare.com',           // API principal PHP/Laravel (sin cambios)
+    apiUrl: 'http://localhost:8000',           // API principal PHP/Laravel (sin cambios)
     api: {
         main: '',         // Alias explícito de la API principal
         ai: 'http://localhost:8001'  // Microservicio de IA

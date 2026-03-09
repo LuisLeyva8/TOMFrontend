@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener } from '@angular/core';
-import { DashboardService, DashboardStats } from './dashboard.service';
+import { DashboardService, DashboardStats, RendimientoStats } from './dashboard.service';
 import { MeseroService, DetalleOrden } from '../../mesero/mesero.service';
 import { InventarioService } from '../inventario/inventario.service';
 import { ProductsService, Product } from '../products/products.service';
@@ -14,6 +14,7 @@ import { environment } from '../../../environments/environment';
 })
 export class Dashboard implements OnInit, OnDestroy {
   stats: DashboardStats | null = null;
+  rendimientoStats: RendimientoStats | null = null;
   isLoading = true;
   isBackgroundLoading = false; // Soft reload state
   error = '';
@@ -123,18 +124,30 @@ export class Dashboard implements OnInit, OnDestroy {
           this.stats = data;
           this.meserosActivosCount = this.stats.meseros.filter(m => m.estado === 'activo').length;
         }
-        this.isLoading = false;
-        this.isBackgroundLoading = false;
-        this.cdr.detectChanges(); // Emite el re-render manual
+
+        // Load Rendimiento right after (for simplicity in the Dashboard init flow)
+        this.dashboardService.getRendimiento().subscribe({
+          next: (rData) => {
+            if (!rData.error) {
+              this.rendimientoStats = rData;
+            }
+            this.finalizeLoading();
+          },
+          error: () => this.finalizeLoading()
+        });
       },
       error: (err) => {
         this.error = 'Error de conexión con el servidor.';
-        this.isLoading = false;
-        this.isBackgroundLoading = false;
-        this.cdr.detectChanges(); // Emite el re-render manual
+        this.finalizeLoading();
         console.error(err);
       }
     });
+  }
+
+  private finalizeLoading() {
+    this.isLoading = false;
+    this.isBackgroundLoading = false;
+    this.cdr.detectChanges(); // Emite el re-render manual
   }
 
   // Helper properties for products

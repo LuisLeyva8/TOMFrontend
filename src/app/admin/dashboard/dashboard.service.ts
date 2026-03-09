@@ -1,6 +1,6 @@
 import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 export interface DashboardStats {
@@ -29,6 +29,19 @@ export interface DashboardStats {
     timestamp: string;
 }
 
+export interface RendimientoStats {
+    error: boolean;
+    data: {
+        periodo: {
+            inicio: string;
+            fin: string;
+        };
+        ventas_meseros: any[];
+        tiempo_cocina_promedio: number;
+        actividad_cajeros: any[];
+    };
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -39,5 +52,13 @@ export class DashboardService {
 
     getStats(filtro: string = 'today'): Observable<DashboardStats> {
         return this.http.get<DashboardStats>(`${this.apiUrl}?filtro=${filtro}`, { withCredentials: true });
+    }
+
+    getRendimiento(fechaInicio?: string, fechaFin?: string): Observable<RendimientoStats> {
+        let params = new HttpParams();
+        if (fechaInicio) params = params.set('fecha_inicio', fechaInicio);
+        if (fechaFin) params = params.set('fecha_fin', fechaFin);
+
+        return this.http.get<RendimientoStats>(`${environment.apiUrl}/api/rendimiento`, { params, withCredentials: true });
     }
 }

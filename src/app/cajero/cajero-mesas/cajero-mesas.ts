@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { MesasService, Mesa, MesasStats } from '../../admin/mesas/mesas.service';
 import { ReservacionesService, Reservacion } from '../../admin/mesas/reservaciones.service';
+import { EmpleadosService, Empleado } from '../../admin/empleados/empleados.service';
 
 @Component({
     selector: 'app-cajero-mesas',
@@ -49,9 +50,17 @@ export class CajeroMesas implements OnInit, OnDestroy {
     confirmMsg = '';
     confirmAction: () => void = () => { };
 
+    // ── Meseros (Empleados) ──────────────────────────────────────
+    meseros: Empleado[] = [];
+    showAsignarModal = false;
+    mesaParaAsignar: Mesa | null = null;
+    meseroSeleccionadoId: number | null = null;
+    isAsignando = false;
+
     constructor(
         private mesasService: MesasService,
         private reservacionesService: ReservacionesService,
+        private empleadosService: EmpleadosService,
         private cdr: ChangeDetectorRef,
         private ngZone: NgZone
     ) { }
@@ -59,6 +68,7 @@ export class CajeroMesas implements OnInit, OnDestroy {
     ngOnInit() {
         this.buildHoras();
         this.loadAll();
+        this.loadMeseros();
         this.startAutoRefresh();
     }
 
@@ -362,5 +372,82 @@ export class CajeroMesas implements OnInit, OnDestroy {
             this.successMsg = '';
             this.cdr.detectChanges();
         }, 3500);
+    }
+
+    // ── Asignación de Mesas a Meseros ────────────────────────────
+    loadMeseros() {
+        this.empleadosService.getEmpleadosData().subscribe({
+            next: (res) => {
+                if (!res.error && res.empleados) {
+                    // Filtrar solo los que tienen categoria_id = 2 (Mesero) y están activos
+                    this.meseros = res.empleados.filter((e: Empleado) => e.categoria_id === 2 && e.estado === 'activo');
+                }
+            },
+            error: (err) => {
+                console.error("Error cargando meseros", err);
+            }
+        });
+    }
+
+    openAsignarModal(mesa: Mesa) {
+        this.mesaParaAsignar = mesa;
+        this.meseroSeleccionadoId = mesa.mesero_id || null;
+        this.showAsignarModal = true;
+    }
+
+    closeAsignarModal() {
+        this.showAsignarModal = false;
+        this.mesaParaAsignar = null;
+        this.meseroSeleccionadoId = null;
+    }
+
+    saveAsignacion() {
+        if (!this.mesaParaAsignar || (!this.meseroSeleccionadoId && this.meseroSeleccionadoId !== null)) return;
+
+        this.isAsignando = true;
+        this.error = '';
+
+        // Si la mesa ya tenía un mesero (y es distinto), es reasignación
+        // O si simplemente la mesa está ocupada/tiene órdenes y permitimos transferir
+        if (this.mesaParaAsignar.mesero_id && this.mesaParaAsignar.mesero_id !== this.meseroSeleccionadoId) {
+            this.mesasService.reasignarMesero(this.mesaParaAsignar.id, this.meseroSeleccionadoId as number).subscribe({
+                next: (res) => {
+                    this.isAsignando = false;
+                    if (!res.error) {
+                        this.showToast('Mesa reasignada y órdenes transferidas correctamente.');
+                        this.closeAsignarModal();
+                        this.loadAll(true);
+                    } else {
+                        this.error = res.message || 'Error al reasignar mesa';
+                        this.closeAsignarModal();
+                    }
+                },
+                error: (err) => {
+                    this.isAsignando = false;
+                    this.error = err.error?.message || 'Error de conexión';
+                    this.closeAsignarModal();
+                }
+            });
+        } else {
+            // Asignación simple (mesa libre o antes sin mesero)
+            this.mesasService.asignarMesero(this.mesaParaAsignar.id, this.meseroSeleccionadoId).subscribe({
+                next: (res) => {
+                    this.isAsignando = false;
+                    if (!res.error) {
+                        this.showToast('Mesa asignada correctamente.');
+                        this.closeAsignarModal();
+                        this.loadAll(true);
+                    } else {
+                        this.error = res.message || 'Error al asignar mesa';
+                        this.closeAsignarModal();
+                    }
+                },
+                error: (err) => {
+                    this.isAsignando = false;
+                    this.error = err.error?.message || 'Error de conexión';
+                    this.closeAsignarModal();
+                }
+            });
+        }
     }
 }

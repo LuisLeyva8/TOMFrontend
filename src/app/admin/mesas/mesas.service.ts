@@ -10,6 +10,8 @@ export interface Mesa {
     estado: 'libre' | 'ocupada' | 'reservada' | 'mantenimiento';
     num_ordenes: number;
     ultima_actualizacion: string | null;
+    mesero_id?: number | null;
+    mesero_nombre_completo?: string | null;
 }
 
 export interface MesasStats {
@@ -53,5 +55,13 @@ export class MesasService {
 
     updateMesaEstado(id: number, estado: string): Observable<any> {
         return this.http.post<any>(`${this.apiUrl}/${id}/estado`, { estado }, { withCredentials: true });
+    }
+
+    asignarMesero(id: number, mesero_id: number | null): Observable<any> {
+        return this.http.post<any>(`${this.apiUrl}/${id}/asignar`, { mesero_id }, { withCredentials: true });
+    }
+
+    reasignarMesero(id: number, mesero_id: number): Observable<any> {
+        return this.http.post<any>(`${this.apiUrl}/${id}/reasignar`, { mesero_id }, { withCredentials: true });
     }
 }
