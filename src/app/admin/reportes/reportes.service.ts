@@ -47,9 +47,34 @@ export interface ReporteData {
     productos_top: ProductoTop[];
     ventas_por_mesero: VentaMesero[];
     mesas_utilizacion: MesaUtilizacion[];
+    // Nuevas métricas
+    mermas_data: any[];
+    total_perdido_mermas: number;
+    cogs?: {
+        inventario_inicial: number;
+        compras: number;
+        inventario_final: number;
+        costo_ventas: number;
+    };
+    stock_critico: any[];
+    cancelaciones: any[];
+    cortesias: any[];
+    arqueos_caja: any[];
+    matriz_bc: any[];
+    bc_promedios?: { ventas: number, margen: number };
+    ticket_promedio_data?: {
+        venta_total: number;
+        total_ordenes: number;
+        ticket_promedio: number;
+    };
+    mapa_calor: any[];
+    consumo_interno?: {
+        detalle: any[];
+        total_consumo: number;
+    };
 }
 
-export type TipoReporte = 'ventas' | 'productos' | 'meseros' | 'mesas' | 'todos';
+export type TipoReporte = 'ventas' | 'productos' | 'meseros' | 'mesas' | 'mermas' | 'cogs' | 'stock_critico' | 'cancelaciones' | 'arqueo_caja' | 'matriz_bc' | 'ticket_promedio' | 'mapa_calor' | 'consumo_interno' | 'todos';
 
 // ─── Service ─────────────────────────────────────────────────────────────────
 
