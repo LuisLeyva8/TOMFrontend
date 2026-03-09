@@ -40,27 +40,23 @@ export interface EmpleadosResponse {
     providedIn: 'root'
 })
 export class EmpleadosService {
-    private apiUrl = environment.apiUrl + '/api/empleados.php';
+    private apiUrl = environment.apiUrl + '/api/empleados';
 
     constructor(private http: HttpClient) { }
 
     getEmpleadosData(): Observable<EmpleadosResponse> {
-        let params = new HttpParams().set('action', 'all');
-        return this.http.get<EmpleadosResponse>(this.apiUrl, { params, withCredentials: true });
+        return this.http.get<EmpleadosResponse>(this.apiUrl, { withCredentials: true });
     }
 
     createEmpleado(empleado: any): Observable<any> {
-        let params = new HttpParams().set('action', 'create');
-        return this.http.post<any>(this.apiUrl, empleado, { params, withCredentials: true });
+        return this.http.post<any>(this.apiUrl, empleado, { withCredentials: true });
     }
 
     updateEmpleado(empleado: any): Observable<any> {
-        let params = new HttpParams().set('action', 'update');
-        return this.http.post<any>(this.apiUrl, empleado, { params, withCredentials: true });
+        return this.http.put<any>(`${this.apiUrl}/${empleado.id}`, empleado, { withCredentials: true });
     }
 
     deleteEmpleado(id: number): Observable<any> {
-        let params = new HttpParams().set('action', 'delete');
-        return this.http.post<any>(this.apiUrl, { id }, { params, withCredentials: true });
+        return this.http.delete<any>(`${this.apiUrl}/${id}`, { withCredentials: true });
     }
 }

@@ -41,6 +41,7 @@ export class Caja implements OnInit, OnDestroy {
     cortes: CorteCajero[] = [];
     fechas: string[] = [];
     meseros: { id: string; usuario: string }[] = [];
+    totalesBackend: any = null;
     esAdmin = false;
 
     // ── Filtros ──────────────────────────────────────────────
@@ -205,6 +206,7 @@ export class Caja implements OnInit, OnDestroy {
                     this.totalCanceladas = res.total_canceladas;
                     this.totalCortesCount = res.total_cortes;
                     this.esAdmin = res.es_admin;
+                    this.totalesBackend = res.totales;
                 } else {
                     this.error = res.message || 'Error cargando datos de caja.';
                 }
@@ -465,11 +467,11 @@ export class Caja implements OnInit, OnDestroy {
     }
 
     get ordenesCount(): number {
-        return this.ordenes.length;
+        return this.totalOrdenes;
     }
 
     get canceladasCount(): number {
-        return this.ordenesCanceladas.length;
+        return this.totalCanceladas;
     }
 
     get ticketEsDeHistorial(): boolean {
@@ -483,18 +485,21 @@ export class Caja implements OnInit, OnDestroy {
     }
 
     get totalVentasActuales(): number {
+        if (this.totalesBackend) return this.totalesBackend.ventas;
         return this.ordenes
             .filter(o => o.estado === 'completada')
             .reduce((acc, o) => acc + Number(o.total || 0), 0);
     }
 
     get totalVentasEfectivo(): number {
+        if (this.totalesBackend) return this.totalesBackend.efectivo;
         return this.ordenes
             .filter(o => o.estado === 'completada' && (o.metodo_pago || '').toLowerCase() === 'efectivo')
             .reduce((acc, o) => acc + Number(o.total || 0), 0);
     }
 
     get totalVentasTarjeta(): number {
+        if (this.totalesBackend) return this.totalesBackend.tarjeta;
         return this.ordenes
             .filter(o => o.estado === 'completada' && (o.metodo_pago || '').toLowerCase() === 'tarjeta')
             .reduce((acc, o) => acc + Number(o.total || 0), 0);

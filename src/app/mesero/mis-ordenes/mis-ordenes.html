@@ -20,8 +20,20 @@
                 <input type="date" [(ngModel)]="filtroFecha" (change)="loadOrdenes()"
                     class="pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border-none rounded-xl text-slate-600 dark:text-slate-300 text-xs font-black uppercase tracking-widest outline-none transition-all focus:ring-2 focus:ring-brand-orange shadow-inner" />
             </div>
+
+            <div class="h-8 w-[1px] bg-slate-100 dark:bg-slate-700 mx-1"></div>
+
+            <button (click)="limpiarHistorial()" [disabled]="limpiando"
+                class="flex items-center gap-2 px-4 h-10 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 transition-all border border-red-100 dark:border-red-900/30 active:scale-95 disabled:opacity-50 shadow-sm">
+                <span class="material-symbols-outlined text-[18px]" *ngIf="!limpiando">delete_sweep</span>
+                <div *ngIf="limpiando"
+                    class="w-4 h-4 border-2 border-red-600/30 border-t-red-600 rounded-full animate-spin"></div>
+                <span class="text-[10px] font-black uppercase tracking-widest hidden sm:inline">Limpiar Historial</span>
+            </button>
+
             <button (click)="loadOrdenes()"
-                class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700 text-slate-400 hover:text-brand-blue flex items-center justify-center transition-all border border-slate-100 dark:border-slate-600 active:scale-95 shadow-sm">
+                class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700 text-slate-400 hover:text-brand-blue flex items-center justify-center transition-all border border-slate-100 dark:border-slate-600 active:scale-95 shadow-sm"
+                title="Actualizar">
                 <span class="material-symbols-outlined text-[20px]">refresh</span>
             </button>
         </div>
@@ -93,7 +105,7 @@
             <span class="material-symbols-outlined text-[80px] text-slate-300">receipt_long</span>
             <div class="flex flex-col items-center">
                 <p class="font-black uppercase tracking-[0.3em] text-sm">Sin historial</p>
-                <p class="text-xs font-bold mt-1">No se encontraron órdenes para este día</p>
+                <p class="text-xs font-bold mt-1">No se encontraron órdenes recientes</p>
             </div>
         </div>
     </div>

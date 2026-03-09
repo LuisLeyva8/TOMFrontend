@@ -24,7 +24,7 @@ export interface ProductsResponse {
     providedIn: 'root'
 })
 export class ProductsService {
-    private apiUrl = environment.apiUrl + '/api/productos.php';
+    private apiUrl = environment.apiUrl + '/api/productos';
 
     constructor(private http: HttpClient) { }
 
@@ -33,20 +33,19 @@ export class ProductsService {
     }
 
     createProduct(formData: FormData): Observable<any> {
-        formData.append('action', 'create');
         return this.http.post<any>(this.apiUrl, formData, { withCredentials: true });
     }
 
     updateProduct(formData: FormData): Observable<any> {
-        formData.append('action', 'update');
-        return this.http.post<any>(this.apiUrl, formData, { withCredentials: true });
+        const id = formData.get('id');
+        return this.http.post<any>(`${this.apiUrl}/${id}`, formData, { withCredentials: true });
     }
 
     toggleProduct(id: number, habilitado: number): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'toggle', id, habilitado }, { withCredentials: true });
+        return this.http.post<any>(`${this.apiUrl}/${id}/toggle`, { habilitado }, { withCredentials: true });
     }
 
     deleteProduct(id: number): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'delete', id }, { withCredentials: true });
+        return this.http.delete<any>(`${this.apiUrl}/${id}`, { withCredentials: true });
     }
 }

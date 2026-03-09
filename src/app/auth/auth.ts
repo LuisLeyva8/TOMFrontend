@@ -17,7 +17,7 @@ export interface LoginResponse {
 })
 export class Auth {
   // Using relative path assuming development proxy or same-origin deployment
-  private apiUrl = environment.apiUrl + '/api/login_angular.php';
+  private apiUrl = environment.apiUrl + '/api/login';
 
   // Signal for global inactivity alert
   public inactivityMessage = signal<string | null>(null);
@@ -29,6 +29,7 @@ export class Auth {
     setInterval(() => {
       this.checkTokenValidity();
       this.checkAdminInactivity();
+      this.handleTokenRefresh();
     }, environment.sessionTimeouts.tokenRefreshIntervalMs);
   }
 
@@ -94,17 +95,57 @@ export class Auth {
           localStorage.setItem('user_name', response.usuario || '');
           if (response.token) {
             localStorage.setItem('jwt_token', response.token);
+            localStorage.setItem('last_activity', Date.now().toString());
           }
         }
       })
     );
   }
 
+  // Refresca el token si el usuario está activo y el token no ha expirado aún
+  private handleTokenRefresh(): void {
+    if (!this.isLoggedIn()) return;
+
+    // Verificar si ha habido actividad en los últimos 15 minutos
+    const last = parseInt(localStorage.getItem('last_activity') || '0', 10);
+    const diff = Date.now() - last;
+    const fifteenMinutesMs = 15 * 60 * 1000;
+
+    // Si ha estado inactivo más de 15 minutos, dejamos que el token expire naturalmente
+    if (diff >= fifteenMinutesMs) return;
+
+    const token = localStorage.getItem('jwt_token');
+    if (!token) return;
+
+    const decoded = this.decodeToken(token);
+    if (!decoded || !decoded.exp) return;
+
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const timeUntilExp = decoded.exp - nowSeconds;
+
+    // Si faltan menos de 5 minutos para que expire el token, lo refrescamos
+    if (timeUntilExp > 0 && timeUntilExp < 300) {
+      this.refreshToken().subscribe();
+    }
+  }
+
+  public refreshToken(): Observable<any> {
+    return this.http.post<any>(environment.apiUrl + '/api/refresh-token', {}, { withCredentials: true })
+      .pipe(
+        tap(response => {
+          if (response.success && response.token) {
+            localStorage.setItem('jwt_token', response.token);
+            console.log('Token refrescado automáticamente');
+          }
+        })
+      );
+  }
+
   logout(): Observable<any> {
     localStorage.removeItem('user_role');
     localStorage.removeItem('user_name');
     localStorage.removeItem('jwt_token');
-    return this.http.get(environment.apiUrl + '/logout.php', { withCredentials: true, responseType: 'text' });
+    return this.http.get(environment.apiUrl + '/api/logout', { withCredentials: true, responseType: 'text' });
   }
 
   isLoggedIn(): boolean {
@@ -134,6 +175,11 @@ export class Auth {
 
   // Verifica si el token ya expiró
   private isTokenExpired(token: string): boolean {
+    // Si es un token de Sanctum (formato simple con '|') no intentamos decodificarlo
+    if (token && (token.includes('|') || !token.includes('.'))) {
+      return false; // Delegamos validación al backend
+    }
+
     const decoded = this.decodeToken(token);
     if (!decoded || !decoded.exp) return true;
 

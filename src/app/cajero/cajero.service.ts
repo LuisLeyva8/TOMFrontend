@@ -46,6 +46,12 @@ export interface CajeroDataResponse {
     total_canceladas: number;
     total_cortes: number;
     es_admin: boolean;
+    totales?: {
+        ventas: number;
+        efectivo: number;
+        tarjeta: number;
+        otros: number;
+    };
 }
 
 export interface AbrirCajaResponse {
@@ -87,7 +93,7 @@ export interface CorteDetalleResponse {
 })
 export class CajeroService {
     private apiBase = environment.apiUrl + '/api';
-    private apiUrl = this.apiBase + '/cajero.php';
+    private cajaUrl = this.apiBase + '/caja';
 
     constructor(private http: HttpClient) { }
 
@@ -103,7 +109,7 @@ export class CajeroService {
         limit_cortes?: number;
         page_cortes?: number;
     }): Observable<CajeroDataResponse> {
-        let params = new HttpParams().set('action', 'get_data');
+        let params = new HttpParams();
         if (filters) {
             if (filters.fecha) params = params.set('fecha', filters.fecha);
             if (filters.mesa) params = params.set('mesa', filters.mesa);
@@ -116,36 +122,31 @@ export class CajeroService {
             if (filters.limit_cortes) params = params.set('limit_cortes', filters.limit_cortes.toString());
             if (filters.page_cortes) params = params.set('page_cortes', filters.page_cortes.toString());
         }
-        return this.http.get<CajeroDataResponse>(this.apiUrl, { params, withCredentials: true });
+        return this.http.get<CajeroDataResponse>(this.cajaUrl, { params, withCredentials: true });
     }
 
     abrirCaja(monto_inicial: number): Observable<AbrirCajaResponse> {
-        const params = new HttpParams().set('action', 'abrir_caja');
         return this.http.post<AbrirCajaResponse>(
-            this.apiUrl,
+            `${this.cajaUrl}/abrir`,
             { monto_inicial },
-            { params, withCredentials: true }
+            { withCredentials: true }
         );
     }
 
     generarCorte(tipo: 'x' | 'z' | 'total', fecha: string, orden_inicio: number): Observable<CorteResponse> {
-        const params = new HttpParams().set('action', 'generar_corte');
         return this.http.post<CorteResponse>(
-            this.apiUrl,
+            `${this.cajaUrl}/corte`,
             { tipo, fecha, orden_inicio },
-            { params, withCredentials: true }
+            { withCredentials: true }
         );
     }
 
     getCorteDetalle(id_corte: number): Observable<CorteDetalleResponse> {
-        const params = new HttpParams()
-            .set('action', 'get_corte_detalle')
-            .set('id_corte', id_corte.toString());
-        return this.http.get<CorteDetalleResponse>(this.apiUrl, { params, withCredentials: true });
+        return this.http.get<CorteDetalleResponse>(`${this.cajaUrl}/corte/${id_corte}`, { withCredentials: true });
     }
 
     getFacturacion(orden_id: number, includeHistory: boolean = false): Observable<any> {
-        return this.http.get<any>(this.apiBase + '/obtener_facturacion.php', {
+        return this.http.get<any>(`${this.cajaUrl}/facturacion`, {
             params: new HttpParams()
                 .set('orden_id', orden_id.toString())
                 .set('include_history', includeHistory ? 'true' : 'false'),
@@ -154,22 +155,22 @@ export class CajeroService {
     }
 
     getFacturacionByToken(token: string): Observable<any> {
-        return this.http.get<any>(this.apiBase + '/obtener_facturacion.php', {
+        return this.http.get<any>(`${this.cajaUrl}/facturacion`, {
             params: new HttpParams().set('token', token),
             withCredentials: true
         });
     }
 
     toggleQR(factura_id: number, enabled: boolean): Observable<any> {
-        return this.http.post(`${this.apiBase}/toggle_qr.php`, { factura_id, enabled }, { withCredentials: true });
+        return this.http.post(`${this.cajaUrl}/toggle-qr`, { factura_id, enabled }, { withCredentials: true });
     }
 
     revalidarAdmin(credentials: any): Observable<any> {
-        return this.http.post(`${this.apiBase}/revalidar_admin.php`, credentials, { withCredentials: true });
+        return this.http.post(`${this.cajaUrl}/revalidar-admin`, credentials, { withCredentials: true });
     }
 
     guardarFacturacion(data: string): Observable<any> {
         const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
-        return this.http.post(`${this.apiBase}/guardar_facturacion.php`, data, { headers, withCredentials: true });
+        return this.http.post(`${this.cajaUrl}/facturacion`, data, { headers, withCredentials: true });
     }
 }

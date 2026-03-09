@@ -11,7 +11,8 @@ export class MisOrdenes implements OnInit {
     ordenes: OrdenMesero[] = [];
     isLoading = true;
     error = '';
-    filtroFecha = new Date().toLocaleDateString('en-CA');
+    filtroFecha = ''; // Por defecto vacio para mostrar todo
+    limpiando = false;
 
     // Modal detalle
     showDetalleModal = false;
@@ -54,7 +55,7 @@ export class MisOrdenes implements OnInit {
 
     loadOrdenes(): void {
         this.isLoading = true;
-        this.meseroService.getMisOrdenes(this.filtroFecha).subscribe({
+        this.meseroService.getMisOrdenes(this.filtroFecha || undefined).subscribe({
             next: (res) => {
                 this.ordenes = res.error ? [] : res.ordenes;
                 this.isLoading = false;
@@ -64,6 +65,26 @@ export class MisOrdenes implements OnInit {
                 this.error = 'Error al cargar órdenes';
                 this.isLoading = false;
                 this.cdr.detectChanges();
+            }
+        });
+    }
+
+    limpiarHistorial(): void {
+        if (!confirm('¿Deseas limpiar tu historial de órdenes? Las órdenes actuales dejarán de aparecer en esta sección, pero seguirán registradas en el sistema.')) return;
+
+        this.limpiando = true;
+        this.meseroService.limpiarHistorial().subscribe({
+            next: (res) => {
+                this.limpiando = false;
+                if (!res.error) {
+                    this.loadOrdenes();
+                } else {
+                    alert('Error al limpiar historial');
+                }
+            },
+            error: () => {
+                this.limpiando = false;
+                alert('Error de conexión');
             }
         });
     }

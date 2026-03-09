@@ -58,7 +58,7 @@ export type TipoReporte = 'ventas' | 'productos' | 'meseros' | 'mesas' | 'todos'
 })
 export class ReportesService {
 
-    private readonly apiUrl = environment.apiUrl + '/api/generar_reporte.php';
+    private readonly apiUrl = environment.apiUrl + '/api/reportes';
 
     constructor(private http: HttpClient) { }
 

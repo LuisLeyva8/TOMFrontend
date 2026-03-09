@@ -29,7 +29,7 @@ export interface ReservacionesResponse {
     providedIn: 'root'
 })
 export class ReservacionesService {
-    private apiUrl = environment.apiUrl + '/api/reservaciones.php';
+    private apiUrl = environment.apiUrl + '/api/reservaciones';
 
     constructor(private http: HttpClient) { }
 
@@ -39,18 +39,18 @@ export class ReservacionesService {
     }
 
     createReservacion(data: { mesa_id: number, nombre_cliente: string, fecha: string, hora: string, personas: number, hora_fin?: string }): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'create', ...data }, { withCredentials: true });
+        return this.http.post<any>(this.apiUrl, data, { withCredentials: true });
     }
 
     updateEstado(id: number, estado: string): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'update_estado', id, estado }, { withCredentials: true });
+        return this.http.post<any>(`${this.apiUrl}/${id}/estado`, { estado }, { withCredentials: true });
     }
 
     updateReservacion(data: { id: number, mesa_id: number, nombre_cliente: string, fecha: string, hora: string, personas: number, hora_fin?: string }): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'edit', ...data }, { withCredentials: true });
+        return this.http.put<any>(`${this.apiUrl}/${data.id}`, data, { withCredentials: true });
     }
 
     deleteReservacion(id: number): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'delete', id }, { withCredentials: true });
+        return this.http.delete<any>(`${this.apiUrl}/${id}`, { withCredentials: true });
     }
 }

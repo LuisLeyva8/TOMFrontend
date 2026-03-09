@@ -168,8 +168,8 @@ export class Calendario implements OnInit, OnDestroy {
         }
 
         for (const r of this.reservaciones) {
-            // No bloqueamos si está cancelada.
-            if (r.estado === 'cancelada') continue;
+            // No bloqueamos si está cancelada o es no-show.
+            if (r.estado === 'cancelada' || r.estado === 'no_show') continue;
 
             const startHora = r.hora ? r.hora.slice(0, 5) : '';
             if (!startHora) continue;

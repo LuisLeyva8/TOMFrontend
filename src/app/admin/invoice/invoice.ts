@@ -69,7 +69,7 @@ export class Invoice implements OnInit {
                 this.cargarDatos();
             } else {
                 this.isLoading = false;
-                this.openDialog('Acceso Denegado', 'Identificador de factura no proporcionado', 'error');
+                this.openDialog('Enlace Incompleto', 'Se requiere un token o ID de orden para visualizar la factura.', 'error');
             }
         });
     }

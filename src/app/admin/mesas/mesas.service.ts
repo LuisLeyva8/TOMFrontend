@@ -31,7 +31,7 @@ export interface MesasResponse {
     providedIn: 'root'
 })
 export class MesasService {
-    private apiUrl = environment.apiUrl + '/api/mesas.php';
+    private apiUrl = environment.apiUrl + '/api/mesas';
 
     constructor(private http: HttpClient) { }
 
@@ -44,14 +44,14 @@ export class MesasService {
     }
 
     createMesa(numero: number, capacidad: number): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'create', numero, capacidad }, { withCredentials: true });
+        return this.http.post<any>(this.apiUrl, { numero, capacidad }, { withCredentials: true });
     }
 
     deleteMesa(id: number): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'delete', id }, { withCredentials: true });
+        return this.http.delete<any>(`${this.apiUrl}/${id}`, { withCredentials: true });
     }
 
     updateMesaEstado(id: number, estado: string): Observable<any> {
-        return this.http.post<any>(this.apiUrl, { action: 'update_estado', id, estado }, { withCredentials: true });
+        return this.http.post<any>(`${this.apiUrl}/${id}/estado`, { estado }, { withCredentials: true });
     }
 }

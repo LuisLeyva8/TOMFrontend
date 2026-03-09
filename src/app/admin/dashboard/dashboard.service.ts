@@ -33,7 +33,7 @@ export interface DashboardStats {
     providedIn: 'root'
 })
 export class DashboardService {
-    private apiUrl = environment.apiUrl + '/api/get_dashboard_stats.php';
+    private apiUrl = environment.apiUrl + '/api/dashboard/stats';
 
     constructor(private http: HttpClient) { }
 

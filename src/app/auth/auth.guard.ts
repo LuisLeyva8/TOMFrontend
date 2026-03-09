@@ -18,6 +18,11 @@ export class AuthGuard implements CanActivate, CanActivateChild {
     }
 
     private checkAccess(route: ActivatedRouteSnapshot): boolean {
+        // Permitir acceso público a la consulta de facturas
+        if (route.routeConfig?.path === 'factura/consulta') {
+            return true;
+        }
+
         if (!this.authService.isLoggedIn()) {
             this.router.navigate(['/login']);
             return false;

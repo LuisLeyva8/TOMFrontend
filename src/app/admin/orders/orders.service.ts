@@ -29,7 +29,7 @@ export interface OrdenesResponse {
     providedIn: 'root'
 })
 export class OrdersService {
-    private apiUrl = environment.apiUrl + '/api/get_ordenes.php';
+    private apiUrl = environment.apiUrl + '/api/ordenes';
 
     constructor(private http: HttpClient) { }
 

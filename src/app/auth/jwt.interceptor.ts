@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -13,8 +14,10 @@ export class JwtInterceptor implements HttpInterceptor {
         // Obtenemos el token desde el localStorage
         const token = localStorage.getItem('jwt_token');
 
-        // Comprobamos si la petición es hacia nuestra API (local o relativa)
-        const isApiUrl = request.url.startsWith('/api') || request.url.includes('.php');
+        // Comprobamos si la petición es hacia nuestra API
+        const isApiUrl = request.url.startsWith('/api') ||
+            request.url.includes('.php') ||
+            request.url.startsWith(environment.apiUrl);
 
         // Si tenemos token y la URL es de nuestra API, lo agregamos a los headers
         if (token && isApiUrl) {

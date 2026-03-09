@@ -64,35 +64,31 @@ export interface DetalleOrden {
 // ─── Service ─────────────────────────────────────────────────────────────
 @Injectable({ providedIn: 'root' })
 export class MeseroService {
-    private api = environment.apiUrl + '/api/mesero.php';
+    private meseroApi = environment.apiUrl + '/api/mesero';
+    private ordenesApi = environment.apiUrl + '/api/ordenes';
 
     constructor(private http: HttpClient) { }
 
     getMesas(): Observable<{ error: boolean; mesas: Mesa[] }> {
-        return this.http.get<any>(this.api, {
-            params: new HttpParams().set('action', 'get_mesas'),
+        return this.http.get<any>(`${this.meseroApi}/mesas`, {
             withCredentials: true,
         });
     }
 
     getProductos(): Observable<{ error: boolean; productos: Producto[]; categorias: string[] }> {
-        return this.http.get<any>(this.api, {
-            params: new HttpParams().set('action', 'get_productos'),
+        return this.http.get<any>(`${this.meseroApi}/productos`, {
             withCredentials: true,
         });
     }
 
     getMisOrdenes(fecha?: string): Observable<{ error: boolean; ordenes: OrdenMesero[] }> {
-        let params = new HttpParams().set('action', 'get_mis_ordenes');
+        let params = new HttpParams();
         if (fecha) params = params.set('fecha', fecha);
-        return this.http.get<any>(this.api, { params, withCredentials: true });
+        return this.http.get<any>(`${this.meseroApi}/mis-ordenes`, { params, withCredentials: true });
     }
 
     getDetalleOrden(orden_id: number): Observable<{ error: boolean; orden: DetalleOrden }> {
-        const params = new HttpParams()
-            .set('action', 'get_detalle_orden')
-            .set('orden_id', orden_id.toString());
-        return this.http.get<any>(this.api, { params, withCredentials: true });
+        return this.http.get<any>(`${this.ordenesApi}/${orden_id}`, { withCredentials: true });
     }
 
     crearOrden(data: {
@@ -100,58 +96,50 @@ export class MeseroService {
         comentarios: string;
         items: { producto_id: number; cantidad: number }[];
     }): Observable<{ error: boolean; message: string; orden_id?: number; total?: number }> {
-        const params = new HttpParams().set('action', 'crear_orden');
-        return this.http.post<any>(this.api, data, { params, withCredentials: true });
+        return this.http.post<any>(this.ordenesApi, data, { withCredentials: true });
     }
 
     cancelarOrden(orden_id: number, motivo: string, comentarios: string = ''): Observable<{ error: boolean; message: string }> {
-        const params = new HttpParams().set('action', 'cancelar_orden');
-        return this.http.post<any>(this.api, { orden_id, motivo, comentarios }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/cancelar`, { motivo, comentarios }, { withCredentials: true });
     }
 
     completarOrden(orden_id: number): Observable<{ error: boolean; message: string }> {
-        const params = new HttpParams().set('action', 'completar_orden');
-        return this.http.post<any>(this.api, { orden_id }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/completar`, {}, { withCredentials: true });
     }
 
     agregarItems(orden_id: number, items: { producto_id: number; cantidad: number }[]): Observable<{ error: boolean; message: string; total?: number }> {
-        const params = new HttpParams().set('action', 'agregar_items');
-        return this.http.post<any>(this.api, { orden_id, items }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/agregar-items`, { items }, { withCredentials: true });
     }
 
     cobrarOrden(orden_id: number, metodo_pago: string): Observable<{ error: boolean; message: string }> {
-        const params = new HttpParams().set('action', 'cobrar_orden');
-        return this.http.post<any>(this.api, { orden_id, metodo_pago }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/cobrar`, { metodo_pago }, { withCredentials: true });
     }
 
     cancelarItem(orden_id: number, producto_id: number, cantidad: number, motivo: string, comentarios: string = ''): Observable<{ error: boolean; message: string; nuevo_total?: number }> {
-        const params = new HttpParams().set('action', 'cancelar_item');
-        return this.http.post<any>(this.api, { orden_id, producto_id, cantidad, motivo, comentarios }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/cancelar-item`, { producto_id, cantidad, motivo, comentarios }, { withCredentials: true });
     }
 
     cerrarCuenta(orden_id: number): Observable<{ error: boolean; message: string }> {
-        const params = new HttpParams().set('action', 'cerrar_cuenta');
-        return this.http.post<any>(this.api, { orden_id }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/cerrar-cuenta`, {}, { withCredentials: true });
     }
 
     entregarItem(orden_id: number, producto_id: number): Observable<{ error: boolean; message: string; orden_entregada?: boolean }> {
-        const params = new HttpParams().set('action', 'entregar_item');
-        return this.http.post<any>(this.api, { orden_id, producto_id }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/entregar-item`, { producto_id }, { withCredentials: true });
     }
 
     entregarTodo(orden_id: number): Observable<{ error: boolean; message: string }> {
-        const params = new HttpParams().set('action', 'entregar_todo');
-        return this.http.post<any>(this.api, { orden_id }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/entregar-todo`, {}, { withCredentials: true });
     }
 
     acusarNotificacion(orden_id: number): Observable<{ error: boolean; message: string }> {
-        const params = new HttpParams().set('action', 'acusar_notificacion');
-        return this.http.post<any>(this.api, { orden_id }, { params, withCredentials: true });
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/acusar-notificacion`, {}, { withCredentials: true });
     }
 
-
     getOrdenesActivas(): Observable<{ error: boolean; ordenes: any[] }> {
-        const params = new HttpParams().set('action', 'get_ordenes_activas');
-        return this.http.get<any>(this.api, { params, withCredentials: true });
+        return this.http.get<any>(`${this.meseroApi}/activas`, { withCredentials: true });
+    }
+
+    limpiarHistorial(): Observable<{ error: boolean; message: string }> {
+        return this.http.post<any>(`${this.meseroApi}/limpiar-historial`, {}, { withCredentials: true });
     }
 }

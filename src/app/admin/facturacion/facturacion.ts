@@ -124,6 +124,19 @@ export class Facturacion implements OnInit {
         this.viewDetail = true;
         this.showInvoiceDocument = false;
         this.isCargandoDetalle = true;
+        this.invoiceHistory = []; // Limpiar historial previo
+        this.isEditable = true;
+        this.activeFacturaId = null;
+        this.savedToken = null;
+        this.billingData = {
+            nombre_cliente: 'Público en General',
+            rfc: 'XAXX010101000',
+            direccion: '',
+            email: '',
+            regimen_fiscal: '616',
+            metodo_pago: '01',
+            uso_cfdi: 'S01'
+        };
         this.cdr.detectChanges(); // Trigger immediately to show loading
 
         this.meseroService.getDetalleOrden(ordenId).subscribe({

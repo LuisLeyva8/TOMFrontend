@@ -72,7 +72,7 @@ export interface FiltrosInventario {
 @Injectable({ providedIn: 'root' })
 export class InventarioService {
 
-    private readonly url = environment.apiUrl + '/api/inventario.php';
+    private readonly url = environment.apiUrl + '/api/inventario';
 
     constructor(private http: HttpClient) { }
 
@@ -87,26 +87,17 @@ export class InventarioService {
 
     /** Detalle de un ítem */
     getItem(id: number): Observable<ItemResp> {
-        return this.http.get<ItemResp>(this.url, {
-            params: new HttpParams().set('id', id),
-            withCredentials: true,
-        });
+        return this.http.get<ItemResp>(`${this.url}/${id}`, { withCredentials: true });
     }
 
     /** Categorías únicas */
     getCategorias(): Observable<CategoriasResp> {
-        return this.http.get<CategoriasResp>(this.url, {
-            params: new HttpParams().set('categorias', '1'),
-            withCredentials: true,
-        });
+        return this.http.get<CategoriasResp>(`${this.url}/categorias`, { withCredentials: true });
     }
 
     /** Historial de movimientos de un ítem */
     getHistorial(inventarioId: number): Observable<HistorialResp> {
-        return this.http.get<HistorialResp>(this.url, {
-            params: new HttpParams().set('historial', '1').set('id', inventarioId),
-            withCredentials: true,
-        });
+        return this.http.get<HistorialResp>(`${this.url}/${inventarioId}/historial`, { withCredentials: true });
     }
 
     /** Crear nuevo ítem */
@@ -116,15 +107,12 @@ export class InventarioService {
 
     /** Editar ítem */
     editar(item: Partial<ItemInventario> & { id: number }): Observable<ItemResp> {
-        return this.http.put<ItemResp>(this.url, item, { withCredentials: true });
+        return this.http.put<ItemResp>(`${this.url}/${item.id}`, item, { withCredentials: true });
     }
 
     /** Eliminar ítem */
     eliminar(id: number): Observable<{ success: boolean; message: string }> {
-        return this.http.delete<{ success: boolean; message: string }>(this.url, {
-            params: new HttpParams().set('id', id),
-            withCredentials: true,
-        });
+        return this.http.delete<{ success: boolean; message: string }>(`${this.url}/${id}`, { withCredentials: true });
     }
 
     /** Registrar movimiento (entrada / salida / ajuste) */
@@ -135,6 +123,6 @@ export class InventarioService {
         motivo: string;
         documento_referencia?: string;
     }): Observable<ItemResp> {
-        return this.http.patch<ItemResp>(this.url, payload, { withCredentials: true });
+        return this.http.patch<ItemResp>(`${this.url}/movimiento`, payload, { withCredentials: true });
     }
 }
