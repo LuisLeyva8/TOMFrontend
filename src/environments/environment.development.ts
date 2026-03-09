@@ -2,7 +2,7 @@ export const environment = {
     production: false,
     apiUrl: 'http://localhost:8000',           // API principal PHP/Laravel (sin cambios)
     api: {
-        main: '',         // Alias explícito de la API principal
+        main: 'http://localhost:8000',         // Alias explícito de la API principal
         ai: 'http://localhost:8001'  // Microservicio de IA
     },
     features: {
