@@ -41,6 +41,30 @@ export class Products implements OnInit {
     aiMenuAddingId: number | null = null;
     recipeCustomTime: { [key: number]: number } = {};
 
+    // Confirmation Modal State
+    showConfirmModal = false;
+    confirmModalTitle = '';
+    confirmModalMessage = '';
+    confirmModalAction: () => void = () => { };
+
+    requestConfirmation(title: string, message: string, action: () => void) {
+        this.confirmModalTitle = title;
+        this.confirmModalMessage = message;
+        this.confirmModalAction = action;
+        this.showConfirmModal = true;
+    }
+
+    executeConfirmation() {
+        if (this.confirmModalAction) {
+            this.confirmModalAction();
+        }
+        this.showConfirmModal = false;
+    }
+
+    closeConfirmation() {
+        this.showConfirmModal = false;
+    }
+
     constructor(
         private productsService: ProductsService,
         private cdr: ChangeDetectorRef,
@@ -139,19 +163,23 @@ export class Products implements OnInit {
     }
 
     deleteProduct(producto: Product) {
-        if (confirm(`¿Estás seguro de que deseas eliminar permanentemente "${producto.nombre}"?`)) {
-            this.productsService.deleteProduct(producto.id).subscribe({
-                next: (res) => {
-                    if (res.error) {
-                        alert(res.message);
-                    } else {
-                        this.productos = this.productos.filter(p => p.id !== producto.id);
-                        this.filterProducts();
-                    }
-                },
-                error: () => alert('Error de red al intentar eliminar el producto')
-            });
-        }
+        this.requestConfirmation(
+            'Eliminar Producto',
+            `¿Estás seguro de que deseas eliminar permanentemente "${producto.nombre}"?`,
+            () => {
+                this.productsService.deleteProduct(producto.id).subscribe({
+                    next: (res) => {
+                        if (res.error) {
+                            alert(res.message);
+                        } else {
+                            this.productos = this.productos.filter(p => p.id !== producto.id);
+                            this.filterProducts();
+                        }
+                    },
+                    error: () => alert('Error de red al intentar eliminar el producto')
+                });
+            }
+        );
     }
 
     openAddModal() {
