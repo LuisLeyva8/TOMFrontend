@@ -21,9 +21,10 @@ export class Empleados implements OnInit {
   isLoading: boolean = true;
   error: string | null = null;
 
-  // Para el modal (crear / editar)
+  // Para el modal (crear / editar / ver)
   showAddModal: boolean = false;
   isEditing: boolean = false;
+  isViewing: boolean = false;
   isSaving: boolean = false;
   isDeleting: number | null = null;
   modalTitle: string = 'Nuevo Empleado';
@@ -79,6 +80,7 @@ export class Empleados implements OnInit {
   // --- Modal: Crear ---
   openAddModal() {
     this.isEditing = false;
+    this.isViewing = false;
     this.modalTitle = 'Nuevo Empleado';
     this.newEmpleado = { id: null, nombre: '', usuario: '', email: '', telefono: '', password: '', categoria_id: 2, estado: 'activo' };
     this.showAddModal = true;
@@ -87,6 +89,7 @@ export class Empleados implements OnInit {
   // --- Modal: Editar ---
   openEditModal(empleado: Empleado) {
     this.isEditing = true;
+    this.isViewing = false;
     this.modalTitle = 'Editar Empleado';
     this.newEmpleado = {
       id: empleado.id,
@@ -95,6 +98,24 @@ export class Empleados implements OnInit {
       email: empleado.email || '',
       telefono: (empleado as any).telefono || '',
       password: '', // vacío para no cambiarla si no se escribe
+      categoria_id: empleado.categoria_id,
+      estado: empleado.estado
+    };
+    this.showAddModal = true;
+  }
+
+  // --- Modal: Ver ---
+  openViewModal(empleado: Empleado) {
+    this.isEditing = false;
+    this.isViewing = true;
+    this.modalTitle = 'Detalles del Empleado';
+    this.newEmpleado = {
+      id: empleado.id,
+      nombre: empleado.nombre || '',
+      usuario: empleado.usuario || '',
+      email: empleado.email || '',
+      telefono: (empleado as any).telefono || '',
+      password: '',
       categoria_id: empleado.categoria_id,
       estado: empleado.estado
     };
