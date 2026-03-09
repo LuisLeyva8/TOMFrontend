@@ -100,7 +100,14 @@ export class Invoice implements OnInit {
                         fecha: res.datos.orden_fecha,
                         comentarios: '', // Not needed for invoice
                         mesero_nombre: res.datos.mesero_nombre,
-                        items: res.datos.items || []
+                        items: (res.datos.items || []).map((item: any) => ({
+                            producto_id: item.producto_id,
+                            cantidad: item.cantidad,
+                            nombre: item.producto_nombre || item.nombre,
+                            precio: parseFloat(item.producto_precio || item.precio || 0),
+                            subtotal: item.cantidad * parseFloat(item.producto_precio || item.precio || 0),
+                            item_estado: item.estado || 'listo'
+                        }))
                     };
 
                     this.isLoading = false;
