@@ -1,14 +1,14 @@
 export const environment = {
     production: false,
-    apiUrl: 'http://localhost:8000',           // API principal PHP/Laravel (sin cambios)
+    apiUrl: 'https://spoken-creating-incentive-experiences.trycloudflare.com',           // API principal PHP/Laravel (sin cambios)
     api: {
         main: '',         // Alias explícito de la API principal
         ai: 'http://localhost:8001'          // Microservicio de IA (Python)
     },
     features: {
-        ai_inventory: true,    // IA que recomienda platillos segun los eventos
-        ai_menu: true,        // IA que recomienda pitch a los meseros
-        ai_waste: true       // IA que recomienda que platillos preparar segun el inventario
+        ai_inventory: false,    // IA que recomienda platillos segun los eventos
+        ai_menu: false,        // IA que recomienda pitch a los meseros
+        ai_waste: false       // IA que recomienda que platillos preparar segun el inventario
     },
     // ► Configura estos datos según tu negocio
     business: {

@@ -132,24 +132,27 @@
 
         <!-- ── Operaciones de Caja (Cortes) ────────────────── -->
         <div
-            class="flex flex-wrap items-center gap-4 bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm animate-fade-in">
-            <div class="flex items-center gap-2 px-2 border-r border-slate-100 dark:border-slate-700 mr-2">
+            class="flex flex-col sm:flex-row flex-wrap items-center sm:items-stretch gap-3 sm:gap-4 bg-white dark:bg-slate-800 p-4 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm animate-fade-in">
+            <div
+                class="flex items-center justify-center w-full sm:w-auto gap-2 px-2 sm:border-r border-slate-100 dark:border-slate-700 sm:mr-2">
                 <span class="material-symbols-outlined text-brand-orange text-[20px]">print_connect</span>
                 <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">Cortes de Caja</span>
             </div>
 
-            <button (click)="confirmarCorte('x')" [disabled]="procesandoCorte"
-                class="flex items-center gap-2 bg-slate-50 hover:bg-brand-blue hover:text-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 font-black px-6 py-3 rounded-2xl transition-all text-xs border border-slate-100 dark:border-slate-700 shadow-sm active:scale-95">
-                <span class="material-symbols-outlined text-[18px]">document_scanner</span>
-                X
-            </button>
-            <button (click)="confirmarCorte('z')" [disabled]="procesandoCorte"
-                class="flex items-center gap-2 bg-slate-50 hover:bg-brand-blue hover:text-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 font-black px-6 py-3 rounded-2xl transition-all text-xs border border-slate-100 dark:border-slate-700 shadow-sm active:scale-95">
-                <span class="material-symbols-outlined text-[18px]">verified</span>
-                Z
-            </button>
+            <div class="flex w-full sm:w-auto gap-3">
+                <button (click)="confirmarCorte('x')" [disabled]="procesandoCorte"
+                    class="flex flex-1 sm:flex-none justify-center items-center gap-2 bg-slate-50 hover:bg-brand-blue hover:text-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 font-black px-4 sm:px-6 py-3 rounded-2xl transition-all text-xs border border-slate-100 dark:border-slate-700 shadow-sm active:scale-95">
+                    <span class="material-symbols-outlined text-[18px]">document_scanner</span>
+                    X
+                </button>
+                <button (click)="confirmarCorte('z')" [disabled]="procesandoCorte"
+                    class="flex flex-1 sm:flex-none justify-center items-center gap-2 bg-slate-50 hover:bg-brand-blue hover:text-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 font-black px-4 sm:px-6 py-3 rounded-2xl transition-all text-xs border border-slate-100 dark:border-slate-700 shadow-sm active:scale-95">
+                    <span class="material-symbols-outlined text-[18px]">verified</span>
+                    Z
+                </button>
+            </div>
             <button (click)="confirmarCorte('total')" [disabled]="procesandoCorte"
-                class="flex items-center gap-2 bg-brand-orange hover:bg-brand-orange-hover text-white font-black px-8 py-3 rounded-2xl transition-all text-xs shadow-lg shadow-brand-orange/20 active:scale-95">
+                class="flex w-full sm:w-auto justify-center items-center gap-2 bg-brand-orange hover:bg-brand-orange-hover text-white font-black px-6 sm:px-8 py-3 rounded-2xl transition-all text-xs shadow-lg shadow-brand-orange/20 active:scale-95">
                 <span class="material-symbols-outlined text-[18px]">lock_reset</span>
                 Cierre Total
             </button>

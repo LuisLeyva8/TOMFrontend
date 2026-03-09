@@ -12,23 +12,25 @@
                 sección</p>
         </div>
         <div
-            class="flex items-center gap-3 bg-white dark:bg-slate-800 p-2 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+            class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-800 p-2 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
             <div
-                class="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-2 rounded-xl border border-emerald-100 dark:border-emerald-800">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span class="text-emerald-700 dark:text-emerald-400 text-xs font-black uppercase tracking-widest">{{
+                class="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-900/20 px-3 sm:px-4 py-2 rounded-xl border border-emerald-100 dark:border-emerald-800">
+                <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span
+                    class="text-emerald-700 dark:text-emerald-400 text-[10px] sm:text-xs font-black uppercase tracking-widest">{{
                     mesasLibres }} Libres</span>
             </div>
             <div
-                class="flex items-center gap-2 bg-orange-50 dark:bg-orange-900/20 px-4 py-2 rounded-xl border border-orange-100 dark:border-orange-800">
-                <span class="w-2.5 h-2.5 rounded-full bg-brand-orange"></span>
-                <span class="text-brand-orange dark:text-orange-400 text-xs font-black uppercase tracking-widest">{{
+                class="flex items-center gap-2 bg-orange-50 dark:bg-orange-900/20 px-3 sm:px-4 py-2 rounded-xl border border-orange-100 dark:border-orange-800">
+                <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-brand-orange"></span>
+                <span
+                    class="text-brand-orange dark:text-orange-400 text-[10px] sm:text-xs font-black uppercase tracking-widest">{{
                     mesasOcupadas }} Ocupadas</span>
             </div>
             <button (click)="loadMesas()"
-                class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-400 hover:text-brand-blue
+                class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-400 hover:text-brand-blue
                      flex items-center justify-center transition-all border border-slate-100 dark:border-slate-600 shadow-sm active:scale-95">
-                <span class="material-symbols-outlined text-[20px]">refresh</span>
+                <span class="material-symbols-outlined text-[18px] sm:text-[20px]">refresh</span>
             </button>
         </div>
     </div>
@@ -75,10 +77,11 @@
     </div>
 
     <!-- Mesas Grid -->
-    <div *ngIf="!isLoading" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+    <div *ngIf="!isLoading"
+        class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
 
         <div *ngFor="let mesa of mesas"
-            class="relative rounded-[2rem] border-2 p-6 flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-elevated hover:-translate-y-1 overflow-hidden"
+            class="relative rounded-[1.5rem] sm:rounded-[2rem] border-2 p-4 sm:p-6 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-elevated hover:-translate-y-1 overflow-hidden"
             [ngClass]="getEstadoMesaClass(mesa.estado)"
             (click)="(mesa.estado === 'libre' || (mesa.estado === 'ocupada' && !mesa.orden_activa)) ? irANuevaOrden(mesa) : null">
 

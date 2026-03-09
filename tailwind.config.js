@@ -5,6 +5,13 @@ module.exports = {
     ],
     darkMode: "class",
     theme: {
+        screens: {
+            'sm': '481px',
+            'md': '768px',
+            'lg': '1025px',
+            'xl': '1280px',
+            '2xl': '1536px',
+        },
         extend: {
             colors: {
                 brand: {
