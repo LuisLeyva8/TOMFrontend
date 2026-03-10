@@ -12,6 +12,7 @@ export interface Empleado {
     categoria_id: number;
     categoria_nombre: string;
     estado: string;
+    foto?: string | null;
     ultimo_login: string | null;
     ultimo_logout: string | null;
     total_logins: number;
