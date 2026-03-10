@@ -37,6 +37,9 @@ import { MisOrdenes } from "./mesero/mis-ordenes/mis-ordenes";
 import { CocinaLayout } from "./cocina/cocina-layout/cocina-layout";
 import { Ordenes } from "./cocina/ordenes/ordenes";
 import { AiPanel } from "./admin/ai-panel/ai-panel";
+import { Configuracion } from "./admin/settings/settings";
+import { GestionMesas } from "./admin/settings/components/gestion-mesas/gestion-mesas";
+import { NotificationComponent } from "./shared/components/notification/notification";
 
 @NgModule({
   declarations: [
@@ -66,6 +69,9 @@ import { AiPanel } from "./admin/ai-panel/ai-panel";
     CocinaLayout,
     Ordenes,
     AiPanel,
+    Configuracion,
+    GestionMesas,
+    NotificationComponent,
   ],
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule],
   providers: [

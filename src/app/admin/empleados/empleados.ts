@@ -45,7 +45,8 @@ export class Empleados implements OnInit {
     telefono: '',
     password: '',
     categoria_id: 2,
-    estado: 'activo'
+    estado: 'activo',
+    foto: null as string | null
   };
 
   constructor(private empleadosService: EmpleadosService, private cdr: ChangeDetectorRef) { }
@@ -82,8 +83,9 @@ export class Empleados implements OnInit {
     this.isEditing = false;
     this.isViewing = false;
     this.modalTitle = 'Nuevo Empleado';
-    this.newEmpleado = { id: null, nombre: '', usuario: '', email: '', telefono: '', password: '', categoria_id: 2, estado: 'activo' };
+    this.newEmpleado = { id: null, nombre: '', usuario: '', email: '', telefono: '', password: '', categoria_id: 2, estado: 'activo', foto: null };
     this.showAddModal = true;
+    this.stopCamera();
   }
 
   // --- Modal: Editar ---
@@ -99,9 +101,11 @@ export class Empleados implements OnInit {
       telefono: (empleado as any).telefono || '',
       password: '', // vacío para no cambiarla si no se escribe
       categoria_id: empleado.categoria_id,
-      estado: empleado.estado
+      estado: empleado.estado,
+      foto: empleado.foto || null
     };
     this.showAddModal = true;
+    this.stopCamera();
   }
 
   // --- Modal: Ver ---
@@ -117,13 +121,16 @@ export class Empleados implements OnInit {
       telefono: (empleado as any).telefono || '',
       password: '',
       categoria_id: empleado.categoria_id,
-      estado: empleado.estado
+      estado: empleado.estado,
+      foto: empleado.foto || null
     };
     this.showAddModal = true;
+    this.stopCamera();
   }
 
   closeAddModal() {
     this.showAddModal = false;
+    this.stopCamera();
   }
 
   saveEmpleado() {
@@ -146,6 +153,11 @@ export class Empleados implements OnInit {
       empleadoData.password = 'password';
     }
 
+    // Include the base64 photo directly in the request
+    if (this.newEmpleado.foto) {
+      empleadoData.foto = this.newEmpleado.foto;
+    }
+
     const request$ = this.isEditing
       ? this.empleadosService.updateEmpleado(empleadoData)
       : this.empleadosService.createEmpleado(empleadoData);
@@ -155,6 +167,7 @@ export class Empleados implements OnInit {
         this.isSaving = false;
         if (!res.error) {
           this.showAddModal = false;
+          this.stopCamera();
           this.showSuccess(this.isEditing ? 'Empleado actualizado exitosamente' : 'Empleado creado exitosamente');
           this.cdr.detectChanges();
           setTimeout(() => { this.fetchData(); }, 100);
@@ -274,5 +287,88 @@ export class Empleados implements OnInit {
     if (!dateStr) return '';
     const date = new Date(dateStr);
     return date.toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  // --- Photo & Camera API ---
+  showCamera: boolean = false;
+  videoStream: MediaStream | null = null;
+
+  triggerFileInput() {
+    const fileInput = document.getElementById('photoInput') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.click();
+    }
+  }
+
+  onFileSelected(event: any) {
+    const file = event.target.files[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        alert('La imagen es demasiado grande. El máximo permitido es 2MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        this.newEmpleado.foto = e.target.result;
+        this.cdr.detectChanges();
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  toggleCamera() {
+    if (this.showCamera) {
+      this.stopCamera();
+    } else {
+      this.startCamera();
+    }
+  }
+
+  startCamera() {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: true }).then((stream) => {
+        this.videoStream = stream;
+        this.showCamera = true;
+        this.cdr.detectChanges();
+
+        // Timeout to allow the view to add the video element
+        setTimeout(() => {
+          const videoElement = document.getElementById('cameraVideo') as HTMLVideoElement;
+          if (videoElement) {
+            videoElement.srcObject = stream;
+            videoElement.play();
+          }
+        }, 100);
+      }).catch((err) => {
+        console.error('Error al acceder a la cámara:', err);
+        alert('No se pudo acceder a la cámara. Revisa los permisos e inténtalo de nuevo.');
+      });
+    } else {
+      alert('Tu navegador no soporta el acceso a la cámara.');
+    }
+  }
+
+  stopCamera() {
+    if (this.videoStream) {
+      this.videoStream.getTracks().forEach((track) => track.stop());
+      this.videoStream = null;
+    }
+    this.showCamera = false;
+    this.cdr.detectChanges();
+  }
+
+  takePhoto() {
+    const videoElement = document.getElementById('cameraVideo') as HTMLVideoElement;
+    if (videoElement) {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoElement.videoWidth;
+      canvas.height = videoElement.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+        this.newEmpleado.foto = canvas.toDataURL('image/jpeg', 0.8);
+        this.stopCamera();
+      }
+    }
   }
 }

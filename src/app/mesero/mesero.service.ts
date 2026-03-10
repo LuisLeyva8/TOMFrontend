@@ -18,6 +18,8 @@ export interface Mesa {
         comentarios?: string;
         items_listos?: number;
     } | null;
+    mesa_padre_id?: number | null;
+    personas?: number | null;
 }
 
 export interface Producto {
@@ -69,7 +71,7 @@ export class MeseroService {
 
     constructor(private http: HttpClient) { }
 
-    getMesas(): Observable<{ error: boolean; mesas: Mesa[] }> {
+    getMesas(): Observable<{ error: boolean; mesas: Mesa[]; tipo_asignacion?: string }> {
         return this.http.get<any>(`${this.meseroApi}/mesas`, {
             withCredentials: true,
         });
@@ -141,5 +143,17 @@ export class MeseroService {
 
     limpiarHistorial(): Observable<{ error: boolean; message: string }> {
         return this.http.post<any>(`${this.meseroApi}/limpiar-historial`, {}, { withCredentials: true });
+    }
+
+    abrirMesa(mesa_ids: number[], personas: number): Observable<{ error: boolean; message: string }> {
+        return this.http.post<any>(`${this.meseroApi}/abrir-mesa`, { mesa_ids, personas }, { withCredentials: true });
+    }
+
+    cambiarMesa(mesa_actual_id: number, nueva_mesa_id: number): Observable<{ error: boolean; message: string }> {
+        return this.http.post<any>(`${this.meseroApi}/cambiar-mesa`, { mesa_actual_id, nueva_mesa_id }, { withCredentials: true });
+    }
+
+    getDisponibles(): Observable<{ error: boolean; mesas: Mesa[] }> {
+        return this.http.get<any>(`${this.meseroApi}/mesas/disponibles`, { withCredentials: true });
     }
 }
