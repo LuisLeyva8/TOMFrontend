@@ -29,12 +29,7 @@
             <span class="material-symbols-outlined text-[20px]">person</span>
             Perfil del Administrador
         </button>
-        <button (click)="activeTab = 'mesas'" [class.text-primary]="activeTab === 'mesas'"
-            [class.border-b-2]="activeTab === 'mesas'" [class.border-primary]="activeTab === 'mesas'"
-            class="pb-2 px-4 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all flex items-center gap-2">
-            <span class="material-symbols-outlined text-[20px]">table_bar</span>
-            Gestión de Mesas
-        </button>
+
     </div>
 
     <!-- Tab Content: Negocio -->
@@ -63,6 +58,8 @@
                         </div>
                         <input #fileInputLogo type="file" (change)="onFileSelected($event, 'logo')" class="hidden"
                             accept="image/*">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-2">El logo se usara para
+                            algunos reportes</label>
                         <button (click)="fileInputLogo.click()"
                             class="w-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 py-2 rounded-xl text-sm font-semibold transition-colors">
                             Cambiar Logo
