@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { Auth } from './auth/auth';
 import { environment } from '../environments/environment';
+import { ThemeService } from './shared/services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -11,7 +12,7 @@ import { environment } from '../environments/environment';
 export class App {
   protected readonly title = signal('pos-frontend');
 
-  constructor(public auth: Auth) {
+  constructor(public auth: Auth, private themeService: ThemeService) {
     this.applyTheme();
   }
 
