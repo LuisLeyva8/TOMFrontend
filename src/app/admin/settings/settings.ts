@@ -1,0 +1,156 @@
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+import { Auth } from '../../auth/auth';
+import { NotificationService } from '../../shared/services/notification.service';
+
+@Component({
+    selector: 'app-settings',
+    standalone: false,
+    templateUrl: './settings.html',
+    styleUrls: ['./settings.scss']
+})
+export class Configuracion implements OnInit {
+    activeTab: 'negocio' | 'perfil' | 'mesas' = 'negocio';
+    isLoading = false;
+    isSaving = false;
+
+    negocio: any = {
+        nombre: '',
+        logo: '',
+        direccion: '',
+        telefono: '',
+        email: '',
+        horario: '',
+        tipo_asignacion_mesas: 'estatica',
+        redes_sociales: {
+            facebook: '',
+            instagram: '',
+            twitter: '',
+            whatsapp: ''
+        }
+    };
+
+    perfil: any = {
+        nombre: '',
+        email: '',
+        foto_perfil: '',
+        password: '',
+        password_confirmation: ''
+    };
+
+    constructor(
+        private http: HttpClient,
+        private auth: Auth,
+        private cd: ChangeDetectorRef,
+        private notify: NotificationService
+    ) { }
+
+    ngOnInit(): void {
+        this.loadData();
+    }
+
+    loadData() {
+        this.isLoading = true;
+        this.http.get(`${environment.apiUrl}/api/negocio`).subscribe({
+            next: (res: any) => {
+                if (!res.error && res.data) {
+                    this.negocio = {
+                        ...res.data,
+                        logo: res.data.logo ? (res.data.logo.startsWith('http') ? res.data.logo : environment.apiUrl + res.data.logo) : '',
+                        redes_sociales: res.data.redes_sociales || { facebook: '', instagram: '', twitter: '', whatsapp: '' }
+                    };
+                }
+                this.isLoading = false;
+                this.cd.detectChanges();
+            },
+            error: () => {
+                this.notify.error('No se pudo cargar la información del negocio', 'Error de Carga');
+                this.isLoading = false;
+                this.cd.detectChanges();
+            }
+        });
+
+        this.http.get(`${environment.apiUrl}/api/perfil`).subscribe({
+            next: (res: any) => {
+                if (!res.error && res.data) {
+                    this.perfil = {
+                        ...res.data,
+                        foto_perfil: res.data.foto_perfil ? (res.data.foto_perfil.startsWith('http') ? res.data.foto_perfil : environment.apiUrl + res.data.foto_perfil) : '',
+                        password: '',
+                        password_confirmation: ''
+                    };
+                }
+                this.cd.detectChanges();
+            },
+            error: () => {
+                this.notify.error('No se pudo cargar tu perfil', 'Error de Perfil');
+                this.cd.detectChanges();
+            }
+        });
+    }
+
+    saveNegocio() {
+        this.isSaving = true;
+        this.cd.detectChanges();
+        this.http.post(`${environment.apiUrl}/api/negocio`, this.negocio).subscribe({
+            next: (res: any) => {
+                this.notify.success('La información del negocio se ha guardado correctamente', 'Negocio Actualizado');
+                this.isSaving = false;
+                this.cd.detectChanges();
+            },
+            error: (err: any) => {
+                this.notify.error(err.error?.message || 'Error al guardar la configuración', 'Error al Guardar');
+                this.isSaving = false;
+                this.cd.detectChanges();
+            }
+        });
+    }
+
+    savePerfil() {
+        if (this.perfil.password && this.perfil.password !== this.perfil.password_confirmation) {
+            this.notify.warning('Las contraseñas ingresadas no coinciden entre sí', 'Contraseñas Diferentes');
+            return;
+        }
+
+        this.isSaving = true;
+        this.cd.detectChanges();
+        this.http.post(`${environment.apiUrl}/api/perfil`, this.perfil).subscribe({
+            next: (res: any) => {
+                this.notify.success('Tu perfil ha sido actualizado con éxito', 'Perfil Actualizado');
+
+                // Actualizar info en el Sidebar de forma reactiva
+                this.auth.saveUserData({
+                    nombre: this.perfil.nombre,
+                    foto_perfil: res.data?.foto_perfil || this.perfil.foto_perfil
+                });
+
+                this.perfil.password = '';
+                this.perfil.password_confirmation = '';
+                this.isSaving = false;
+                this.cd.detectChanges();
+            },
+            error: (err: any) => {
+                this.notify.error(err.error?.message || 'Error al actualizar tu perfil', 'Error en Perfil');
+                this.isSaving = false;
+                this.cd.detectChanges();
+            }
+        });
+    }
+
+    onFileSelected(event: any, type: 'logo' | 'perfil') {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e: any) => {
+                if (type === 'logo') {
+                    this.negocio.logo = e.target.result;
+                } else {
+                    this.perfil.foto_perfil = e.target.result;
+                }
+                this.cd.detectChanges(); // Forzar actualización de la vista inmediatamente
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+}

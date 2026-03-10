@@ -28,13 +28,33 @@ export class Sidebar implements OnInit {
     { label: 'Reportes', icon: 'bar_chart', route: '/admin/reports', exact: false },
     { label: 'Inventario', icon: 'shelves', route: '/admin/inventory', exact: false },
     { label: 'Facturación', icon: 'receipt_long', route: '/admin/billing', exact: false },
+    { label: 'Configuración', icon: 'settings', route: '/admin/settings', exact: false },
     { label: 'AI Engine', icon: 'auto_awesome', route: '/admin/ai', exact: false },
   ];
 
-  userName: string = 'Administrador';
-  userRoleName: string = 'Admin';
-  userInitials: string = 'A';
+  get currentUser() {
+    return this.authService.usuarioActual();
+  }
+
+  get userName(): string {
+    return this.currentUser?.nombre || 'Administrador';
+  }
+
+  get userRoleName(): string {
+    const roleId = this.currentUser?.rol;
+    return roleId === 1 ? 'Administrador' : roleId === 2 ? 'Mesero' : roleId === 3 ? 'Cocinero' : roleId === 4 ? 'Cajero' : 'Usuario';
+  }
+
+  get userInitials(): string {
+    return (this.currentUser?.nombre || 'A').substring(0, 1).toUpperCase();
+  }
+
+  get userPhoto(): string | null {
+    return this.currentUser?.foto_perfil || null;
+  }
+
   isUserMenuOpen: boolean = false;
+  imageError: boolean = false;
 
   constructor(
     private authService: Auth,
@@ -51,20 +71,16 @@ export class Sidebar implements OnInit {
   }
 
   ngOnInit(): void {
-    const roleId = localStorage.getItem('user_role');
-    const name = localStorage.getItem('user_name');
-
-    if (name) {
-      this.userName = name;
-      this.userInitials = name.substring(0, 1).toUpperCase();
-    }
-
     // Hide AI Engine link if admin-specific AI functions (inventory/waste) are disabled.
     // Even if ai_menu is true (for waiters), we don't show the admin AI Engine entry.
     const adminAiEnabled = this.aiService.inventoryEnabled || this.aiService.wasteEnabled;
     if (!adminAiEnabled) {
       this.menuItems = this.menuItems.filter(item => item.label !== 'AI Engine');
     }
+  }
+
+  handleImageError() {
+    this.imageError = true;
   }
 
   logout() {

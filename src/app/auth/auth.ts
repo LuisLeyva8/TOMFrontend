@@ -1,8 +1,16 @@
 import { environment } from '../../environments/environment';
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, WritableSignal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
+
+export interface UserInfo {
+  id?: number;
+  nombre?: string;
+  usuario?: string;
+  rol?: number;
+  foto_perfil?: string;
+}
 
 export interface LoginResponse {
   success: boolean;
@@ -10,6 +18,7 @@ export interface LoginResponse {
   usuario?: string;
   categoria_id?: number;
   token?: string;
+  user?: UserInfo;
 }
 
 @Injectable({
@@ -19,11 +28,15 @@ export class Auth {
   // Using relative path assuming development proxy or same-origin deployment
   private apiUrl = environment.apiUrl + '/api/login';
 
+  // Reactivity for user info
+  public usuarioActual = signal<UserInfo | null>(null);
+
   // Signal for global inactivity alert
   public inactivityMessage = signal<string | null>(null);
 
   constructor(private http: HttpClient, private router: Router) {
     this.initInactivityTracking();
+    this.refreshUserFromStorage();
 
     // Revisar validez del token e inactividad periódicamente
     setInterval(() => {
@@ -31,6 +44,34 @@ export class Auth {
       this.checkAdminInactivity();
       this.handleTokenRefresh();
     }, environment.sessionTimeouts.tokenRefreshIntervalMs);
+  }
+
+  public refreshUserFromStorage(): void {
+    const roleStr = localStorage.getItem('user_role');
+    const name = localStorage.getItem('user_name');
+    const photo = localStorage.getItem('user_photo');
+
+    if (roleStr && name) {
+      this.usuarioActual.set({
+        rol: parseInt(roleStr, 10),
+        nombre: name,
+        usuario: name, // assuming username for display if none else
+        foto_perfil: photo || undefined
+      });
+    } else {
+      this.usuarioActual.set(null);
+    }
+  }
+
+  public saveUserData(data: UserInfo): void {
+    if (data.nombre) localStorage.setItem('user_name', data.nombre);
+    if (data.foto_perfil) {
+      const photoUrl = data.foto_perfil.startsWith('http')
+        ? data.foto_perfil
+        : environment.apiUrl + data.foto_perfil;
+      localStorage.setItem('user_photo', photoUrl);
+    }
+    this.refreshUserFromStorage();
   }
 
   private initInactivityTracking(): void {
@@ -93,10 +134,30 @@ export class Auth {
         if (response.success && response.categoria_id) {
           localStorage.setItem('user_role', response.categoria_id.toString());
           localStorage.setItem('user_name', response.usuario || '');
+
+          let photoUrl = '';
+          if (response.user?.foto_perfil) {
+            photoUrl = response.user.foto_perfil.startsWith('http')
+              ? response.user.foto_perfil
+              : environment.apiUrl + response.user.foto_perfil;
+            localStorage.setItem('user_photo', photoUrl);
+          } else {
+            localStorage.removeItem('user_photo');
+          }
+
           if (response.token) {
             localStorage.setItem('jwt_token', response.token);
             localStorage.setItem('last_activity', Date.now().toString());
           }
+
+          // Update active signal
+          this.usuarioActual.set({
+            id: response.user?.id,
+            nombre: response.user?.nombre || response.usuario,
+            usuario: response.usuario,
+            rol: response.categoria_id,
+            foto_perfil: photoUrl || undefined
+          });
         }
       })
     );
@@ -142,7 +203,7 @@ export class Auth {
   }
 
   logout(): Observable<any> {
-    localStorage.clear();
+    this.localLogout();
     return this.http.get(environment.apiUrl + '/api/logout', { withCredentials: true, responseType: 'text' });
   }
 
@@ -187,10 +248,12 @@ export class Auth {
   }
 
   // Un método para limpiar variables sin llamar al backend (para auto-expiración)
-  private localLogout(): void {
+  public localLogout(): void {
     localStorage.removeItem('user_role');
     localStorage.removeItem('user_name');
+    localStorage.removeItem('user_photo');
     localStorage.removeItem('jwt_token');
+    this.usuarioActual.set(null);
   }
 
   getUserRole(): number {
