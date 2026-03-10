@@ -12,6 +12,7 @@ export class MesasMesero implements OnInit, OnDestroy {
     mesas: Mesa[] = [];
     isLoading = true;
     error = '';
+    tipoAsignacion = 'estatica';
 
     // Modal cancelar orden
     showCancelarModal = false;
@@ -57,6 +58,16 @@ export class MesasMesero implements OnInit, OnDestroy {
     showDetalleModal = false;
     detalleOrden: any = null;
     cargandoDetalle = false;
+    showAbrirModal = false;
+    mesasDisponibles: Mesa[] = [];
+    selectedMesaIds: number[] = [];
+    numPersonas = 2;
+    abriendoMesa = false;
+    cargandoDisponibles = false;
+    showCambiarMesaModal = false;
+    mesaActualId = 0;
+    nuevaMesaId = 0;
+    cambiandoMesa = false;
 
     // Notificaciones
     notifications: any[] = [];
@@ -96,6 +107,7 @@ export class MesasMesero implements OnInit, OnDestroy {
                     if (!res.error) {
                         this.checkChangesForNotifications(res.mesas);
                         this.mesas = res.mesas;
+                        this.tipoAsignacion = res.tipo_asignacion || 'estatica';
                     } else {
                         this.error = 'Error al cargar mesas';
                     }
@@ -406,6 +418,92 @@ export class MesasMesero implements OnInit, OnDestroy {
                     this.abrirAlert('Error', 'Error de conexión al cancelar producto', 'danger');
                     this.cdr.detectChanges();
                 });
+            }
+        });
+    }
+
+    abrirModalNuevaMesa(): void {
+        this.selectedMesaIds = [];
+        this.numPersonas = 2;
+        this.showAbrirModal = true;
+        this.cargarDisponibles();
+    }
+
+    private cargarDisponibles(): void {
+        this.cargandoDisponibles = true;
+        this.meseroService.getDisponibles().subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    if (!res.error) {
+                        this.mesasDisponibles = res.mesas;
+                    }
+                    this.cargandoDisponibles = false;
+                    this.cdr.detectChanges();
+                });
+            },
+            error: () => {
+                this.ngZone.run(() => {
+                    this.cargandoDisponibles = false;
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    toggleMesaSelection(id: number): void {
+        const index = this.selectedMesaIds.indexOf(id);
+        if (index > -1) {
+            this.selectedMesaIds.splice(index, 1);
+        } else {
+            this.selectedMesaIds.push(id);
+        }
+    }
+
+    confirmarAbrirMesa(): void {
+        if (this.selectedMesaIds.length === 0) return;
+        this.abriendoMesa = true;
+        this.meseroService.abrirMesa(this.selectedMesaIds, this.numPersonas).subscribe({
+            next: (res) => {
+                this.abriendoMesa = false;
+                if (!res.error) {
+                    this.showAbrirModal = false;
+                    this.loadMesas();
+                    this.abrirAlert('Éxito', 'Mesa(s) abierta(s) correctamente', 'success');
+                } else {
+                    this.abrirAlert('Error', res.message, 'danger');
+                }
+            },
+            error: () => {
+                this.abriendoMesa = false;
+                this.abrirAlert('Error', 'Error de conexión', 'danger');
+            }
+        });
+    }
+
+    abrirCambiarMesa(mesaId: number): void {
+        this.mesaActualId = mesaId;
+        this.nuevaMesaId = 0;
+        this.showCambiarMesaModal = true;
+        this.cargarDisponibles();
+    }
+
+    confirmarCambiarMesa(): void {
+        if (!this.nuevaMesaId) return;
+        this.cambiandoMesa = true;
+        this.meseroService.cambiarMesa(this.mesaActualId, this.nuevaMesaId).subscribe({
+            next: (res) => {
+                this.cambiandoMesa = false;
+                if (!res.error) {
+                    this.showCambiarMesaModal = false;
+                    this.loadMesas();
+                    this.abrirAlert('Éxito', 'Mesa cambiada correctamente', 'success');
+                } else {
+                    this.abrirAlert('Error', res.message, 'danger');
+                }
+            },
+            error: () => {
+                this.cambiandoMesa = false;
+                this.abrirAlert('Error', 'Error de conexión', 'danger');
             }
         });
     }

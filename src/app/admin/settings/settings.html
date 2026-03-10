@@ -1,0 +1,314 @@
+<div class="flex flex-col h-full overflow-hidden relative">
+    <!-- Top Header -->
+    <div
+        class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 sticky top-0 bg-background-light dark:bg-background-dark z-10 pt-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+                <span class="material-symbols-outlined text-[28px]">settings</span>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Configuración</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Personaliza la información de tu negocio y perfil
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div
+        class="flex items-center gap-4 mb-6 border-b border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap scrollbar-hide">
+        <button (click)="activeTab = 'negocio'" [class.text-primary]="activeTab === 'negocio'"
+            [class.border-b-2]="activeTab === 'negocio'" [class.border-primary]="activeTab === 'negocio'"
+            class="pb-2 px-4 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]">store</span>
+            Información del Negocio
+        </button>
+        <button (click)="activeTab = 'perfil'" [class.text-primary]="activeTab === 'perfil'"
+            [class.border-b-2]="activeTab === 'perfil'" [class.border-primary]="activeTab === 'perfil'"
+            class="pb-2 px-4 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]">person</span>
+            Perfil del Administrador
+        </button>
+        <button (click)="activeTab = 'mesas'" [class.text-primary]="activeTab === 'mesas'"
+            [class.border-b-2]="activeTab === 'mesas'" [class.border-primary]="activeTab === 'mesas'"
+            class="pb-2 px-4 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]">table_bar</span>
+            Gestión de Mesas
+        </button>
+    </div>
+
+    <!-- Tab Content: Negocio -->
+    <div *ngIf="activeTab === 'negocio'" class="flex-1 overflow-y-auto pb-8 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Logo Upload Section -->
+            <div class="lg:col-span-1">
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4 uppercase tracking-wider">Logo
+                        del Negocio</h3>
+                    <div class="flex flex-col items-center gap-4">
+                        <div
+                            class="w-48 h-48 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center overflow-hidden relative group">
+                            <img *ngIf="negocio.logo" [src]="negocio.logo" class="w-full h-full object-contain"
+                                alt="Logo">
+                            <div *ngIf="!negocio.logo" class="text-slate-400 flex flex-col items-center">
+                                <span class="material-symbols-outlined text-4xl">image</span>
+                                <span class="text-xs mt-2">Sin logo</span>
+                            </div>
+                            <div (click)="fileInputLogo.click()"
+                                class="absolute inset-0 bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
+                                <span class="material-symbols-outlined">upload</span>
+                            </div>
+                        </div>
+                        <input #fileInputLogo type="file" (change)="onFileSelected($event, 'logo')" class="hidden"
+                            accept="image/*">
+                        <button (click)="fileInputLogo.click()"
+                            class="w-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 py-2 rounded-xl text-sm font-semibold transition-colors">
+                            Cambiar Logo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Basic Info Section -->
+            <div class="lg:col-span-2 space-y-6">
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Información Básica</h3>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Nombre
+                                Comercial</label>
+                            <input type="text" [(ngModel)]="negocio.nombre"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="Mi Negocio">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Teléfono de
+                                Contacto</label>
+                            <input type="text" [(ngModel)]="negocio.telefono"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="+52 123 456 7890">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Correo
+                                Electrónico</label>
+                            <input type="email" [(ngModel)]="negocio.email"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="contacto@negocio.com">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Horario de
+                                Atención</label>
+                            <input type="text" [(ngModel)]="negocio.horario"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="Lun-Vie 9:00 - 18:00">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Dirección
+                                Física</label>
+                            <input type="text" [(ngModel)]="negocio.direccion"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="Av. Principal #123, Colonia Centro">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-4 mt-2">Flujo de
+                                Asignación de Mesas</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div (click)="negocio.tipo_asignacion_mesas = 'estatica'"
+                                    [class.ring-2]="negocio.tipo_asignacion_mesas === 'estatica'"
+                                    [class.ring-primary]="negocio.tipo_asignacion_mesas === 'estatica'"
+                                    [class.bg-primary/5]="negocio.tipo_asignacion_mesas === 'estatica'"
+                                    class="cursor-pointer border border-slate-200 dark:border-slate-700 rounded-2xl p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-900/50">
+                                    <div class="flex items-center gap-3 mb-2">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
+                                            [class.bg-primary/20]="negocio.tipo_asignacion_mesas === 'estatica'"
+                                            [class.text-primary]="negocio.tipo_asignacion_mesas === 'estatica'">
+                                            <span class="material-symbols-outlined text-[20px]">patient_list</span>
+                                        </div>
+                                        <span class="font-bold text-sm text-slate-800 dark:text-slate-100">Asignación
+                                            Estática</span>
+                                        <span *ngIf="negocio.tipo_asignacion_mesas === 'estatica'"
+                                            class="material-symbols-outlined text-primary text-[20px] ml-auto">check_circle</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">El administrador asigna mesas
+                                        fijas a cada mesero desde el panel.</p>
+                                </div>
+
+                                <div (click)="negocio.tipo_asignacion_mesas = 'dinamica'"
+                                    [class.ring-2]="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                    [class.ring-primary]="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                    [class.bg-primary/5]="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                    class="cursor-pointer border border-slate-200 dark:border-slate-700 rounded-2xl p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-900/50">
+                                    <div class="flex items-center gap-3 mb-2">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
+                                            [class.bg-primary/20]="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                            [class.text-primary]="negocio.tipo_asignacion_mesas === 'dinamica'">
+                                            <span
+                                                class="material-symbols-outlined text-[20px]">transfer_within_a_station</span>
+                                        </div>
+                                        <span class="font-bold text-sm text-slate-800 dark:text-slate-100">Asignación
+                                            Dinámica</span>
+                                        <span *ngIf="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                            class="material-symbols-outlined text-primary text-[20px] ml-auto">check_circle</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Los meseros seleccionan mesas
+                                        disponibles según lleguen los clientes.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2 flex items-center gap-2">
+                        Redes Sociales
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Facebook</label>
+                            <input type="text" [(ngModel)]="negocio.redes_sociales.facebook"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="facebook.com/minegocio">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Instagram</label>
+                            <input type="text" [(ngModel)]="negocio.redes_sociales.instagram"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="@minegocio">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Twitter / X</label>
+                            <input type="text" [(ngModel)]="negocio.redes_sociales.twitter"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="@minegocio_x">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">WhatsApp</label>
+                            <input type="text" [(ngModel)]="negocio.redes_sociales.whatsapp"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="+521234567890">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div
+            class="mt-8 flex justify-end sticky bottom-0 bg-background-light dark:bg-background-dark py-4 px-6 border-t border-slate-200 dark:border-slate-800 -mx-6">
+            <button (click)="saveNegocio()" [disabled]="isSaving"
+                class="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary/20 flex items-center gap-2">
+                <span *ngIf="isSaving"
+                    class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                {{ isSaving ? 'Guardando...' : 'Guardar Cambios' }}
+            </button>
+        </div>
+    </div>
+
+    <!-- Tab Content: Perfil -->
+    <div *ngIf="activeTab === 'perfil'" class="flex-1 overflow-y-auto pb-8 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Profile Picture Upload -->
+            <div class="lg:col-span-1">
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col items-center">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider self-start">
+                        Foto de Perfil</h3>
+                    <div (click)="fileInputPerfil.click()"
+                        class="w-40 h-40 rounded-full bg-slate-50 dark:bg-slate-900 border-4 border-slate-100 dark:border-slate-700 shadow-xl overflow-hidden mb-4 relative group cursor-pointer">
+                        <img *ngIf="perfil.foto_perfil" [src]="perfil.foto_perfil" class="w-full h-full object-cover"
+                            alt="Perfil">
+                        <div *ngIf="!perfil.foto_perfil"
+                            class="w-full h-full flex items-center justify-center text-slate-400">
+                            <span class="material-symbols-outlined text-[64px]">account_circle</span>
+                        </div>
+                        <div
+                            class="absolute inset-0 bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center">
+                            <span class="material-symbols-outlined">camera_enhance</span>
+                            <span class="text-[10px] font-bold">Cambiar Foto</span>
+                        </div>
+                    </div>
+                    <input #fileInputPerfil type="file" (change)="onFileSelected($event, 'perfil')" class="hidden"
+                        accept="image/*">
+                    <p class="text-xs text-slate-500 text-center px-4">Haz clic para subir una foto nueva. Tamaño
+                        recomendado: 400x400px</p>
+                </div>
+            </div>
+
+            <!-- User Settings Form -->
+            <div class="lg:col-span-2 space-y-6">
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Datos del Usuario</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Nombre Completo</label>
+                            <input type="text" [(ngModel)]="perfil.nombre"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="Administrador Principal">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Correo
+                                Electrónico</label>
+                            <input type="email" [(ngModel)]="perfil.email"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="admin@sistema.com">
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Seguridad (Opcional)</h3>
+                    <p class="text-xs text-slate-400 mb-6 font-medium">Completa estos campos solo si deseas cambiar tu
+                        contraseña actual.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Nueva
+                                Contraseña</label>
+                            <input type="password" [(ngModel)]="perfil.password"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="••••••••">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Confirmar
+                                Contraseña</label>
+                            <input type="password" [(ngModel)]="perfil.password_confirmation"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="••••••••">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div
+            class="mt-8 flex justify-end sticky bottom-0 bg-background-light dark:bg-background-dark py-4 px-6 border-t border-slate-200 dark:border-slate-800 -mx-6">
+            <button (click)="savePerfil()" [disabled]="isSaving"
+                class="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary/20 flex items-center gap-2">
+                <span *ngIf="isSaving"
+                    class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                {{ isSaving ? 'Guardando...' : 'Actualizar Perfil' }}
+            </button>
+        </div>
+    </div>
+
+    <!-- Tab Content: Mesas -->
+    <div *ngIf="activeTab === 'mesas'" class="flex-1 overflow-y-auto pb-8 animate-fade-in">
+        <!-- Placeholder for table management component or inline CRUD -->
+        <app-gestion-mesas></app-gestion-mesas>
+    </div>
+</div>

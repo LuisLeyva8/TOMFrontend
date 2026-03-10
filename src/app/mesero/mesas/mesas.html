@@ -27,10 +27,15 @@
                     class="text-brand-orange dark:text-orange-400 text-[10px] sm:text-xs font-black uppercase tracking-widest">{{
                     mesasOcupadas }} Ocupadas</span>
             </div>
+            <button *ngIf="tipoAsignacion === 'dinamica'" (click)="abrirModalNuevaMesa()"
+                class="px-4 h-10 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white flex items-center justify-center gap-2 transition-all shadow-md shadow-brand-orange/20 active:scale-95">
+                <span class="material-symbols-outlined text-[20px]">add</span>
+                <span class="text-[10px] font-black uppercase tracking-widest hidden sm:inline">Nueva Mesa</span>
+            </button>
             <button (click)="loadMesas()"
-                class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-400 hover:text-brand-blue
+                class="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-400 hover:text-brand-blue
                      flex items-center justify-center transition-all border border-slate-100 dark:border-slate-600 shadow-sm active:scale-95">
-                <span class="material-symbols-outlined text-[18px] sm:text-[20px]">refresh</span>
+                <span class="material-symbols-outlined text-[20px]">refresh</span>
             </button>
         </div>
     </div>
@@ -132,7 +137,7 @@
             </span>
 
             <!-- Info de orden activa -->
-            <div *ngIf="mesa.orden_activa"
+            <div *ngIf="mesa.estado !== 'libre' && mesa.orden_activa"
                 class="relative z-10 flex flex-col gap-3 mt-auto w-full pt-4 border-t border-slate-100 dark:border-slate-700">
                 <div class="flex items-center justify-between">
                     <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Total</span>
@@ -150,15 +155,20 @@
                         class="bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20">
                         +Item
                     </button>
+                    <button (click)="abrirCambiarMesa(mesa.id)"
+                        class="col-span-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-600 dark:text-slate-200 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1 mt-1">
+                        <span class="material-symbols-outlined text-[14px]">move_up</span>
+                        Cambiar Mesa
+                    </button>
                     <button (click)="abrirCancelar(mesa.orden_activa.orden_id)"
-                        class="col-span-2 text-slate-300 hover:text-red-500 py-1 text-[9px] font-black uppercase tracking-widest transition-colors mt-1 text-black">
+                        class="col-span-2 text-slate-300 hover:text-red-500 py-1 text-[9px] font-black uppercase tracking-widest transition-colors mt-0.5 text-black">
                         Anular Orden
                     </button>
                 </div>
             </div>
 
             <!-- Mesa ocupada sin orden -->
-            <div *ngIf="(mesa.estado === 'ocupada') && !mesa.orden_activa"
+            <div *ngIf="mesa.estado === 'ocupada' && !mesa.orden_activa"
                 class="relative z-10 flex flex-col gap-3 mt-auto w-full pt-4 border-t border-slate-100 dark:border-slate-700">
                 <div class="flex items-center justify-between">
                     <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Estado</span>
@@ -464,6 +474,125 @@
                     class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest transition-colors font-mono py-2">
                     {{ confirmData.cancelText }}
                 </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Abrir Nueva Mesa (Dinámico) -->
+<div *ngIf="showAbrirModal"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
+    <div
+        class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-md overflow-hidden animate-slide-up">
+        <div class="bg-brand-blue p-8 flex flex-col items-center gap-4 text-white text-center">
+            <div class="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20">
+                <span class="material-symbols-outlined text-[32px]">add_circle</span>
+            </div>
+            <h3 class="font-display font-black text-2xl uppercase italic">Abrir Mesa</h3>
+        </div>
+
+        <div class="p-8 flex flex-col gap-6">
+            <!-- Selección de Mesas -->
+            <div class="flex flex-col gap-3">
+                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Selecciona una o más
+                    mesas</label>
+                <div *ngIf="cargandoDisponibles" class="flex justify-center py-4">
+                    <div class="w-6 h-6 border-2 border-slate-200 border-t-brand-orange rounded-full animate-spin">
+                    </div>
+                </div>
+                <div *ngIf="!cargandoDisponibles" class="grid grid-cols-4 gap-3 max-h-64 overflow-y-auto p-1">
+                    <ng-container *ngFor="let m of mesasDisponibles">
+                        <button (click)="toggleMesaSelection(m.id)"
+                            [class.bg-brand-orange]="selectedMesaIds.includes(m.id)"
+                            [class.text-white]="selectedMesaIds.includes(m.id)"
+                            [class.border-brand-orange]="selectedMesaIds.includes(m.id)"
+                            [class.shadow-md]="selectedMesaIds.includes(m.id)"
+                            [class.shadow-brand-orange/20]="selectedMesaIds.includes(m.id)"
+                            class="flex flex-col items-center justify-center py-2.5 border-2 border-slate-100 dark:border-slate-700 rounded-2xl transition-all hover:border-brand-orange/50 active:scale-95 group">
+                            <span class="text-sm font-black leading-none">{{ m.numero }}</span>
+                            <div class="flex items-center gap-1 mt-1 opacity-60 group-hover:opacity-100">
+                                <span class="material-symbols-outlined text-[14px]">groups</span>
+                                <span class="text-[9px] font-bold">{{ m.capacidad }}</span>
+                            </div>
+                        </button>
+                    </ng-container>
+                </div>
+                <p *ngIf="selectedMesaIds.length > 1" class="text-[10px] font-bold text-brand-orange animate-pulse">
+                    * Se unirán las {{ selectedMesaIds.length }} mesas seleccionadas
+                </p>
+            </div>
+
+            <!-- Número de Personas -->
+            <div class="flex flex-col gap-3">
+                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400">¿Cuántas
+                    personas?</label>
+                <div
+                    class="flex items-center gap-4 bg-slate-50 dark:bg-slate-900 p-2 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <button (click)="numPersonas = (numPersonas > 1 ? numPersonas - 1 : 1)"
+                        class="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-500">-</button>
+                    <input type="number" [(ngModel)]="numPersonas"
+                        class="flex-1 bg-transparent text-center font-black text-xl outline-none no-spinners" min="1">
+                    <button (click)="numPersonas = numPersonas + 1"
+                        class="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-500">+</button>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3 mt-4">
+                <button (click)="confirmarAbrirMesa()" [disabled]="selectedMesaIds.length === 0 || abriendoMesa"
+                    class="w-full h-14 bg-brand-orange hover:bg-brand-orange-hover text-white font-black rounded-2xl transition-all shadow-lg flex items-center justify-center gap-3 active:scale-95 disabled:opacity-40">
+                    <span *ngIf="abriendoMesa" class="material-symbols-outlined animate-spin">progress_activity</span>
+                    {{ abriendoMesa ? 'Procesando...' : 'Confirmar Apertura' }}
+                </button>
+                <button (click)="showAbrirModal = false"
+                    class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest py-2">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Cambiar de Mesa -->
+<div *ngIf="showCambiarMesaModal"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
+    <div
+        class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-md overflow-hidden animate-slide-up">
+        <div class="bg-slate-800 p-8 flex flex-col items-center gap-4 text-white text-center">
+            <div class="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20">
+                <span class="material-symbols-outlined text-[32px]">move_up</span>
+            </div>
+            <h3 class="font-display font-black text-2xl uppercase italic">Mover Servicio</h3>
+        </div>
+
+        <div class="p-8 flex flex-col gap-6">
+            <p class="text-xs text-slate-500 text-center px-4 font-medium">Selecciona la mesa de destino para trasladar
+                la orden actual.</p>
+
+            <div *ngIf="cargandoDisponibles" class="flex justify-center py-4">
+                <div class="w-6 h-6 border-2 border-slate-200 border-t-brand-blue rounded-full animate-spin"></div>
+            </div>
+
+            <div *ngIf="!cargandoDisponibles" class="grid grid-cols-4 gap-3 max-h-64 overflow-y-auto p-1">
+                <ng-container *ngFor="let m of mesasDisponibles">
+                    <button (click)="nuevaMesaId = m.id" [class.bg-brand-blue]="nuevaMesaId === m.id"
+                        [class.text-white]="nuevaMesaId === m.id" [class.border-brand-blue]="nuevaMesaId === m.id"
+                        [class.shadow-md]="nuevaMesaId === m.id" [class.shadow-brand-blue/20]="nuevaMesaId === m.id"
+                        class="flex flex-col items-center justify-center py-2.5 border-2 border-slate-100 dark:border-slate-700 rounded-2xl transition-all hover:border-brand-blue/50 active:scale-95 group">
+                        <span class="text-sm font-black leading-none">{{ m.numero }}</span>
+                        <div class="flex items-center gap-1 mt-1 opacity-60 group-hover:opacity-100">
+                            <span class="material-symbols-outlined text-[14px]">groups</span>
+                            <span class="text-[9px] font-bold">{{ m.capacidad }}</span>
+                        </div>
+                    </button>
+                </ng-container>
+            </div>
+
+            <div class="flex flex-col gap-3 mt-4">
+                <button (click)="confirmarCambiarMesa()" [disabled]="!nuevaMesaId || cambiandoMesa"
+                    class="w-full h-14 bg-brand-blue hover:bg-slate-900 text-white font-black rounded-2xl transition-all shadow-lg flex items-center justify-center gap-3 active:scale-95 disabled:opacity-40">
+                    <span *ngIf="cambiandoMesa" class="material-symbols-outlined animate-spin">progress_activity</span>
+                    {{ cambiandoMesa ? 'Moviendo...' : 'Confirmar Traslado' }}
+                </button>
+                <button (click)="showCambiarMesaModal = false"
+                    class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest py-2">Cancelar</button>
             </div>
         </div>
     </div>
