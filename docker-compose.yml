@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pos_frontend_standalone
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    environment:
+      - API_URL=${API_URL:-http://localhost:8000}
+      - API_AI=${API_AI:-http://localhost:8001}
+      - FEATURES_AI_INVENTORY=${FEATURES_AI_INVENTORY:-true}
+      - FEATURES_AI_MENU=${FEATURES_AI_MENU:-true}
+      - FEATURES_AI_WASTE=${FEATURES_AI_WASTE:-true}
+      - BUSINESS_NAME=${BUSINESS_NAME:-Mi Restaurante}
+      - BUSINESS_TYPE=${BUSINESS_TYPE:-restaurante}
+      - BUSINESS_LOCATION=${BUSINESS_LOCATION:-México}
+      - BUSINESS_CUISINE=${BUSINESS_CUISINE:-variada}
+      - ADMIN_INACTIVITY_MINUTES=${ADMIN_INACTIVITY_MINUTES:-5}
+      - TOKEN_REFRESH_INTERVAL_MS=${TOKEN_REFRESH_INTERVAL_MS:-60000}
