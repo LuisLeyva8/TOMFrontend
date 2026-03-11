@@ -172,8 +172,9 @@ export class Auth {
     const diff = Date.now() - last;
     const fifteenMinutesMs = 15 * 60 * 1000;
 
-    // Si ha estado inactivo más de 15 minutos, dejamos que el token expire naturalmente
-    if (diff >= fifteenMinutesMs) return;
+    // Si ha estado inactivo más de 60 minutos (tokens son de 8h), dejamos que el token expire naturalmente
+    const sixtyMinutesMs = 60 * 60 * 1000;
+    if (diff >= sixtyMinutesMs) return;
 
     const token = localStorage.getItem('jwt_token');
     if (!token) return;
@@ -204,7 +205,8 @@ export class Auth {
 
   logout(): Observable<any> {
     this.localLogout();
-    return this.http.get(environment.apiUrl + '/api/logout', { withCredentials: true, responseType: 'text' });
+    // L-01: Logout via POST para evitar CSRF (el backend espera POST)
+    return this.http.post(environment.apiUrl + '/api/logout', {}, { withCredentials: true });
   }
 
   isLoggedIn(): boolean {

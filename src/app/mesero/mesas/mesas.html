@@ -145,8 +145,8 @@
                         formatMonto(mesa.orden_activa.total) }}</span>
                 </div>
 
-                <!-- Acciones rápidas -->
-                <div class="grid grid-cols-2 gap-2" (click)="$event.stopPropagation()">
+                <!-- L-07: Acciones rápidas — solo visibles para el mesero que opera la mesa -->
+                <div *ngIf="puedoOperar(mesa)" class="grid grid-cols-2 gap-2" (click)="$event.stopPropagation()">
                     <button (click)="verDetalle(mesa.orden_activa.orden_id)"
                         class="bg-slate-50 hover:bg-brand-blue hover:text-white dark:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-sm">
                         Ver
@@ -164,6 +164,11 @@
                         class="col-span-2 text-slate-300 hover:text-red-500 py-1 text-[9px] font-black uppercase tracking-widest transition-colors mt-0.5 text-black">
                         Anular Orden
                     </button>
+                </div>
+                <!-- L-07: Si no puede operar, mostrar indicador de lectura -->
+                <div *ngIf="!puedoOperar(mesa)" class="text-center">
+                    <span class="text-[9px] text-slate-400 font-medium uppercase tracking-widest">Otra mesa
+                        asignada</span>
                 </div>
             </div>
 
@@ -343,7 +348,8 @@
                                 <span class="material-symbols-outlined">add_shopping_cart</span>
                                 <span class="uppercase tracking-widest text-xs">Añadir</span>
                             </button>
-                            <button (click)="cerrarCuenta(detalleOrden.id)"
+                            <!-- Si hay total > 0, es flujo normal (Cerrar Cuenta y luego a caja) -->
+                            <button *ngIf="detalleOrden.total > 0" (click)="cerrarCuenta(detalleOrden.id)"
                                 [disabled]="cerrandoCuenta || !todosEntregados()"
                                 class="flex-[1.5] h-14 bg-brand-orange hover:bg-brand-orange-hover text-white font-black rounded-2xl transition-all shadow-lg shadow-brand-orange/20 flex items-center justify-center gap-3 active:scale-95 disabled:opacity-40">
                                 <span class="material-symbols-outlined" *ngIf="!cerrandoCuenta">receipt_long</span>
@@ -353,10 +359,44 @@
                                 <span class="uppercase tracking-widest text-xs">{{ cerrandoCuenta ? 'Cerrando...' :
                                     'Cerrar Cuenta' }}</span>
                             </button>
+
+                            <!-- Si el total es 0, no cobrar, botón directo para liberar mesa -->
+                            <button *ngIf="detalleOrden.total === 0" (click)="liberarMesaGratis(detalleOrden.id)"
+                                [disabled]="cerrandoCuenta || !todosEntregados()"
+                                class="flex-[1.5] h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-3 active:scale-95 disabled:opacity-40">
+                                <span class="material-symbols-outlined" *ngIf="!cerrandoCuenta">meeting_room</span>
+                                <div *ngIf="cerrandoCuenta"
+                                    class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin">
+                                </div>
+                                <span class="uppercase tracking-widest text-xs">{{ cerrandoCuenta ? 'Liberando...' :
+                                    'Liberar Mesa' }}</span>
+                            </button>
                         </div>
                     </div>
 
-                    <div *ngIf="detalleOrden.estado === 'por_pagar'"
+                    <!-- Cuenta $0: liberar mesa directamente sin pasar a caja -->
+                    <div *ngIf="detalleOrden.estado === 'por_pagar' && detalleOrden.total === 0"
+                        class="flex flex-col gap-3">
+                        <div
+                            class="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 p-4 rounded-2xl flex items-center gap-3 border border-emerald-100 dark:border-emerald-800">
+                            <span class="material-symbols-outlined text-[24px]">info</span>
+                            <span class="text-xs font-bold">La cuenta es <strong>$0.00</strong> — no hay nada que
+                                cobrar.</span>
+                        </div>
+                        <button (click)="liberarMesaGratis(detalleOrden.id)" [disabled]="cerrandoCuenta"
+                            class="w-full h-14 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-black rounded-2xl transition-all shadow-lg shadow-emerald-900/20 flex items-center justify-center gap-3 active:scale-95">
+                            <div *ngIf="cerrandoCuenta"
+                                class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin">
+                            </div>
+                            <span *ngIf="!cerrandoCuenta"
+                                class="material-symbols-outlined text-[20px]">meeting_room</span>
+                            <span class="uppercase tracking-widest text-xs">{{ cerrandoCuenta ? 'Liberando...' :
+                                'Liberar Mesa' }}</span>
+                        </button>
+                    </div>
+
+                    <!-- Cuenta > $0: ir a caja como siempre -->
+                    <div *ngIf="detalleOrden.estado === 'por_pagar' && detalleOrden.total > 0"
                         class="bg-blue-50 dark:bg-blue-900/20 text-brand-blue dark:text-blue-400 p-6 rounded-2xl flex items-center gap-4 border border-blue-100 dark:border-blue-800">
                         <span class="material-symbols-outlined text-[32px] animate-pulse">check_circle</span>
                         <div class="flex flex-col">
@@ -432,6 +472,91 @@
     </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: Cancelar Ítem Individual
+     ═══════════════════════════════════════════════════ -->
+<div *ngIf="showCancelarItemModal"
+    class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="cerrarCancelarItem()">
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-md overflow-hidden animate-slide-up"
+        (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div
+            class="bg-white dark:bg-slate-800 px-8 py-8 flex flex-col items-center gap-4 relative overflow-hidden border-b border-slate-100 dark:border-slate-700">
+            <div class="absolute -right-4 -top-4 opacity-10">
+                <span class="material-symbols-outlined text-[80px] text-orange-500">remove_shopping_cart</span>
+            </div>
+            <div
+                class="w-16 h-16 rounded-3xl bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center border border-orange-100 dark:border-orange-900/30 shadow-sm">
+                <span class="material-symbols-outlined text-orange-600 text-[32px]">remove_shopping_cart</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+                <h3 class="text-slate-800 dark:text-white font-display font-black text-xl">Cancelar Producto</h3>
+                <p class="text-orange-500 text-[10px] font-black uppercase tracking-[0.2em]">{{
+                    cancelItemData.productoNombre }}</p>
+            </div>
+            <button (click)="cerrarCancelarItem()"
+                class="absolute top-6 right-6 text-slate-300 hover:text-orange-500 transition-colors">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <div class="p-8 flex flex-col gap-6">
+
+            <!-- Cantidad a cancelar -->
+            <div class="flex flex-col gap-2">
+                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Cantidad a
+                    Cancelar</label>
+                <div
+                    class="flex items-center gap-4 bg-slate-50 dark:bg-slate-900 p-2 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <button
+                        (click)="cancelItemData.cantidad = (cancelItemData.cantidad > 1 ? cancelItemData.cantidad - 1 : 1)"
+                        class="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-500 font-black text-lg hover:bg-slate-100 transition-all">−</button>
+                    <span class="flex-1 text-center font-black text-xl text-slate-800 dark:text-white">{{
+                        cancelItemData.cantidad }}</span>
+                    <button
+                        (click)="cancelItemData.cantidad = (cancelItemData.cantidad < cancelItemData.maxCantidad ? cancelItemData.cantidad + 1 : cancelItemData.maxCantidad)"
+                        class="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-500 font-black text-lg hover:bg-slate-100 transition-all">+</button>
+                </div>
+                <p class="text-[9px] text-slate-400 font-medium pl-1">Máximo: {{ cancelItemData.maxCantidad }}
+                    unidad(es)</p>
+            </div>
+
+            <!-- Motivo -->
+            <div class="flex flex-col gap-2">
+                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Motivo</label>
+                <select [(ngModel)]="cancelItemMotivo"
+                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-orange-500 outline-none shadow-inner">
+                    <option value="">Selecciona una opción...</option>
+                    <option *ngFor="let m of cancelMotivoOpciones" [value]="m">{{ m }}</option>
+                </select>
+            </div>
+
+            <!-- Comentarios -->
+            <div class="flex flex-col gap-2">
+                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Notas
+                    adicionales</label>
+                <textarea [(ngModel)]="cancelItemComentarios" rows="2" placeholder="Opcional — describe brevemente..."
+                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-5 py-4 text-sm font-medium focus:ring-2 focus:ring-orange-500 outline-none resize-none shadow-inner">
+                </textarea>
+            </div>
+
+            <button (click)="confirmarCancelacionItem()"
+                [disabled]="!cancelItemMotivo || cancelItemData.cantidad < 1 || cancelItemData.cantidad > cancelItemData.maxCantidad || cancelandoItem"
+                class="w-full h-14 bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-black rounded-2xl transition-all shadow-lg shadow-orange-900/20 flex items-center justify-center gap-3 active:scale-95">
+                <div *ngIf="cancelandoItem"
+                    class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                <span class="uppercase tracking-widest text-[10px] font-black">{{ cancelandoItem ? 'Procesando...' :
+                    'Confirmar Cancelación' }}</span>
+            </button>
+            <button (click)="cerrarCancelarItem()"
+                class="text-slate-300 hover:text-slate-500 text-[10px] font-black uppercase tracking-widest transition-all">Regresar</button>
+        </div>
+    </div>
+</div>
+
+
 <!-- Modal de Confirmación Genérico (Diseño Premium) -->
 <div *ngIf="showConfirmModal"
     class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
@@ -492,18 +617,34 @@
         </div>
 
         <div class="p-8 flex flex-col gap-6">
+
+            <!-- Chip de mesa preseleccionada (viene de click en tarjeta) -->
+            <div *ngIf="mesaPreseleccionada"
+                class="bg-brand-orange/10 border border-brand-orange/30 rounded-2xl p-4 flex items-center gap-3">
+                <span class="material-symbols-outlined text-brand-orange text-[24px]">table_restaurant</span>
+                <div class="flex flex-col">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-brand-orange">Mesa
+                        seleccionada</span>
+                    <span class="font-black text-slate-800 dark:text-white text-lg">Mesa {{
+                        mesaPreseleccionada.numero }}</span>
+                </div>
+            </div>
+
             <!-- Selección de Mesas -->
             <div class="flex flex-col gap-3">
-                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Selecciona una o más
-                    mesas</label>
+                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                    {{ mesaPreseleccionada ? 'Unir con otra(s) mesa(s) — opcional' : 'Selecciona una o más mesas' }}
+                </label>
                 <div *ngIf="cargandoDisponibles" class="flex justify-center py-4">
                     <div class="w-6 h-6 border-2 border-slate-200 border-t-brand-orange rounded-full animate-spin">
                     </div>
                 </div>
-                <div *ngIf="!cargandoDisponibles" class="grid grid-cols-4 gap-3 max-h-64 overflow-y-auto p-1">
+                <div *ngIf="!cargandoDisponibles && mesasDisponibles.length > 0"
+                    class="grid grid-cols-4 gap-3 max-h-48 overflow-y-auto p-1">
                     <ng-container *ngFor="let m of mesasDisponibles">
-                        <button (click)="toggleMesaSelection(m.id)"
-                            [class.bg-brand-orange]="selectedMesaIds.includes(m.id)"
+                        <!-- Ocultar la mesa preseleccionada del grid (ya se ve arriba) -->
+                        <button *ngIf="!mesaPreseleccionada || m.id !== mesaPreseleccionada.id"
+                            (click)="toggleMesaSelection(m.id)" [class.bg-brand-orange]="selectedMesaIds.includes(m.id)"
                             [class.text-white]="selectedMesaIds.includes(m.id)"
                             [class.border-brand-orange]="selectedMesaIds.includes(m.id)"
                             [class.shadow-md]="selectedMesaIds.includes(m.id)"
@@ -517,6 +658,11 @@
                         </button>
                     </ng-container>
                 </div>
+                <p *ngIf="!cargandoDisponibles && mesasDisponibles.length === 0 && !mesaPreseleccionada"
+                    class="text-slate-400 text-xs text-center py-4">No hay más mesas disponibles.</p>
+                <p *ngIf="!cargandoDisponibles && mesasDisponibles.length > 0 && mesaPreseleccionada"
+                    class="text-[9px] text-slate-400 font-medium">Selecciona una o más mesas adicionales para
+                    juntarlas.</p>
                 <p *ngIf="selectedMesaIds.length > 1" class="text-[10px] font-bold text-brand-orange animate-pulse">
                     * Se unirán las {{ selectedMesaIds.length }} mesas seleccionadas
                 </p>
@@ -543,7 +689,7 @@
                     <span *ngIf="abriendoMesa" class="material-symbols-outlined animate-spin">progress_activity</span>
                     {{ abriendoMesa ? 'Procesando...' : 'Confirmar Apertura' }}
                 </button>
-                <button (click)="showAbrirModal = false"
+                <button (click)="showAbrirModal = false; mesaPreseleccionada = null"
                     class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest py-2">Cancelar</button>
             </div>
         </div>
