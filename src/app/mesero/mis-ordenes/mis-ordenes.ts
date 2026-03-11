@@ -59,12 +59,12 @@ export class MisOrdenes implements OnInit {
             next: (res) => {
                 this.ordenes = res.error ? [] : res.ordenes;
                 this.isLoading = false;
-                this.cdr.detectChanges();
+                this.cdr.markForCheck();
             },
             error: () => {
                 this.error = 'Error al cargar órdenes';
                 this.isLoading = false;
-                this.cdr.detectChanges();
+                this.cdr.markForCheck();
             }
         });
     }
@@ -81,10 +81,12 @@ export class MisOrdenes implements OnInit {
                 } else {
                     alert('Error al limpiar historial');
                 }
+                this.cdr.markForCheck();
             },
             error: () => {
                 this.limpiando = false;
                 alert('Error de conexión');
+                this.cdr.markForCheck();
             }
         });
     }
@@ -97,11 +99,11 @@ export class MisOrdenes implements OnInit {
             next: (res) => {
                 this.detalleOrden = res.error ? null : res.orden;
                 this.cargandoDetalle = false;
-                this.cdr.detectChanges();
+                this.cdr.markForCheck();
             },
             error: () => {
                 this.cargandoDetalle = false;
-                this.cdr.detectChanges();
+                this.cdr.markForCheck();
             }
         });
     }
@@ -130,10 +132,12 @@ export class MisOrdenes implements OnInit {
                 this.showCancelarModal = false;
                 this.cancelando = false;
                 this.loadOrdenes();
+                this.cdr.markForCheck();
             },
             error: () => {
                 this.cancelando = false;
                 alert('Error al cancelar la orden');
+                this.cdr.markForCheck();
             }
         });
     }
@@ -141,8 +145,15 @@ export class MisOrdenes implements OnInit {
     completarOrden(orden_id: number): void {
         if (!confirm('¿Completar esta orden y liberar la mesa?')) return;
         this.meseroService.completarOrden(orden_id).subscribe({
-            next: () => { this.showDetalleModal = false; this.loadOrdenes(); },
-            error: () => alert('Error al completar orden')
+            next: () => {
+                this.showDetalleModal = false;
+                this.loadOrdenes();
+                this.cdr.markForCheck();
+            },
+            error: () => {
+                alert('Error al completar orden');
+                this.cdr.markForCheck();
+            }
         });
     }
 
@@ -158,10 +169,12 @@ export class MisOrdenes implements OnInit {
                 } else {
                     alert(res.message || 'Error al cerrar cuenta');
                 }
+                this.cdr.markForCheck();
             },
             error: () => {
                 this.cerrandoCuenta = false;
                 alert('Error de conexión al cerrar cuenta');
+                this.cdr.markForCheck();
             }
         });
     }
@@ -205,10 +218,12 @@ export class MisOrdenes implements OnInit {
                 } else {
                     alert(res.message || 'Error al cancelar producto');
                 }
+                this.cdr.markForCheck();
             },
             error: () => {
                 this.cancelandoItem = false;
                 alert('Error de conexión al cancelar producto');
+                this.cdr.markForCheck();
             }
         });
     }
@@ -232,8 +247,9 @@ export class MisOrdenes implements OnInit {
         }
     }
 
-    formatMonto(n: number): string {
-        return '$' + (n ?? 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    formatMonto(n: any): string {
+        const val = Number(n) || 0;
+        return '$' + val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
     tieneAgotado(comentarios: string): boolean {

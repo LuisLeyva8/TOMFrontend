@@ -105,7 +105,7 @@ export class Caja implements OnInit, OnDestroy {
                 if (!this.showCobrarModal && !this.showTicketModal) {
                     this.loadOrdenesPendientes();
                 }
-            }, 20000);
+            }, 10000); // M-04: Reducido a 10s para sincronizar mejor con el mesero (que usa 5s)
         }
     }
 
