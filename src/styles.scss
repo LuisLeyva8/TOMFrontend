@@ -13,26 +13,36 @@
     --brand-emerald: #10b981;
     --brand-red: #ef4444;
 
-    /* Surface Colors */
-    --bg-light: #F5F7FA;
-    --bg-dark: #111827;
-    --surface-card: #FFFFFF;
-    --surface-card-dark: #1F2937;
+    /* Surface Colors (Light) */
+    --bg-main: #F5F7FA;
+    --bg-card: #FFFFFF;
+    --bg-header: #FFFFFF;
+    --border-main: #e2e8f0;
 
-    /* Text Colors */
+    /* Text Colors (Light) */
     --text-main: #1F2937;
     --text-muted: #6B7280;
     --text-on-brand: #FFFFFF;
 
-    /* Status Colors */
-    --success: #10B981;
-    --warning: #F59E0B;
-    --error: #EF4444;
-    --info: #3B82F6;
-
     /* Semantic Mappings */
     --primary: var(--brand-blue);
     --secondary: var(--brand-orange);
+    --surface-background: var(--bg-main);
+}
+
+.dark {
+    /* Surface Colors (Dark) */
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --bg-header: #1e293b;
+    --border-main: #334155;
+
+    /* Text Colors (Dark) */
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    
+    /* Branding Dark Adjustments */
+    --brand-blue: #475569;
 }
 
 * {
@@ -43,14 +53,22 @@
 
 body {
     font-family: 'Inter', sans-serif;
-    background-color: var(--bg-light);
+    background-color: var(--bg-main);
     color: var(--text-main);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .font-display {
     font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Material Symbols visibility utility */
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+    color: currentColor;
 }
 
 /* Custom Scrollbar */

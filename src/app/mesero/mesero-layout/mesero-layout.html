@@ -24,9 +24,9 @@
 
             <!-- Nav Links (Desktop) -->
             <nav class="hidden lg:flex items-center gap-1">
-                <a *ngFor="let item of navItems" [routerLink]="item.route" routerLinkActive="!text-brand-blue"
-                    class="relative flex items-center gap-2 px-6 py-3 text-slate-500 hover:text-brand-blue transition-all text-xs font-black uppercase tracking-widest group">
-                    <span class="material-symbols-outlined text-[20px]">{{ item.icon }}</span>
+                <a *ngFor="let item of navItems" [routerLink]="item.route" routerLinkActive="!text-brand-orange"
+                    class="relative flex items-center gap-2 px-6 py-3 text-slate-500 dark:text-slate-400 hover:text-brand-orange transition-all text-xs font-black uppercase tracking-widest group">
+                    <span class="material-symbols-outlined text-[22px]">{{ item.icon }}</span>
                     {{ item.label }}
                     <!-- Active Indicator -->
                     <div class="absolute bottom-0 left-6 right-6 h-1 bg-brand-orange scale-x-0 group-hover:scale-x-50 transition-transform duration-300 rounded-full"
@@ -56,7 +56,7 @@
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Ir a...</p>
                         <a *ngFor="let item of navItems" [routerLink]="item.route" (click)="isUserMenuOpen = false"
                             class="flex items-center gap-3 py-3 text-sm text-slate-700 dark:text-slate-200 font-medium">
-                            <span class="material-symbols-outlined text-[20px] text-brand-blue dark:text-blue-400">{{
+                            <span class="material-symbols-outlined text-[20px] text-brand-orange dark:text-brand-orange">{{
                                 item.icon }}</span>
                             {{ item.label }}
                         </a>
