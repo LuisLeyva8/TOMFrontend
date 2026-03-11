@@ -2,6 +2,7 @@ import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../auth/auth';
 import { ThemeService, Theme } from '../../shared/services/theme.service';
+import { NotificationService } from '../../shared/services/notification.service';
 
 @Component({
     selector: 'app-mesero-layout',
@@ -23,7 +24,8 @@ export class MeseroLayout implements OnInit {
         private authService: Auth,
         private router: Router,
         private eRef: ElementRef,
-        public themeService: ThemeService
+        public themeService: ThemeService,
+        private notificationService: NotificationService
     ) { }
 
     @HostListener('document:click', ['$event'])
@@ -43,10 +45,10 @@ export class MeseroLayout implements OnInit {
         const current = this.themeService.currentTheme();
         this.authService.syncThemeOnBackend(current).subscribe({
             next: () => {
-                alert('Preferencia de tema guardada correctamente');
+                this.notificationService.success('Preferencia de tema guardada correctamente');
                 this.isUserMenuOpen = false;
             },
-            error: () => alert('Error al guardar la preferencia de tema')
+            error: () => this.notificationService.error('Error al guardar la preferencia de tema')
         });
     }
 
