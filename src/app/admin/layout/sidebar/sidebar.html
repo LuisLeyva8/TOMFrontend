@@ -38,6 +38,7 @@
         <!-- Quick logout tooltip/menu -->
         <div *ngIf="isUserMenuOpen"
             class="absolute right-4 bottom-[calc(100%-1rem)] mb-2 bg-slate-800 border border-slate-700 rounded shadow-lg p-2 min-w-[150px] z-50">
+            
             <button (click)="logout(); isUserMenuOpen = false"
                 class="w-full text-left text-sm text-red-400 hover:text-red-300 hover:bg-slate-700 p-2 rounded flex items-center gap-2">
                 <span class="material-symbols-outlined text-[16px]">logout</span> Salir

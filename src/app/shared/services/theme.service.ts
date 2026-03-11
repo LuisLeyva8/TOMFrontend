@@ -10,7 +10,7 @@ export class ThemeService {
 
   constructor() {
     this.initTheme();
-    
+
     // Escuchar cambios en la preferencia del sistema operativo
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (this.currentTheme() === 'sistema') {
@@ -20,7 +20,14 @@ export class ThemeService {
   }
 
   public initTheme(): void {
-    const savedTheme = localStorage.getItem('user_theme') as Theme;
+    const roleId = localStorage.getItem('user_role');
+    const storageKey = roleId ? `user_theme_role_${roleId}` : 'user_theme';
+    let savedTheme = localStorage.getItem(storageKey) as Theme;
+
+    if (!savedTheme) {
+        savedTheme = localStorage.getItem('user_theme') as Theme;
+    }
+
     if (savedTheme && ['claro', 'oscuro', 'sistema'].includes(savedTheme)) {
       this.currentTheme.set(savedTheme);
       this.applyThemeClass(savedTheme);
@@ -32,6 +39,13 @@ export class ThemeService {
 
   public setTheme(theme: Theme): void {
     this.currentTheme.set(theme);
+    
+    const roleId = localStorage.getItem('user_role');
+    if (roleId) {
+      localStorage.setItem(`user_theme_role_${roleId}`, theme);
+    }
+    
+    // Always keep fallback updated for unexpected cases or simple syncs
     localStorage.setItem('user_theme', theme);
     this.applyThemeClass(theme);
   }

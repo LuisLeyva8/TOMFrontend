@@ -1,6 +1,7 @@
 import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../auth/auth';
+import { ThemeService, Theme } from '../../shared/services/theme.service';
 
 @Component({
     selector: 'app-mesero-layout',
@@ -21,7 +22,8 @@ export class MeseroLayout implements OnInit {
     constructor(
         private authService: Auth,
         private router: Router,
-        private eRef: ElementRef
+        private eRef: ElementRef,
+        public themeService: ThemeService
     ) { }
 
     @HostListener('document:click', ['$event'])

@@ -160,25 +160,27 @@
                 <!-- Product Table -->
                 <div
                     class="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 shadow-sm border border-slate-100 dark:border-slate-700">
-                    <table class="w-full text-sm">
-                        <thead class="border-b border-slate-100 dark:border-slate-700">
-                            <tr class="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                                <th class="text-left pb-4">Cant</th>
-                                <th class="text-left pb-4">Producto</th>
-                                <th class="text-right pb-4">P. Unitario</th>
-                                <th class="text-right pb-4">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr *ngFor="let item of detalleOrden.items"
-                                class="border-b border-slate-50 dark:border-slate-700/30">
-                                <td class="py-4 font-bold">{{ item.cantidad }}</td>
-                                <td class="py-4 font-medium">{{ item.nombre }}</td>
-                                <td class="py-4 text-right">{{ formatMonto(item.precio) }}</td>
-                                <td class="py-4 text-right font-black">{{ formatMonto(item.subtotal) }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm min-w-[500px]">
+                            <thead class="border-b border-slate-100 dark:border-slate-700">
+                                <tr class="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                    <th class="text-left pb-4">Cant</th>
+                                    <th class="text-left pb-4">Producto</th>
+                                    <th class="text-right pb-4">P. Unitario</th>
+                                    <th class="text-right pb-4">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let item of detalleOrden.items"
+                                    class="border-b border-slate-50 dark:border-slate-700/30">
+                                    <td class="py-4 font-bold">{{ item.cantidad }}</td>
+                                    <td class="py-4 font-medium">{{ item.nombre }}</td>
+                                    <td class="py-4 text-right">{{ formatMonto(item.precio) }}</td>
+                                    <td class="py-4 text-right font-black">{{ formatMonto(item.subtotal) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 

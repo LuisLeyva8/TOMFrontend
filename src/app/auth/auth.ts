@@ -65,7 +65,10 @@ export class Auth {
         tema: tema || 'sistema'
       });
       // Ensure theme is applied right after reading from storage
-      this.themeService.setTheme((tema as Theme) || 'sistema');
+      this.themeService.initTheme();
+      
+      const appliedTheme = this.themeService.currentTheme();
+      this.usuarioActual.update(u => u ? { ...u, tema: appliedTheme } : u);
     } else {
       this.usuarioActual.set(null);
     }

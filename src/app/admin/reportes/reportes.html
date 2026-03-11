@@ -639,9 +639,9 @@
 
                 <!-- ── Cancelaciones y Arqueo (Truncado por brevedad) ── -->
                 <ng-container *ngIf="tipoReporte === 'arqueo_caja' || tipoReporte === 'todos'">
-                    <div>
+                    <div class="overflow-x-auto rounded-lg border border-slate-100 dark:border-slate-700">
                         <table
-                            class="w-full text-left border-collapse min-w-[600px] border border-slate-100 dark:border-slate-700">
+                            class="w-full text-left border-collapse min-w-[600px]">
                             <tr class="bg-slate-50 dark:bg-slate-700/50">
                                 <th class="py-3 px-4 text-xs uppercase text-slate-500">Fecha</th>
                                 <th class="py-3 px-4 text-xs uppercase text-slate-500">Cajero</th>
@@ -665,8 +665,8 @@
 
                 <!-- ── Matriz BC ── -->
                 <ng-container *ngIf="tipoReporte === 'matriz_bc' || tipoReporte === 'todos'">
-                    <div>
-                        <table class="w-full text-left border-collapse border border-slate-100 dark:border-slate-700">
+                    <div class="overflow-x-auto rounded-lg border border-slate-100 dark:border-slate-700">
+                        <table class="w-full text-left border-collapse min-w-[500px]">
                             <tr class="bg-slate-50 dark:bg-slate-700/50">
                                 <th class="py-3 px-4 text-xs uppercase text-slate-500">Producto</th>
                                 <th class="py-3 px-4 text-xs uppercase text-slate-500">Categoría (BC)</th>

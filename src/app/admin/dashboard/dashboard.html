@@ -342,16 +342,16 @@
 <div class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fade-in no-print"
     *ngIf="showOrderModal">
     <div
-        class="bg-white dark:bg-slate-800 rounded-[2.5rem] w-full max-w-xl p-8 shadow-2xl border border-slate-100 dark:border-slate-700 flex flex-col gap-6 animate-slide-up max-h-[90vh] overflow-hidden">
+        class="bg-white dark:bg-slate-800 rounded-3xl sm:rounded-[2.5rem] w-full max-w-xl p-6 sm:p-8 shadow-2xl border border-slate-100 dark:border-slate-700 flex flex-col gap-6 animate-slide-up max-h-[90vh] overflow-hidden">
 
         <!-- Header -->
         <div class="flex justify-between items-start">
             <div class="flex flex-col gap-1">
                 <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Detalles de Orden</span>
-                <h3 class="text-2xl font-black text-brand-blue dark:text-white flex items-center gap-3">
+                <h3 class="text-xl sm:text-2xl font-black text-brand-blue dark:text-white flex items-center gap-2 sm:gap-3">
                     Orden #{{ selectedOrder?.id }}
                     <span *ngIf="selectedOrder" [ngClass]="getEstadoClasses(selectedOrder.estado)"
-                        class="text-[10px] px-3 py-1 rounded-full uppercase tracking-widest">
+                        class="text-[10px] px-2 sm:px-3 py-1 rounded-full uppercase tracking-widest">
                         {{ selectedOrder.estado }}
                     </span>
                 </h3>
@@ -371,7 +371,7 @@
         <div *ngIf="!isFetchingOrder && selectedOrder"
             class="flex flex-col gap-6 overflow-y-auto pr-2 custom-scrollbar">
             <!-- Meta Grid -->
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div
                     class="p-4 rounded-3xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 flex items-center gap-4">
                     <span

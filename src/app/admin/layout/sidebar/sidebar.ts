@@ -2,6 +2,7 @@ import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../../auth/auth';
 import { AiService } from '../../ai.service';
+import { ThemeService, Theme } from '../../../shared/services/theme.service';
 
 interface MenuItem {
   label: string;
@@ -60,7 +61,8 @@ export class Sidebar implements OnInit {
     private authService: Auth,
     private router: Router,
     private eRef: ElementRef,
-    private aiService: AiService
+    private aiService: AiService,
+    public themeService: ThemeService
   ) { }
 
   @HostListener('document:click', ['$event'])
