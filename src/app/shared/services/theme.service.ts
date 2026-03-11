@@ -10,13 +10,28 @@ export class ThemeService {
 
   constructor() {
     this.initTheme();
-    
-    // Escuchar cambios en la preferencia del sistema operativo
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    this.listenSystemTheme();
+  }
+
+  /** Escucha cambios en la preferencia del SO con soporte para WebView legacy */
+  private listenSystemTheme(): void {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+
+    const handler = () => {
       if (this.currentTheme() === 'sistema') {
         this.applyThemeClass('sistema');
       }
-    });
+    };
+
+    // Modern Chrome/WebView
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', handler);
+    } else if (typeof (mq as any).addListener === 'function') {
+      // Legacy Android WebView fallback
+      (mq as any).addListener(handler);
+    }
   }
 
   public initTheme(): void {
@@ -41,14 +56,11 @@ export class ThemeService {
   }
 
   private applyThemeClass(theme: Theme): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
     const isDark =
       theme === 'oscuro' ||
-      (theme === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      (theme === 'sistema' && window.matchMedia?.('(prefers-color-scheme: dark)')?.matches === true);
 
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    document.documentElement.classList.toggle('dark', isDark);
   }
 }

@@ -1,5 +1,8 @@
 # ServiCore — Frontend Angular
 
+[![Docker CI/CD](https://github.com/TU_USUARIO/ServiCore_Frontend/actions/workflows/docker.yml/badge.svg)](https://github.com/TU_USUARIO/ServiCore_Frontend/actions/workflows/docker.yml)
+[![Docker Hub](https://img.shields.io/docker/v/TUUSUARIO/servicore-frontend?label=Docker%20Hub)](https://hub.docker.com/r/TUUSUARIO/servicore-frontend)
+
 ## Descripción
 
 La interfaz web principal de ServiCore, construida con **Angular 21** y **TailwindCSS**. Es un dashboard moderno y responsivo diseñado para cuatro roles:
@@ -212,3 +215,192 @@ Usuario → [App Móvil] → WebView → [Frontend Angular :4200]
                                     ▼
                                 [MariaDB]
 ```
+
+---
+
+## 🐳 Docker — Guía Completa
+
+### Tres modos de ejecución
+
+| Modo | Comando | Descripción |
+|---|---|---|
+| **Desarrollo local** | `npm start` | Sin Docker, recarga en caliente |
+| **Desarrollo Docker** | `docker compose -f docker-compose.dev.yml up --build` | Build local, backend en contenedor |
+| **Producción** | `docker compose up -d` | Imágenes desde Docker Hub |
+
+---
+
+### Modo 1 — Desarrollo Local (sin Docker)
+
+Este flujo **no cambia**. Sigue funcionando exactamente igual:
+
+```bash
+# Instalar dependencias
+npm install
+
+# Iniciar servidor de desarrollo
+npm start
+# → Frontend en http://localhost:4200
+# → Proxy configurado hacia http://localhost:8000 (backend)
+```
+
+---
+
+### Modo 2 — Desarrollo con Docker (build local)
+
+Construye la imagen localmente y levanta todo el stack:
+
+```bash
+# 1. Crear el archivo de variables de entorno
+cp .env.example .env
+# Editar .env con tus valores
+
+# 2. Levantar el stack (construye la imagen)
+docker compose -f docker-compose.dev.yml up --build
+
+# → Frontend en http://localhost:80
+# → Backend en  http://localhost:8000
+# → PhpMyAdmin en http://localhost:8080
+
+# Detener
+docker compose -f docker-compose.dev.yml down
+```
+
+---
+
+### Modo 3 — Producción con Docker Hub
+
+Usa las imágenes pre-construidas publicadas en Docker Hub:
+
+```bash
+# 1. Crear el archivo de variables de entorno
+cp .env.example .env
+# Rellena: DOCKERHUB_USERNAME, DB_PASSWORD, DB_ROOT_PASSWORD, APP_KEY
+
+# 2. Levantar el stack de producción
+docker compose up -d
+
+# → Frontend en http://localhost (puerto 80)
+# → Backend en  http://localhost:8000
+
+# Ver logs en tiempo real
+docker compose logs -f
+
+# Detener
+docker compose down
+
+# Detener y eliminar volúmenes (⚠️ borra la base de datos)
+docker compose down -v
+```
+
+#### Activar PhpMyAdmin en producción (modo debug)
+
+```bash
+docker compose --profile debug up -d
+# → PhpMyAdmin en http://localhost:8080
+```
+
+---
+
+### Variables de Entorno (Docker)
+
+Copia `.env.example` a `.env` y ajusta los valores:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Descripción | Ejemplo |
+|---|---|---|
+| `DOCKERHUB_USERNAME` | Tu usuario de Docker Hub | `luisleyva` |
+| `FRONTEND_PORT` | Puerto del frontend | `80` |
+| `BACKEND_PORT` | Puerto del backend | `8000` |
+| `DB_DATABASE` | Nombre de la base de datos | `servicore` |
+| `DB_USERNAME` | Usuario de BD | `servicore` |
+| `DB_PASSWORD` | Contraseña de BD | `(secreto)` |
+| `DB_ROOT_PASSWORD` | Contraseña root de BD | `(secreto)` |
+| `APP_KEY` | Clave de encriptación Laravel | `base64:...` |
+| `AI_URL` | URL del microservicio IA | `http://backend:8001` |
+
+---
+
+## 🚀 CI/CD — GitHub Actions
+
+### Cómo funciona
+
+Cada **push a la rama `main`** dispara el workflow `.github/workflows/docker.yml` que:
+
+1. Hace checkout del repositorio
+2. Configura Docker Buildx (multi-plataforma)
+3. Se autentica en Docker Hub con los Secrets
+4. Construye la imagen Docker
+5. Publica en Docker Hub con tres tags:
+   - `:latest` — siempre la última versión
+   - `:sha-xxxxxxx` — identificado por commit
+   - `:YYYYMMDD-HHmm` — identificado por fecha
+
+### Paso 1 — Crear repositorio en Docker Hub
+
+1. Ve a **[hub.docker.com](https://hub.docker.com)** e inicia sesión
+2. Haz clic en **"Create Repository"**
+3. Nombre: `servicore-frontend`
+4. Visibilidad: **Public** (o Private si prefieres)
+5. Haz clic en **"Create"**
+
+Repite para el backend: `servicore-backend`
+
+### Paso 2 — Crear Access Token en Docker Hub
+
+1. En Docker Hub ve a: **Account Settings → Security → New Access Token**
+2. Nombre: `github-actions-servicore`
+3. Permisos: **Read & Write**
+4. Copia el token generado (solo se muestra una vez)
+
+### Paso 3 — Configurar Secrets en GitHub
+
+1. Ve a tu repositorio en GitHub
+2. Navega a: **Settings → Secrets and variables → Actions**
+3. Crea los siguientes **Repository secrets**:
+
+| Secret | Valor |
+|---|---|
+| `DOCKERHUB_USERNAME` | Tu nombre de usuario en Docker Hub |
+| `DOCKERHUB_TOKEN` | El Access Token generado en el paso anterior |
+
+### Paso 4 — Hacer push a main
+
+```bash
+git add .
+git commit -m "feat: add Docker and CI/CD infrastructure"
+git push origin main
+```
+
+El workflow se ejecutará automáticamente. Puedes ver el progreso en:
+**GitHub → Actions → Build & Push Docker Image**
+
+---
+
+## 📦 Arquitectura de Contenedores
+
+```
+┌─────────────────────────────────────────────────────┐
+│                   Red Docker Interna                │
+│                                                     │
+│  ┌──────────────┐     proxy /api/*     ┌──────────┐ │
+│  │   Frontend   │ ──────────────────►  │ Backend  │ │
+│  │  (nginx:80)  │                      │ (php:80) │ │
+│  └──────────────┘                      └──────────┘ │
+│         ▲                                    │      │
+│         │                                    ▼      │
+│      Browser                           ┌──────────┐ │
+│    (puerto 80)                         │  MariaDB │ │
+│                                        └──────────┘ │
+└─────────────────────────────────────────────────────┘
+```
+
+El nginx del frontend actúa como proxy reverso:
+- Peticiones a `/api/*` → backend interno (sin CORS)
+- Peticiones a `/sanctum/*` → backend interno
+- Todo lo demás → Angular SPA (`index.html`)
+
+---

@@ -1,5 +1,5 @@
 import { environment } from '../../environments/environment';
-import { Injectable, signal, WritableSignal, inject } from '@angular/core';
+import { Injectable, signal, WritableSignal, inject, NgZone } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
@@ -38,16 +38,22 @@ export class Auth {
 
   private themeService = inject(ThemeService);
 
-  constructor(private http: HttpClient, private router: Router) {
+  constructor(private http: HttpClient, private router: Router, private ngZone: NgZone) {
     this.initInactivityTracking();
     this.refreshUserFromStorage();
 
     // Revisar validez del token e inactividad periódicamente
-    setInterval(() => {
-      this.checkTokenValidity();
-      this.checkAdminInactivity();
-      this.handleTokenRefresh();
-    }, environment.sessionTimeouts.tokenRefreshIntervalMs);
+    // Usamos runOutsideAngular para no disparar CD en cada tick, y ngZone.run() cuando
+    // se necesita actualizar el estado (e.g. forceLogout).
+    this.ngZone.runOutsideAngular(() => {
+      setInterval(() => {
+        this.ngZone.run(() => {
+          this.checkTokenValidity();
+          this.checkAdminInactivity();
+          this.handleTokenRefresh();
+        });
+      }, environment.sessionTimeouts.tokenRefreshIntervalMs);
+    });
   }
 
   public refreshUserFromStorage(): void {
@@ -86,7 +92,9 @@ export class Auth {
   }
 
   private initInactivityTracking(): void {
-    const events = ['mousedown', 'mousemove', 'keypress', 'touchstart', 'scroll'];
+    if (typeof document === 'undefined') return;
+    // Incluimos eventos táctiles explícitamente para WebView en móvil
+    const events = ['touchstart', 'touchmove', 'touchend', 'click', 'keypress', 'scroll'];
     events.forEach(ev => {
       document.addEventListener(ev, () => {
         if (this.isLoggedIn()) {

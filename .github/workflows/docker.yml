@@ -1,0 +1,81 @@
+# ════════════════════════════════════════════════════════════════════════════
+#  GitHub Actions — CI/CD Pipeline
+#  Trigger: push a la rama `main`
+#  Acción:  construir y publicar imagen Docker en Docker Hub
+#
+#  Secrets necesarios en el repositorio GitHub:
+#    - DOCKERHUB_USERNAME  → tu usuario de Docker Hub
+#    - DOCKERHUB_TOKEN     → Access Token generado en Docker Hub
+# ════════════════════════════════════════════════════════════════════════════
+
+name: Build & Push Docker Image
+
+on:
+  push:
+    branches:
+      - main
+  # Permite ejecutar el workflow manualmente desde GitHub Actions UI
+  workflow_dispatch:
+
+env:
+  # Nombre de la imagen en Docker Hub: usuario/nombre-proyecto
+  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/servicore-frontend
+
+jobs:
+  build-and-push:
+    name: Build & Push to Docker Hub
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout del código ──────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Configurar Docker Buildx (soporte multi-plataforma y caché) ──
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # ── 3. Autenticarse en Docker Hub ───────────────────────────────────
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # ── 4. Extraer metadatos (tags y labels) ────────────────────────────
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            # Tag :latest en cada push a main
+            type=raw,value=latest,enable={{is_default_branch}}
+            # Tag con SHA corto del commit (ej: sha-a1b2c3d)
+            type=sha,prefix=sha-,format=short
+            # Tag con fecha y hora (ej: 20260311-1247)
+            type=raw,value={{date 'YYYYMMDD-HHmm'}}
+
+      # ── 5. Construir y publicar la imagen ───────────────────────────────
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Caché de capas para acelerar builds subsiguientes
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # Plataformas soportadas
+          platforms: linux/amd64,linux/arm64
+
+      # ── 6. Resumen del build ─────────────────────────────────────────────
+      - name: Print image details
+        run: |
+          echo "✅ Imagen publicada exitosamente en Docker Hub"
+          echo "📦 Imagen: ${{ env.IMAGE_NAME }}"
+          echo "🏷️  Tags:"
+          echo "${{ steps.meta.outputs.tags }}" | tr ',' '\n' | sed 's/^/   - /'
+          echo "🔗 URL: https://hub.docker.com/r/${{ env.IMAGE_NAME }}"

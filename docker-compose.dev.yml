@@ -1,0 +1,99 @@
+# ════════════════════════════════════════════════════════════════════════════
+#  docker-compose.dev.yml — Stack de DESARROLLO con Docker
+#  Construye las imágenes localmente (sin bajar de Docker Hub)
+#
+#  USO:
+#    docker compose -f docker-compose.dev.yml up --build
+#    docker compose -f docker-compose.dev.yml down
+#
+#  DIFERENCIAS CON PRODUCCIÓN:
+#    - Construye imágenes localmente con `build: .`
+#    - Modo debug activo (`APP_DEBUG: "true"`)
+#    - Hot-reload disponible en el frontend vía `ng serve`
+#    - PhpMyAdmin activo por defecto (sin necesidad de --profile)
+# ════════════════════════════════════════════════════════════════════════════
+
+services:
+
+  # ── Frontend Angular — build local ──────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production       # Usa la etapa final (nginx)
+    container_name: servicore-frontend-dev
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      AI_URL: http://backend:8001
+    networks:
+      - servicore-dev-network
+    depends_on:
+      - backend
+
+  # ── Backend Laravel — imagen desde Docker Hub o build local ──────────────
+  # Comenta la línea `image:` y descomenta `build:` si tienes el código local
+  backend:
+    image: ${DOCKERHUB_USERNAME:-luisleyva}/servicore-backend:latest
+    # build:
+    #   context: ../ServiCore_Backend    # ruta relativa al backend local
+    #   dockerfile: Dockerfile
+    container_name: servicore-backend-dev
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    environment:
+      APP_ENV: local
+      APP_KEY: ${APP_KEY:-base64:ChangeThisKeyToSomethingSecure=}
+      APP_DEBUG: "true"
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-servicore}
+      DB_USERNAME: ${DB_USERNAME:-servicore}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+    networks:
+      - servicore-dev-network
+    depends_on:
+      - database
+
+  # ── Base de datos MariaDB ─────────────────────────────────────────────────
+  database:
+    image: mariadb:10.11-jammy
+    container_name: servicore-db-dev
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-servicore}
+      MYSQL_USER: ${DB_USERNAME:-servicore}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootsecret}
+    volumes:
+      - db-dev-data:/var/lib/mysql
+    networks:
+      - servicore-dev-network
+
+  # ── PhpMyAdmin ────────────────────────────────────────────────────────────
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: servicore-phpmyadmin-dev
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: database
+      PMA_USER: ${DB_USERNAME:-servicore}
+      PMA_PASSWORD: ${DB_PASSWORD:-secret}
+    networks:
+      - servicore-dev-network
+    depends_on:
+      - database
+
+# ─── Volúmenes ────────────────────────────────────────────────────────────────
+volumes:
+  db-dev-data:
+    driver: local
+
+# ─── Red interna ─────────────────────────────────────────────────────────────
+networks:
+  servicore-dev-network:
+    driver: bridge

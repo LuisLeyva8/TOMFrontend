@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CocinaService, CocinaData } from '../cocina.service';
 import { InventarioService } from '../../admin/inventario/inventario.service';
 import { AiService, WasteAlertResponse } from '../../admin/ai.service';
@@ -48,6 +48,7 @@ export class Ordenes implements OnInit, OnDestroy {
   constructor(
     private cocinaService: CocinaService,
     private cdr: ChangeDetectorRef,
+    private ngZone: NgZone,
     private inventarioService: InventarioService,
     private aiService: AiService,
     private productsService: ProductsService
@@ -179,11 +180,14 @@ export class Ordenes implements OnInit, OnDestroy {
   }
 
   startAutoRefresh() {
-    this.intervalId = setInterval(() => {
-      if (this.autoRefreshEnabled && !this.loading) {
-        this.loadData();
-      }
-    }, 5000);
+    // runOutsideAngular para evitar que el tick del timer dispare CD en WebView
+    this.intervalId = this.ngZone.runOutsideAngular(() =>
+      setInterval(() => {
+        if (this.autoRefreshEnabled && !this.loading) {
+          this.ngZone.run(() => this.loadData());
+        }
+      }, 5000)
+    );
   }
 
   stopAutoRefresh() {

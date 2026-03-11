@@ -84,8 +84,10 @@ export class MesasMesero implements OnInit, OnDestroy {
 
     ngOnInit(): void {
         this.loadMesas();
-        // Auto-refresh automático cada 5 segundos
-        this.autoRefreshInterval = setInterval(() => this.loadMesas(true), 5000);
+        // Auto-refresh cada 5 segundos — runOutsideAngular evita ciclos de CD innecesarios en WebView
+        this.autoRefreshInterval = this.ngZone.runOutsideAngular(() =>
+            setInterval(() => this.ngZone.run(() => this.loadMesas(true)), 5000)
+        );
     }
 
     ngOnDestroy(): void {

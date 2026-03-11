@@ -1,0 +1,114 @@
+# ════════════════════════════════════════════════════════════════════════════
+#  docker-compose.yml — Stack de PRODUCCIÓN
+#  Usa las imágenes publicadas en Docker Hub
+#
+#  USO:
+#    docker compose up -d
+#    docker compose down
+#    docker compose logs -f
+#
+#  REQUISITOS:
+#    - Crear archivo .env con las variables indicadas abajo
+#    - Tener un repositorio en Docker Hub con la imagen del backend
+# ════════════════════════════════════════════════════════════════════════════
+
+services:
+
+  # ── Frontend Angular (imagen desde Docker Hub) ───────────────────────────
+  frontend:
+    image: ${DOCKERHUB_USERNAME}/servicore-frontend:latest
+    container_name: servicore-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    environment:
+      # URL del AI service (el backend Laravel es proxy interno vía nginx)
+      AI_URL: ${AI_URL:-http://backend:8001}
+    networks:
+      - servicore-network
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ── Backend Laravel (imagen desde Docker Hub) ────────────────────────────
+  backend:
+    image: ${DOCKERHUB_USERNAME}/servicore-backend:latest
+    container_name: servicore-backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-8000}:80"
+    environment:
+      APP_ENV: production
+      APP_KEY: ${APP_KEY}
+      APP_DEBUG: "false"
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-servicore}
+      DB_USERNAME: ${DB_USERNAME:-servicore}
+      DB_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - servicore-network
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ── Base de datos MariaDB ─────────────────────────────────────────────────
+  database:
+    image: mariadb:10.11-jammy
+    container_name: servicore-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-servicore}
+      MYSQL_USER: ${DB_USERNAME:-servicore}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - servicore-network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ── PhpMyAdmin (opcional, desactivar en producción) ───────────────────────
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: servicore-phpmyadmin
+    restart: unless-stopped
+    profiles:
+      - debug           # Solo se inicia con: docker compose --profile debug up
+    ports:
+      - "${PMA_PORT:-8080}:80"
+    environment:
+      PMA_HOST: database
+      PMA_USER: ${DB_USERNAME:-servicore}
+      PMA_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - servicore-network
+    depends_on:
+      - database
+
+# ─── Volúmenes ────────────────────────────────────────────────────────────────
+volumes:
+  db-data:
+    driver: local
+
+# ─── Red interna ─────────────────────────────────────────────────────────────
+networks:
+  servicore-network:
+    driver: bridge

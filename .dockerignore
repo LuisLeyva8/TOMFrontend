@@ -1,0 +1,45 @@
+# ─── Dependencias ────────────────────────────────────────────────────────────
+node_modules/
+
+# ─── Build outputs ───────────────────────────────────────────────────────────
+dist/
+.angular/
+
+# ─── Control de versiones ────────────────────────────────────────────────────
+.git/
+.gitignore
+
+# ─── Archivos de desarrollo / logs ───────────────────────────────────────────
+*.log
+build_output*.txt
+curl_out.txt
+main.js.map
+recover_ts.js
+remove_ngzone.js
+fix-zone.js
+
+# ─── Proyectos relacionados (no pertenecen a este contenedor) ─────────────────
+ServiCoreMobile/
+mobile/
+
+# ─── Entornos locales (no deben llegar a la imagen) ──────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ─── Documentación y metadatos ───────────────────────────────────────────────
+README.md
+*.md
+CHANGELOG*
+
+# ─── IDE y editores ──────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ─── Tests ───────────────────────────────────────────────────────────────────
+coverage/
+.nyc_output/

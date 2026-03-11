@@ -14,6 +14,12 @@
   <!-- Material Symbols -->
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
     rel="stylesheet" />
+  <!--
+    env-config.js: generado por docker-entrypoint.sh en runtime.
+    Expone window.__env = { backendUrl, aiUrl } antes de que Angular arranque.
+    En ng serve local, el archivo no existe y los environments usan sus fallbacks.
+  -->
+  <script src="assets/env-config.js" onerror="window.__env=window.__env||{}"></script>
 </head>
 
 <body>
