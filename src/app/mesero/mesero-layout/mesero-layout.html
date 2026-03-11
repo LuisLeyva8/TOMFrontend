@@ -4,7 +4,7 @@
 
     <!-- Top Nav -->
     <header
-        class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-50 shadow-sm">
+        class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 shadow-sm">
         <div
             class="max-w-[1440px] mx-auto px-2 sm:px-4 md:px-8 min-h-[4.5rem] flex flex-wrap items-center justify-between gap-2 sm:gap-6 py-2 sm:py-3">
 
@@ -16,7 +16,7 @@
                 </div>
                 <div class="flex flex-col leading-tight">
                     <span
-                        class="text-brand-blue dark:text-white font-display font-bold text-lg tracking-tight">ServiCore</span>
+                        class="text-white font-display font-bold text-lg tracking-tight">ServiCore</span>
                     <span class="text-brand-orange text-[10px] font-bold uppercase tracking-widest">Panel de
                         Mesero</span>
                 </div>
@@ -24,8 +24,8 @@
 
             <!-- Nav Links (Desktop) -->
             <nav class="hidden lg:flex items-center gap-1">
-                <a *ngFor="let item of navItems" [routerLink]="item.route" routerLinkActive="!text-brand-orange"
-                    class="relative flex items-center gap-2 px-6 py-3 text-slate-500 dark:text-slate-400 hover:text-brand-orange transition-all text-xs font-black uppercase tracking-widest group">
+                <a *ngFor="let item of navItems" [routerLink]="item.route" routerLinkActive="!text-white"
+                    class="relative flex items-center gap-2 px-6 py-3 text-brand-orange hover:text-white transition-all text-xs font-black uppercase tracking-widest group">
                     <span class="material-symbols-outlined text-[22px]">{{ item.icon }}</span>
                     {{ item.label }}
                     <!-- Active Indicator -->
@@ -37,9 +37,9 @@
             <!-- User Section -->
             <div class="flex items-center gap-4 relative">
                 <div class="hidden sm:flex flex-col items-end leading-none">
-                    <span class="text-slate-900 dark:text-white text-sm font-bold">{{ userName }}</span>
+                    <span class="text-white text-sm font-bold">{{ userName }}</span>
                     <span
-                        class="text-slate-400 dark:text-slate-500 text-[11px] font-medium uppercase tracking-tighter">Servicio
+                        class="text-slate-300 text-[11px] font-medium uppercase tracking-tighter">Servicio
                         en Mesa</span>
                 </div>
 
