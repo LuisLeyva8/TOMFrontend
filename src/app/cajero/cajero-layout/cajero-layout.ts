@@ -40,6 +40,17 @@ export class CajeroLayout implements OnInit {
         this.userInitials = name.substring(0, 1).toUpperCase();
     }
 
+    saveTheme(): void {
+        const current = this.themeService.currentTheme();
+        this.authService.syncThemeOnBackend(current).subscribe({
+            next: () => {
+                alert('Preferencia de tema guardada correctamente');
+                this.isUserMenuOpen = false;
+            },
+            error: () => alert('Error al guardar la preferencia de tema')
+        });
+    }
+
     logout(): void {
         this.authService.logout().subscribe({
             next: () => this.router.navigate(['/login']),
