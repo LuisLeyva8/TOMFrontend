@@ -36,6 +36,10 @@ export class ThemeService {
     this.applyThemeClass(theme);
   }
 
+  public syncTheme(): void {
+    this.initTheme();
+  }
+
   private applyThemeClass(theme: Theme): void {
     const isDark =
       theme === 'oscuro' ||
