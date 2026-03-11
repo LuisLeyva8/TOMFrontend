@@ -12,9 +12,14 @@
 
     <!-- ── Header ──────────────────────────────────────────────────────────── -->
     <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-            <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-800 dark:text-white">Control de Inventario</h2>
-            <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Gestión de insumos, stock y movimientos de almacén.</p>
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+                <span class="material-symbols-outlined text-[28px]">shelves</span>
+            </div>
+            <div>
+                <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-800 dark:text-white">Control de Inventario</h2>
+                <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Gestión de insumos, stock y movimientos de almacén.</p>
+            </div>
         </div>
         <button (click)="abrirModalCrear()" id="btn-nuevo-item"
             class="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-semibold shadow-sm transition-all hover:shadow-md active:scale-95">
