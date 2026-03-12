@@ -72,6 +72,7 @@ export interface DailySpecial {
     descripcion: string;
     ingredientes_clave: string[];
     precio_sugerido?: number;
+    imagen?: string;
 }
 
 export interface WasteAlertRequest {
@@ -87,6 +88,19 @@ export interface WasteAlertResponse {
     promotions: string[];
     daily_specials: DailySpecial[];
     tip?: string;
+}
+
+// ─── Sugerencias del Chef ───────────────────────────────────────────────────
+
+export interface ChefSuggestion {
+    id: number;
+    nombre: string;
+    descripcion: string;
+    precio: number;
+    categoria: string;
+    imagen?: string | null;
+    status: 'pending' | 'accepted' | 'rejected';
+    created_at?: string;
 }
 
 // ─── Cache keys ──────────────────────────────────────────────────────────────
@@ -121,6 +135,7 @@ function clearCache(key: string): void {
 export class AiService {
 
     private readonly aiUrl = environment.api.ai;
+    private readonly apiUrl = environment.apiUrl + '/api/suggestions';
 
     constructor(private http: HttpClient) { }
 
@@ -211,6 +226,24 @@ export class AiService {
 
     /** Limpia el cache de desperdicios para forzar una nueva consulta. */
     clearWasteCache(): void { clearCache('waste'); }
+
+    // ── 4. Sugerencias del Chef ──────────────────────────────────────────────
+    
+    getSuggestions(): Observable<{ error: boolean, suggestions: ChefSuggestion[] }> {
+        return this.http.get<{ error: boolean, suggestions: ChefSuggestion[] }>(this.apiUrl, { withCredentials: true });
+    }
+
+    createSuggestion(suggestion: any): Observable<any> {
+        return this.http.post<any>(this.apiUrl, suggestion, { withCredentials: true });
+    }
+
+    acceptSuggestion(id: number): Observable<any> {
+        return this.http.post<any>(`${this.apiUrl}/${id}/accept`, {}, { withCredentials: true });
+    }
+
+    rejectSuggestion(id: number): Observable<any> {
+        return this.http.post<any>(`${this.apiUrl}/${id}/reject`, {}, { withCredentials: true });
+    }
 
     /** Verifica que el microservicio de IA esté activo. */
     healthCheck(): Observable<{ status: string; service: string }> {

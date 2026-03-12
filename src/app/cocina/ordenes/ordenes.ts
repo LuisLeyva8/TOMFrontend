@@ -122,18 +122,20 @@ export class Ordenes implements OnInit, OnDestroy {
 
   sugerirEspecialAlAdmin(recipe: any, index: number) {
     this.aiMenuAddingId = index;
-    const formData = new FormData();
-    formData.append('nombre', 'Especial IA: ' + recipe.nombre);
-    formData.append('descripcion', recipe.descripcion + ' [Ingredientes: ' + recipe.ingredientes_clave.join(', ') + ']');
-    formData.append('precio', (recipe.precio_sugerido || Object.keys(recipe).length * 10).toString());
-    formData.append('categoria', 'comida');
-    formData.append('habilitado', '0'); // Se añade inhabilitado para que el administrador lo autorice
+    
+    const suggestion = {
+      nombre: 'Especial IA: ' + recipe.nombre,
+      descripcion: recipe.descripcion + ' [Ingredientes: ' + recipe.ingredientes_clave.join(', ') + ']',
+      precio: parseFloat(recipe.precio_sugerido || (Object.keys(recipe).length * 10).toString()),
+      categoria: 'comida',
+      imagen: recipe.imagen || null
+    };
 
-    this.productsService.createProduct(formData).subscribe({
+    this.aiService.createSuggestion(suggestion).subscribe({
       next: (res) => {
         this.aiMenuAddingId = null;
         if (!res.error) {
-          this.abrirAlert('Notificación Enviada', 'La sugerencia del especial "' + recipe.nombre + '" ha sido enviada al administrador para su revisión y activación.', 'info');
+          this.abrirAlert('Sugerencia Enviada', 'La propuesta "' + recipe.nombre + '" ha sido enviada al administrador para su aprobación por que queremos que el admin acepte o los elimine.', 'info');
         } else {
           this.abrirAlert('Error', res.message, 'danger');
         }
@@ -141,7 +143,7 @@ export class Ordenes implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.aiMenuAddingId = null;
-        this.abrirAlert('Error al Conectar', 'No se pudo enviar la recomendación, revisa tu conexión', 'danger');
+        this.abrirAlert('Error al Conectar', 'No se pudo enviar la sugerencia, revisa tu conexión', 'danger');
         this.cdr.detectChanges();
       }
     });

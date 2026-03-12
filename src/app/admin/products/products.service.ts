@@ -11,6 +11,7 @@ export interface Product {
     categoria: string;
     imagen?: string | null;
     habilitado: number;
+    show_in_menu: number;
 }
 
 export interface ProductsResponse {
@@ -32,17 +33,21 @@ export class ProductsService {
         return this.http.get<ProductsResponse>(this.apiUrl, { withCredentials: true });
     }
 
-    createProduct(formData: FormData): Observable<any> {
-        return this.http.post<any>(this.apiUrl, formData, { withCredentials: true });
+    createProduct(product: any): Observable<any> {
+        return this.http.post<any>(this.apiUrl, product, { withCredentials: true });
     }
 
-    updateProduct(formData: FormData): Observable<any> {
-        const id = formData.get('id');
-        return this.http.post<any>(`${this.apiUrl}/${id}`, formData, { withCredentials: true });
+    updateProduct(product: any): Observable<any> {
+        const id = product.id;
+        return this.http.post<any>(`${this.apiUrl}/${id}`, product, { withCredentials: true });
     }
 
     toggleProduct(id: number, habilitado: number): Observable<any> {
         return this.http.post<any>(`${this.apiUrl}/${id}/toggle`, { habilitado }, { withCredentials: true });
+    }
+
+    toggleMenuProduct(id: number, show_in_menu: number): Observable<any> {
+        return this.http.post<any>(`${this.apiUrl}/${id}/toggle-menu`, { show_in_menu }, { withCredentials: true });
     }
 
     deleteProduct(id: number): Observable<any> {

@@ -1,4 +1,4 @@
-<div class="flex flex-col h-full overflow-hidden relative">
+<div class="flex flex-col relative">
     <!-- Top Header -->
     <div
         class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 sticky top-0 bg-background-light dark:bg-background-dark z-10 pt-2 pb-4 border-b border-slate-200 dark:border-slate-800">
@@ -33,7 +33,7 @@
     </div>
 
     <!-- Tab Content: Negocio -->
-    <div *ngIf="activeTab === 'negocio'" class="flex-1 overflow-y-auto pb-8 animate-fade-in">
+    <div *ngIf="activeTab === 'negocio'" class="flex-1 pb-8 animate-fade-in">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
             <!-- Logo Upload Section -->
@@ -210,7 +210,7 @@
     </div>
 
     <!-- Tab Content: Perfil -->
-    <div *ngIf="activeTab === 'perfil'" class="flex-1 overflow-y-auto pb-8 animate-fade-in">
+    <div *ngIf="activeTab === 'perfil'" class="flex-1 pb-8 animate-fade-in">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             <!-- Theme Selection -->
@@ -342,7 +342,7 @@
     </div>
 
     <!-- Tab Content: Mesas -->
-    <div *ngIf="activeTab === 'mesas'" class="flex-1 overflow-y-auto pb-8 animate-fade-in">
+    <div *ngIf="activeTab === 'mesas'" class="flex-1 pb-8 animate-fade-in">
         <!-- Placeholder for table management component or inline CRUD -->
         <app-gestion-mesas></app-gestion-mesas>
     </div>

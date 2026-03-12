@@ -162,6 +162,24 @@ export class Products implements OnInit {
         });
     }
 
+    toggleMenu(producto: Product) {
+        const newState = producto.show_in_menu === 1 ? 0 : 1;
+        producto.show_in_menu = newState;
+
+        this.productsService.toggleMenuProduct(producto.id, newState).subscribe({
+            next: (res) => {
+                if (res.error) {
+                    producto.show_in_menu = newState === 1 ? 0 : 1;
+                    alert(res.message);
+                }
+            },
+            error: () => {
+                producto.show_in_menu = newState === 1 ? 0 : 1;
+                alert('Error al actualizar visibilidad en menú');
+            }
+        });
+    }
+
     deleteProduct(producto: Product) {
         this.requestConfirmation(
             'Eliminar Producto',
@@ -215,7 +233,9 @@ export class Products implements OnInit {
             this.selectedImageFile = file;
             const reader = new FileReader();
             reader.onload = () => {
-                this.imagePreviewUrl = reader.result as string;
+                const base64String = reader.result as string;
+                this.imagePreviewUrl = base64String;
+                this.newProduct.imagen = base64String; // Store Base64 in the product object
                 this.cdr.detectChanges();
             };
             reader.readAsDataURL(file);
@@ -223,10 +243,10 @@ export class Products implements OnInit {
     }
 
     removeImage(event: Event) {
-        event.stopPropagation(); // Evitar abrir el explorador de archivos
+        event.stopPropagation();
         this.selectedImageFile = null;
         this.imagePreviewUrl = null;
-        this.newProduct.imagen = null; // En caso de que se haya cargado una via DB
+        this.newProduct.imagen = null;
         this.cdr.detectChanges();
     }
 
@@ -238,24 +258,14 @@ export class Products implements OnInit {
 
         this.isSaving = true;
 
-        const formData = new FormData();
-        if (this.isEditing && this.newProduct.id) formData.append('id', this.newProduct.id.toString());
-
-        formData.append('nombre', this.newProduct.nombre);
-        formData.append('descripcion', this.newProduct.descripcion || '');
-        formData.append('precio', this.newProduct.precio.toString());
-        formData.append('categoria', this.newProduct.categoria || 'general');
-
-        if (this.selectedImageFile) {
-            formData.append('imagen', this.selectedImageFile);
-        } else if (this.isEditing && !this.imagePreviewUrl) {
-            // Si no hay imagen seleccionada y tampoco hay preview, significa que la borraron
-            formData.append('remove_imagen', 'true');
-        }
+        const productData = {
+            ...this.newProduct,
+            remove_imagen: !this.imagePreviewUrl && this.isEditing
+        };
 
         const request$ = this.isEditing
-            ? this.productsService.updateProduct(formData)
-            : this.productsService.createProduct(formData);
+            ? this.productsService.updateProduct(productData)
+            : this.productsService.createProduct(productData);
 
         request$.subscribe({
             next: (res) => {
@@ -263,7 +273,7 @@ export class Products implements OnInit {
                     alert(res.message);
                 } else {
                     this.closeAddModal();
-                    this.loadProducts(); // re-fetch to get correctly assigned IDs and categories
+                    this.loadProducts();
                 }
                 this.isSaving = false;
             },

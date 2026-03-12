@@ -43,6 +43,8 @@ import { AiPanel } from "./admin/ai-panel/ai-panel";
 import { Configuracion } from "./admin/settings/settings";
 import { GestionMesas } from "./admin/settings/components/gestion-mesas/gestion-mesas";
 import { NotificationComponent } from "./shared/components/notification/notification";
+import { PublicMenu } from "./public-menu/public-menu";
+import { DigitalMenu } from "./admin/digital-menu/digital-menu";
 import { Promociones } from "./admin/promociones/promociones";
 import { PromocionesMe } from "./mesero/promociones/promociones-mesero";
 
@@ -77,8 +79,6 @@ import { PromocionesMe } from "./mesero/promociones/promociones-mesero";
     Configuracion,
     GestionMesas,
     NotificationComponent,
-    Promociones,
-    PromocionesMe,
   ],
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule],
   providers: [

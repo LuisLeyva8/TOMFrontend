@@ -3,7 +3,7 @@ import { DashboardService, DashboardStats, RendimientoStats } from './dashboard.
 import { MeseroService, DetalleOrden } from '../../mesero/mesero.service';
 import { InventarioService } from '../inventario/inventario.service';
 import { ProductsService, Product } from '../products/products.service';
-import { AiService } from '../ai.service';
+import { AiService, ChefSuggestion } from '../ai.service';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -19,8 +19,9 @@ export class Dashboard implements OnInit, OnDestroy {
   isBackgroundLoading = false; // Soft reload state
   error = '';
 
-  // AI Pending Review
-  aiSpecialsPending: Product[] = [];
+  // Suggestions Review
+  chefSuggestions: ChefSuggestion[] = [];
+  isProcessingSuggestion = false;
 
   // Modal State
   showOrderModal = false;
@@ -52,16 +53,49 @@ export class Dashboard implements OnInit, OnDestroy {
     this.setupAutoRefresh();
     this.triggerAIPredictions();
     if (this.aiEnabled) {
-      this.checkAiRecommendations();
+      this.loadChefSuggestions();
     }
   }
 
-  checkAiRecommendations() {
-    this.productsService.getProducts().subscribe(res => {
-      if (res.productos) {
-        this.aiSpecialsPending = res.productos.filter(p =>
-          p.nombre.includes('Especial IA:') && p.habilitado === 0
-        );
+  loadChefSuggestions() {
+    this.aiService.getSuggestions().subscribe((res: any) => {
+      if (!res.error) {
+        this.chefSuggestions = res.suggestions;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  aceptarSugerencia(id: number) {
+    this.isProcessingSuggestion = true;
+    this.aiService.acceptSuggestion(id).subscribe({
+      next: (res: any) => {
+        this.isProcessingSuggestion = false;
+        if (!res.error) {
+          this.loadChefSuggestions();
+          this.loadStats(true); // Actualizar KPIs si es necesario
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.isProcessingSuggestion = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  rechazarSugerencia(id: number) {
+    this.isProcessingSuggestion = true;
+    this.aiService.rejectSuggestion(id).subscribe({
+      next: (res: any) => {
+        this.isProcessingSuggestion = false;
+        if (!res.error) {
+          this.loadChefSuggestions();
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.isProcessingSuggestion = false;
         this.cdr.detectChanges();
       }
     });
@@ -172,12 +206,12 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   getCategoryColor(index: number): string {
-    const colors = ['bg-primary', 'bg-blue-500', 'bg-emerald-500', 'bg-yellow-500', 'bg-purple-500'];
-    return colors[index % colors.length];
+    const colors = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'];
+    return 'bg-' + colors[index % colors.length];
   }
 
   getCategoryHex(index: number): string {
-    const colors = ['#1E2A4A', '#3b82f6', '#10b981', '#eab308', '#a855f7'];
+    const colors = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#a855f7'];
     return colors[index % colors.length];
   }
 

@@ -65,7 +65,10 @@ export class Auth {
         tema: tema || 'sistema'
       });
       // Ensure theme is applied right after reading from storage
-      this.themeService.setTheme((tema as Theme) || 'sistema');
+      this.themeService.initTheme();
+      
+      const appliedTheme = this.themeService.currentTheme();
+      this.usuarioActual.update(u => u ? { ...u, tema: appliedTheme } : u);
     } else {
       this.usuarioActual.set(null);
     }
@@ -80,6 +83,10 @@ export class Auth {
       localStorage.setItem('user_photo', photoUrl);
     }
     if (data.tema) {
+      const roleId = localStorage.getItem('user_role');
+      if (roleId) {
+        localStorage.setItem(`user_theme_role_${roleId}`, data.tema);
+      }
       localStorage.setItem('user_theme', data.tema);
     }
     this.refreshUserFromStorage();
@@ -162,6 +169,8 @@ export class Auth {
           }
 
           if (response.user?.tema) {
+            const roleId = response.categoria_id.toString();
+            localStorage.setItem(`user_theme_role_${roleId}`, response.user.tema);
             localStorage.setItem('user_theme', response.user.tema);
           }
 
@@ -174,6 +183,9 @@ export class Auth {
             foto_perfil: photoUrl || undefined,
             tema: response.user?.tema || 'sistema'
           });
+
+          // Asegurar que el tema se inicialice para el nuevo rol inmediatamente
+          this.themeService.initTheme();
         }
       })
     );
@@ -265,6 +277,18 @@ export class Auth {
     return Date.now() > expirationTime;
   }
 
+  public syncThemeOnBackend(theme: Theme): Observable<any> {
+    return this.http.post<any>(environment.apiUrl + '/api/perfil', { tema: theme }, { withCredentials: true }).pipe(
+      tap(response => {
+        if (!response.error) {
+          console.log('Preferencia de tema sincronizada con el servidor');
+          // Actualizar señal local
+          this.usuarioActual.update(u => u ? { ...u, tema: theme } : u);
+        }
+      })
+    );
+  }
+
   // Un método para limpiar variables sin llamar al backend (para auto-expiración)
   public localLogout(): void {
     localStorage.removeItem('user_role');
@@ -272,6 +296,10 @@ export class Auth {
     localStorage.removeItem('user_photo');
     localStorage.removeItem('jwt_token');
     this.usuarioActual.set(null);
+    
+    // Re-inicializar el tema para volver al valor por defecto (sistema/global)
+    // Esto previene que el tema del usuario que sale se quede pegado en el login
+    this.themeService.initTheme();
   }
 
   getUserRole(): number {

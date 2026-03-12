@@ -1,25 +1,25 @@
 export const environment = {
     production: false,
-    apiUrl: 'http://localhost:8000',           // API principal Laravel (Docker local)
+    apiUrl: 'http://localhost:8000',           // API principal PHP/Laravel (sin cambios)
     api: {
         main: '',         // Alias explícito de la API principal
-        ai: 'http://localhost:8001'  // Microservicio de IA
+        ai: window.__env?.apiAi || 'http://localhost:8001'  // Microservicio de IA
     },
     features: {
-        ai_inventory: false,    // IA que recomienda platillos segun los eventos
-        ai_menu: false,        // IA que recomienda pitch a los meseros
-        ai_waste: false       // IA que recomienda que platillos preparar segun el inventario
+        ai_inventory: window.__env?.featuresAiInventory !== undefined ? window.__env.featuresAiInventory : true,
+        ai_menu: window.__env?.featuresAiMenu !== undefined ? window.__env.featuresAiMenu : true,
+        ai_waste: window.__env?.featuresAiWaste !== undefined ? window.__env.featuresAiWaste : true
     },
     // ► Configura estos datos según tu negocio
     business: {
-        name: 'Mi Restaurante',
-        type: 'restaurante',
-        location: 'México',
-        cuisine: 'variada'
+        name: window.__env?.businessName || 'Mi Restaurante',
+        type: window.__env?.businessType || 'restaurante',
+        location: window.__env?.businessLocation || 'México',
+        cuisine: window.__env?.businessCuisine || 'variada'
     },
     sessionTimeouts: {
-        adminInactivityMinutes: 5,
-        tokenRefreshIntervalMs: 60000
+        adminInactivityMinutes: window.__env?.adminInactivityMinutes || 5,
+        tokenRefreshIntervalMs: window.__env?.tokenRefreshIntervalMs || 60000
     },
     theme: {
         brandBlue: '#1e293b',
