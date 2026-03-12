@@ -45,7 +45,7 @@
             <div class="absolute -right-8 -top-8 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-700"></div>
             <div class="relative z-10 flex flex-col gap-4">
                 <div class="flex justify-between items-center">
-                    <span class="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
+                    <span class="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                         <span class="material-symbols-outlined">payments</span>
                     </span>
                     <span class="text-[10px] font-black text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded-lg">
@@ -56,14 +56,34 @@
                     <p class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Ingresos Totales</p>
                     <h3 class="text-3xl font-black text-slate-800 dark:text-white mt-1">{{ stats?.ventas?.total_ventas || 0 | currency:'MXN' }}</h3>
                 </div>
-                <div class="flex flex-col gap-2 pt-2 border-t border-slate-50 dark:border-slate-700/50">
+                <div class="flex flex-col gap-3 pt-4 border-t border-slate-50 dark:border-slate-700/50">
                     <div class="flex justify-between items-center text-xs">
-                        <span class="text-slate-500">💳 Tarjeta</span>
-                        <span class="font-bold text-slate-700 dark:text-slate-300">{{ stats?.ventas?.total_tarjeta || 0 | currency:'MXN' }}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-amber-500 dark:text-amber-400">credit_card</span>
+                            <span class="text-slate-500 dark:text-slate-400">Tarjeta</span>
+                        </div>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">{{ stats?.ventas?.total_tarjeta || 0 | currency:'MXN' }}</span>
                     </div>
                     <div class="flex justify-between items-center text-xs">
-                        <span class="text-slate-500">💵 Efectivo</span>
-                        <span class="font-bold text-slate-700 dark:text-slate-300">{{ stats?.ventas?.total_efectivo || 0 | currency:'MXN' }}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-emerald-500 dark:text-emerald-400">payments</span>
+                            <span class="text-slate-500 dark:text-slate-400">Efectivo</span>
+                        </div>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">{{ stats?.ventas?.total_efectivo || 0 | currency:'MXN' }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-blue-500 dark:text-blue-400">account_balance</span>
+                            <span class="text-slate-500 dark:text-slate-400">Transferencias</span>
+                        </div>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">{{ stats?.ventas?.total_transferencia || 0 | currency:'MXN' }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-rose-500 dark:text-rose-400">confirmation_number</span>
+                            <span class="text-slate-500 dark:text-slate-400">Vales</span>
+                        </div>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">{{ stats?.ventas?.total_vales || 0 | currency:'MXN' }}</span>
                     </div>
                 </div>
             </div>

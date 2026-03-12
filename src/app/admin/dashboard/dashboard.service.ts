@@ -23,6 +23,8 @@ export interface DashboardStats {
         num_eliminaciones: number;
         total_efectivo?: number;
         total_tarjeta?: number;
+        total_transferencia?: number;
+        total_vales?: number;
     };
     ventas_por_categoria: any[];
     productos_populares: any[];
