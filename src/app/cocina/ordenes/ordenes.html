@@ -2,7 +2,15 @@
     <!-- Header Minimalista -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-8 md:mb-10">
         <div>
-            <h1 class="text-3xl sm:text-4xl font-display font-black tracking-tight text-slate-800">Órdenes</h1>
+            <div class="flex items-center gap-3 mb-1">
+                <h1 class="text-3xl sm:text-4xl font-display font-black tracking-tight text-slate-800">Órdenes</h1>
+                <!-- L-08: Indicador de Modo Administrador -->
+                <span *ngIf="esModoAdmin"
+                    class="inline-flex items-center gap-1 px-3 py-1 bg-violet-100 text-violet-700 border border-violet-200 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    <span class="material-symbols-outlined text-[12px]">admin_panel_settings</span>
+                    Admin
+                </span>
+            </div>
             <p class="text-[11px] sm:text-sm text-slate-500 font-medium mt-1 tracking-wide uppercase">Panel de Cocina en
                 tiempo real
             </p>

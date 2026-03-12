@@ -212,6 +212,44 @@
     <!-- Tab Content: Perfil -->
     <div *ngIf="activeTab === 'perfil'" class="flex-1 overflow-y-auto pb-8 animate-fade-in">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Theme Selection -->
+            <div class="lg:col-span-3">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Apariencia del Sistema
+                    </h3>
+                    <div class="flex flex-wrap gap-4">
+                        <button (click)="perfil.tema = 'claro'; themeService.setTheme('claro')"
+                            [class.ring-2]="perfil.tema === 'claro'"
+                            [class.ring-primary]="perfil.tema === 'claro'"
+                            [class.bg-primary/5]="perfil.tema === 'claro'"
+                            class="flex-1 min-w-[120px] flex flex-col items-center gap-2 p-4 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all">
+                            <span class="material-symbols-outlined text-3xl text-amber-500">light_mode</span>
+                            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">Claro</span>
+                        </button>
+                        
+                        <button (click)="perfil.tema = 'oscuro'; themeService.setTheme('oscuro')"
+                            [class.ring-2]="perfil.tema === 'oscuro'"
+                            [class.ring-primary]="perfil.tema === 'oscuro'"
+                            [class.bg-primary/5]="perfil.tema === 'oscuro'"
+                            class="flex-1 min-w-[120px] flex flex-col items-center gap-2 p-4 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all">
+                            <span class="material-symbols-outlined text-3xl text-indigo-400">dark_mode</span>
+                            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">Oscuro</span>
+                        </button>
+
+                        <button (click)="perfil.tema = 'sistema'; themeService.setTheme('sistema')"
+                            [class.ring-2]="perfil.tema === 'sistema'"
+                            [class.ring-primary]="perfil.tema === 'sistema'"
+                            [class.bg-primary/5]="perfil.tema === 'sistema'"
+                            class="flex-1 min-w-[120px] flex flex-col items-center gap-2 p-4 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all">
+                            <span class="material-symbols-outlined text-3xl text-slate-500 dark:text-slate-400">desktop_windows</span>
+                            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">Sistema</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Profile Picture Upload -->
             <div class="lg:col-span-1">
                 <div

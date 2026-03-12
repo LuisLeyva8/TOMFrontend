@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { Auth } from '../../auth/auth';
 import { NotificationService } from '../../shared/services/notification.service';
+import { ThemeService, Theme } from '../../shared/services/theme.service';
 
 @Component({
     selector: 'app-settings',
@@ -36,14 +37,16 @@ export class Configuracion implements OnInit {
         email: '',
         foto_perfil: '',
         password: '',
-        password_confirmation: ''
+        password_confirmation: '',
+        tema: 'sistema'
     };
 
     constructor(
         private http: HttpClient,
         private auth: Auth,
         private cd: ChangeDetectorRef,
-        private notify: NotificationService
+        private notify: NotificationService,
+        public themeService: ThemeService
     ) { }
 
     ngOnInit(): void {
@@ -57,7 +60,7 @@ export class Configuracion implements OnInit {
                 if (!res.error && res.data) {
                     this.negocio = {
                         ...res.data,
-                        logo: res.data.logo ? (res.data.logo.startsWith('http') ? res.data.logo : environment.apiUrl + res.data.logo) : '',
+                        logo: res.data.logo ? (res.data.logo.startsWith('http') || res.data.logo.startsWith('data:') ? res.data.logo : environment.apiUrl + res.data.logo) : '',
                         redes_sociales: res.data.redes_sociales || { facebook: '', instagram: '', twitter: '', whatsapp: '' }
                     };
                 }
@@ -76,9 +79,10 @@ export class Configuracion implements OnInit {
                 if (!res.error && res.data) {
                     this.perfil = {
                         ...res.data,
-                        foto_perfil: res.data.foto_perfil ? (res.data.foto_perfil.startsWith('http') ? res.data.foto_perfil : environment.apiUrl + res.data.foto_perfil) : '',
+                        foto_perfil: res.data.foto_perfil ? (res.data.foto_perfil.startsWith('http') || res.data.foto_perfil.startsWith('data:') ? res.data.foto_perfil : environment.apiUrl + res.data.foto_perfil) : '',
                         password: '',
-                        password_confirmation: ''
+                        password_confirmation: '',
+                        tema: res.data.tema || 'sistema'
                     };
                 }
                 this.cd.detectChanges();
@@ -122,8 +126,11 @@ export class Configuracion implements OnInit {
                 // Actualizar info en el Sidebar de forma reactiva
                 this.auth.saveUserData({
                     nombre: this.perfil.nombre,
-                    foto_perfil: res.data?.foto_perfil || this.perfil.foto_perfil
+                    foto_perfil: res.data?.foto_perfil || this.perfil.foto_perfil,
+                    tema: this.perfil.tema
                 });
+
+                this.themeService.setTheme(this.perfil.tema as Theme);
 
                 this.perfil.password = '';
                 this.perfil.password_confirmation = '';

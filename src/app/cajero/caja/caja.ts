@@ -105,7 +105,7 @@ export class Caja implements OnInit, OnDestroy {
                 if (!this.showCobrarModal && !this.showTicketModal) {
                     this.loadOrdenesPendientes();
                 }
-            }, 20000);
+            }, 10000); // M-04: Reducido a 10s para sincronizar mejor con el mesero (que usa 5s)
         }
     }
 
@@ -254,19 +254,52 @@ export class Caja implements OnInit, OnDestroy {
     precuentaData: any = null;
 
     generarPrecuenta(orden: any): void {
-        this.generandoPrecuentaId = orden.id;
-        this.cajeroService.generarPrecuenta(orden.id).subscribe({
-                        // Idealmente aquí se abriría una modal de impresión opcional, pero por ahora solo notificamos
-                    });
-                } else {
-                    this.showModal('Error', res.message || 'Error al generar la precuenta', 'error');
+        if (window.confirm(`¿Seguro que desea generar la precuenta para la mesa ${orden.mesa}?`)) {
+            this.generandoPrecuentaId = orden.id;
+            this.cajeroService.generarPrecuenta(orden.id).subscribe({
+                next: (res) => {
+                    this.generandoPrecuentaId = null;
+                    if (!res.error) {
+                        this.precuentaData = res.orden;
+                        this.showPrecuentaModal = true;
+                        this.loadOrdenesPendientes();
+                    } else {
+                        this.showModal('Error', res.message || 'Error al generar la precuenta', 'error');
+                    }
+                },
+                error: () => {
+                    this.generandoPrecuentaId = null;
+                    this.showModal('Error', 'Error de conexión al generar la precuenta', 'error');
                 }
-            },
-            error: () => {
-                this.generandoPrecuentaId = null;
-                this.showModal('Error', 'Error de conexión al generar la precuenta', 'error');
+            });
+        }
+    }
+
+    cerrarPrecuenta(): void {
+        this.showPrecuentaModal = false;
+        this.precuentaData = null;
+    }
+
+    imprimirPrecuenta(): void {
+        const contenido = document.getElementById('printablePrecuenta');
+        if (contenido) {
+            const printWindow = window.open('', '', 'width=400,height=600');
+            if (printWindow) {
+                printWindow.document.write('<html><head><title>Imprimir Ticket Precuenta</title>');
+                // Usamos Tailwind vía CDN para la impresión, similar a cómo lo hacemos en reportes o tickets
+                printWindow.document.write('<script src="https://cdn.tailwindcss.com"></script>');
+                printWindow.document.write('</head><body>');
+                printWindow.document.write(contenido.innerHTML);
+                printWindow.document.write('</body></html>');
+                printWindow.document.close();
+                printWindow.focus();
+                setTimeout(() => {
+                    printWindow.print();
+                    printWindow.close();
+                    this.cerrarPrecuenta(); // Auto cerrar después de imprimir
+                }, 1000);
             }
-        });
+        }
     }
 
     confirmarCobro(): void {

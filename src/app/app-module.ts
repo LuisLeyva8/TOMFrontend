@@ -1,6 +1,9 @@
-import { NgModule } from "@angular/core";
+import { NgModule, LOCALE_ID } from "@angular/core";
 import { BrowserModule } from "@angular/platform-browser";
-import { CommonModule } from "@angular/common";
+import { CommonModule, registerLocaleData } from "@angular/common";
+import localeEs from '@angular/common/locales/es';
+
+registerLocaleData(localeEs, 'es');
 import { FormsModule } from "@angular/forms";
 import {
   provideHttpClient,
@@ -82,6 +85,7 @@ import { PromocionesMe } from "./mesero/promociones/promociones-mesero";
     provideHttpClient(withInterceptorsFromDi()),
     ReservacionesService,
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
+    { provide: LOCALE_ID, useValue: 'es' },
   ],
   bootstrap: [App],
 })

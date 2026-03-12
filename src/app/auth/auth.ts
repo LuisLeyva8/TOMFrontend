@@ -1,8 +1,9 @@
 import { environment } from '../../environments/environment';
-import { Injectable, signal, WritableSignal } from '@angular/core';
+import { Injectable, signal, WritableSignal, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
+import { ThemeService, Theme } from '../shared/services/theme.service';
 
 export interface UserInfo {
   id?: number;
@@ -10,6 +11,7 @@ export interface UserInfo {
   usuario?: string;
   rol?: number;
   foto_perfil?: string;
+  tema?: string;
 }
 
 export interface LoginResponse {
@@ -34,6 +36,8 @@ export class Auth {
   // Signal for global inactivity alert
   public inactivityMessage = signal<string | null>(null);
 
+  private themeService = inject(ThemeService);
+
   constructor(private http: HttpClient, private router: Router) {
     this.initInactivityTracking();
     this.refreshUserFromStorage();
@@ -50,14 +54,18 @@ export class Auth {
     const roleStr = localStorage.getItem('user_role');
     const name = localStorage.getItem('user_name');
     const photo = localStorage.getItem('user_photo');
+    const tema = localStorage.getItem('user_theme');
 
     if (roleStr && name) {
       this.usuarioActual.set({
         rol: parseInt(roleStr, 10),
         nombre: name,
         usuario: name, // assuming username for display if none else
-        foto_perfil: photo || undefined
+        foto_perfil: photo || undefined,
+        tema: tema || 'sistema'
       });
+      // Ensure theme is applied right after reading from storage
+      this.themeService.setTheme((tema as Theme) || 'sistema');
     } else {
       this.usuarioActual.set(null);
     }
@@ -66,10 +74,13 @@ export class Auth {
   public saveUserData(data: UserInfo): void {
     if (data.nombre) localStorage.setItem('user_name', data.nombre);
     if (data.foto_perfil) {
-      const photoUrl = data.foto_perfil.startsWith('http')
+      const photoUrl = (data.foto_perfil.startsWith('http') || data.foto_perfil.startsWith('data:'))
         ? data.foto_perfil
         : environment.apiUrl + data.foto_perfil;
       localStorage.setItem('user_photo', photoUrl);
+    }
+    if (data.tema) {
+      localStorage.setItem('user_theme', data.tema);
     }
     this.refreshUserFromStorage();
   }
@@ -137,7 +148,7 @@ export class Auth {
 
           let photoUrl = '';
           if (response.user?.foto_perfil) {
-            photoUrl = response.user.foto_perfil.startsWith('http')
+            photoUrl = (response.user.foto_perfil.startsWith('http') || response.user.foto_perfil.startsWith('data:'))
               ? response.user.foto_perfil
               : environment.apiUrl + response.user.foto_perfil;
             localStorage.setItem('user_photo', photoUrl);
@@ -150,13 +161,18 @@ export class Auth {
             localStorage.setItem('last_activity', Date.now().toString());
           }
 
+          if (response.user?.tema) {
+            localStorage.setItem('user_theme', response.user.tema);
+          }
+
           // Update active signal
           this.usuarioActual.set({
             id: response.user?.id,
             nombre: response.user?.nombre || response.usuario,
             usuario: response.usuario,
             rol: response.categoria_id,
-            foto_perfil: photoUrl || undefined
+            foto_perfil: photoUrl || undefined,
+            tema: response.user?.tema || 'sistema'
           });
         }
       })
@@ -172,8 +188,9 @@ export class Auth {
     const diff = Date.now() - last;
     const fifteenMinutesMs = 15 * 60 * 1000;
 
-    // Si ha estado inactivo más de 15 minutos, dejamos que el token expire naturalmente
-    if (diff >= fifteenMinutesMs) return;
+    // Si ha estado inactivo más de 60 minutos (tokens son de 8h), dejamos que el token expire naturalmente
+    const sixtyMinutesMs = 60 * 60 * 1000;
+    if (diff >= sixtyMinutesMs) return;
 
     const token = localStorage.getItem('jwt_token');
     if (!token) return;
@@ -204,7 +221,8 @@ export class Auth {
 
   logout(): Observable<any> {
     this.localLogout();
-    return this.http.get(environment.apiUrl + '/api/logout', { withCredentials: true, responseType: 'text' });
+    // L-01: Logout via POST para evitar CSRF (el backend espera POST)
+    return this.http.post(environment.apiUrl + '/api/logout', {}, { withCredentials: true });
   }
 
   isLoggedIn(): boolean {

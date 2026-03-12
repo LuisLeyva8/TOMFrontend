@@ -6,9 +6,11 @@ import { Observable } from 'rxjs';
 // ─── Interfaces ──────────────────────────────────────────────────────────
 export interface Mesa {
     id: number;
-    numero: number;
+    numero: number | string;
+    numeroOriginal?: string;
     estado: string;   // libre | ocupada | reservada | mantenimiento
     capacidad: number;
+    mesero_id?: number | null;
     proxima_reserva?: string;
     orden_activa?: {
         orden_id: number;
@@ -164,7 +166,7 @@ export class MeseroService {
         return this.http.post<any>(`${this.meseroApi}/limpiar-historial`, {}, { withCredentials: true });
     }
 
-    abrirMesa(mesa_ids: number[], personas: number): Observable<{ error: boolean; message: string }> {
+    abrirMesa(mesa_ids: number[], personas: number): Observable<{ error: boolean; message: string; orden_id?: number; mesa_numero?: string }> {
         return this.http.post<any>(`${this.meseroApi}/abrir-mesa`, { mesa_ids, personas }, { withCredentials: true });
     }
 

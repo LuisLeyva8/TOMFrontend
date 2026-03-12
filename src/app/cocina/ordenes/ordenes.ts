@@ -53,6 +53,11 @@ export class Ordenes implements OnInit, OnDestroy {
     private productsService: ProductsService
   ) { }
 
+  // L-08: Comprobar si el usuario actual es administrador
+  get esModoAdmin(): boolean {
+    return parseInt(localStorage.getItem('user_role') || '0', 10) === 1;
+  }
+
   get aiEnabled(): boolean {
     return this.aiService.wasteEnabled;
   }

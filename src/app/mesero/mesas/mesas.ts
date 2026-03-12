@@ -61,6 +61,7 @@ export class MesasMesero implements OnInit, OnDestroy {
     showAbrirModal = false;
     mesasDisponibles: Mesa[] = [];
     selectedMesaIds: number[] = [];
+    mesaPreseleccionada: Mesa | null = null;
     numPersonas = 2;
     abriendoMesa = false;
     cargandoDisponibles = false;
@@ -200,9 +201,28 @@ export class MesasMesero implements OnInit, OnDestroy {
     }
 
     irANuevaOrden(mesa: Mesa): void {
-        this.router.navigate(['/mesero/nueva-orden'], {
-            queryParams: { mesa: mesa.numero }
-        });
+        if (this.tipoAsignacion === 'dinamica') {
+            if (mesa.estado === 'libre') {
+                this.mesaPreseleccionada = mesa;
+                this.abrirModalNuevaMesa(true);
+                return;
+            }
+            if (mesa.orden_activa && (mesa.orden_activa as any).orden_id) {
+                this.router.navigate(['/mesero/nueva-orden'], {
+                    queryParams: { orden_id: (mesa.orden_activa as any).orden_id }
+                });
+                return;
+            }
+        } else {
+            this.router.navigate(['/mesero/nueva-orden'], {
+                queryParams: { mesa: mesa.numeroOriginal || mesa.numero }
+            });
+        }
+    }
+
+    puedoOperar(mesa: any): boolean {
+        // En modo estático o dinámico el backend ya aplica los filtros.
+        return true;
     }
 
     verDetalle(orden_id: number): void {
@@ -272,23 +292,49 @@ export class MesasMesero implements OnInit, OnDestroy {
                 this.cerrandoCuenta = true;
                 this.meseroService.cerrarCuenta(orden_id).subscribe({
                     next: (res) => {
-                        this.ngZone.run(() => {
-                            this.cerrandoCuenta = false;
-                            if (!res.error) {
-                                this.cerrarDetalle();
-                                this.loadMesas(true);
-                            } else {
-                                this.abrirAlert('Error', res.message || 'Error al cerrar cuenta', 'danger');
-                            }
-                            this.cdr.detectChanges();
-                        });
+                        this.cerrandoCuenta = false;
+                        if (!res.error) {
+                            this.cerrarDetalle();
+                            this.loadMesas(true);
+                        } else {
+                            this.abrirAlert('Error', res.message || 'Error al cerrar cuenta', 'danger');
+                        }
+                        this.cdr.markForCheck();
                     },
                     error: () => {
-                        this.ngZone.run(() => {
-                            this.cerrandoCuenta = false;
-                            this.abrirAlert('Error de Conexión', 'No se pudo cerrar la cuenta. Verifica tu internet.', 'danger');
-                            this.cdr.detectChanges();
-                        });
+                        this.cerrandoCuenta = false;
+                        this.abrirAlert('Error de Conexión', 'No se pudo cerrar la cuenta. Verifica tu internet.', 'danger');
+                        this.cdr.markForCheck();
+                    }
+                });
+            }
+        );
+    }
+
+    liberarMesaGratis(orden_id: number): void {
+        this.abrirConfirm(
+            'Liberar Mesa',
+            'La cuenta es $0.00. ¿Deseas liberar la mesa directamente sin pasar a caja?',
+            'success',
+            'meeting_room',
+            'Liberar Mesa',
+            () => {
+                this.cerrandoCuenta = true;
+                this.meseroService.completarOrden(orden_id).subscribe({
+                    next: (res) => {
+                        this.cerrandoCuenta = false;
+                        if (!res.error) {
+                            this.cerrarDetalle();
+                            this.loadMesas(true);
+                        } else {
+                            this.abrirAlert('Error', res.message || 'Error al liberar la mesa', 'danger');
+                        }
+                        this.cdr.markForCheck();
+                    },
+                    error: () => {
+                        this.cerrandoCuenta = false;
+                        this.abrirAlert('Error de Conexión', 'No se pudo liberar la mesa. Verifica tu internet.', 'danger');
+                        this.cdr.markForCheck();
                     }
                 });
             }
@@ -429,8 +475,9 @@ export class MesasMesero implements OnInit, OnDestroy {
         });
     }
 
-    abrirModalNuevaMesa(): void {
-        this.selectedMesaIds = [];
+    abrirModalNuevaMesa(esPreseleccion = false): void {
+        if (!esPreseleccion) this.mesaPreseleccionada = null;
+        this.selectedMesaIds = this.mesaPreseleccionada ? [this.mesaPreseleccionada.id as number] : [];
         this.numPersonas = 2;
         this.showAbrirModal = true;
         this.cargarDisponibles();
@@ -471,18 +518,24 @@ export class MesasMesero implements OnInit, OnDestroy {
         this.abriendoMesa = true;
         this.meseroService.abrirMesa(this.selectedMesaIds, this.numPersonas).subscribe({
             next: (res) => {
-                this.abriendoMesa = false;
-                if (!res.error) {
-                    this.showAbrirModal = false;
-                    this.loadMesas();
-                    this.abrirAlert('Éxito', 'Mesa(s) abierta(s) correctamente', 'success');
-                } else {
-                    this.abrirAlert('Error', res.message, 'danger');
-                }
+                this.ngZone.run(() => {
+                    this.abriendoMesa = false;
+                    if (!res.error) {
+                        this.showAbrirModal = false;
+                        this.loadMesas(true);
+                        this.abrirAlert('Mesa Asignada', 'La mesa fue abierta. Ahora puedes tomar la orden.', 'success');
+                    } else {
+                        this.abrirAlert('Error', res.message, 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
             },
             error: () => {
-                this.abriendoMesa = false;
-                this.abrirAlert('Error', 'Error de conexión', 'danger');
+                this.ngZone.run(() => {
+                    this.abriendoMesa = false;
+                    this.abrirAlert('Error', 'Error de conexión', 'danger');
+                    this.cdr.detectChanges();
+                });
             }
         });
     }
@@ -499,18 +552,24 @@ export class MesasMesero implements OnInit, OnDestroy {
         this.cambiandoMesa = true;
         this.meseroService.cambiarMesa(this.mesaActualId, this.nuevaMesaId).subscribe({
             next: (res) => {
-                this.cambiandoMesa = false;
-                if (!res.error) {
-                    this.showCambiarMesaModal = false;
-                    this.loadMesas();
-                    this.abrirAlert('Éxito', 'Mesa cambiada correctamente', 'success');
-                } else {
-                    this.abrirAlert('Error', res.message, 'danger');
-                }
+                this.ngZone.run(() => {
+                    this.cambiandoMesa = false;
+                    if (!res.error) {
+                        this.showCambiarMesaModal = false;
+                        this.loadMesas(true);
+                        this.abrirAlert('Éxito', 'Mesa cambiada correctamente', 'success');
+                    } else {
+                        this.abrirAlert('Error', res.message, 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
             },
             error: () => {
-                this.cambiandoMesa = false;
-                this.abrirAlert('Error', 'Error de conexión', 'danger');
+                this.ngZone.run(() => {
+                    this.cambiandoMesa = false;
+                    this.abrirAlert('Error', 'Error de conexión', 'danger');
+                    this.cdr.detectChanges();
+                });
             }
         });
     }
@@ -572,6 +631,11 @@ export class MesasMesero implements OnInit, OnDestroy {
     }
     get mesasOcupadas(): number {
         return this.mesas.filter(m => m.estado?.toLowerCase() === 'ocupada').length;
+    }
+
+    esSubmesa(mesa: string): boolean {
+        // Si contiene letras (ej. 2A, 5B) es una submesa
+        return mesa ? !/^\d+$/.test(mesa) : false;
     }
 
     // Confirm Helpers

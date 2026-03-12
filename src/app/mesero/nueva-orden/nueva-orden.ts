@@ -3,6 +3,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MeseroService, Producto, PromocionMesero } from '../mesero.service';
 import { AiService, MenuRecommendationResponse } from '../../admin/ai.service';
 import { environment } from '../../../environments/environment';
+import { catchError } from 'rxjs/operators';
+import { of } from 'rxjs';
 
 
 interface ItemCarrito {
@@ -98,7 +100,7 @@ export class NuevaOrden implements OnInit {
                     }
                 });
             },
-            error: () => {} // silencioso
+            error: () => { } // silencioso
         });
     }
 
@@ -123,11 +125,11 @@ export class NuevaOrden implements OnInit {
                 });
             },
             error: () => {
-                this.ngZone.run(() => {
-                    this.error = 'Error al cargar el menú';
-                    this.isLoading = false;
-                    this.cdr.detectChanges();
-                });
+
+                this.error = 'Error al cargar el menú';
+                this.isLoading = false;
+                this.cdr.detectChanges();
+
             }
         });
     }
@@ -227,57 +229,57 @@ export class NuevaOrden implements OnInit {
             };
         });
 
+        const handleError = (msg: string) => {
+            this.ngZone.run(() => {
+                this.error = msg;
+                this.enviando = false;
+                this.cdr.detectChanges();
+            });
+        };
+
+        const handleSuccess = (label: string) => {
+            this.ngZone.run(() => {
+                this.success = label;
+                this.carrito = [];
+                this.enviando = false;
+                this.cdr.detectChanges();
+                setTimeout(() => {
+                    this.router.navigate(['/mesero/mesas']);
+                }, 600);
+            });
+        };
+
         if (this.modoAgregar && this.ordenId) {
             // Modo agregar: añadir items a orden existente
-            this.meseroService.agregarItems(this.ordenId, items).subscribe({
-                next: (res) => {
-                    this.ngZone.run(() => {
-                        if (!res.error) {
-                            this.success = `¡Productos agregados! Nuevo total: ${this.formatMonto(res.total ?? 0)}`;
-                            this.carrito = [];
-                            // Redirigir más rápido y mantener 'enviando' en true para bloquear el botón
-                            setTimeout(() => this.router.navigate(['/mesero/mesas']), 800);
-                        } else {
-                            this.error = res.message || 'Error al agregar los productos';
-                            this.enviando = false;
-                        }
-                        this.cdr.detectChanges();
-                    });
-                },
-                error: () => {
-                    this.ngZone.run(() => {
-                        this.error = 'Error de conexión al agregar productos';
-                        this.enviando = false;
-                        this.cdr.detectChanges();
-                    });
-                }
-            });
+            this.meseroService.agregarItems(this.ordenId, items)
+                .subscribe({
+                    next: (res: any) => {
+                        this.ngZone.run(() => {
+                            if (res && res.error) {
+                                handleError(res.message || 'Error al agregar los productos');
+                            } else {
+                                handleSuccess(`¡Productos agregados! Nuevo total: ${this.formatMonto(res?.total ?? 0)}`);
+                            }
+                        });
+                    },
+                    error: () => handleError('Error de conexión al agregar productos')
+                });
         } else {
             // Modo normal: crear nueva orden
             if (!this.mesa) { this.enviando = false; return; }
-            this.meseroService.crearOrden({ mesa: this.mesa, comentarios: this.comentarios, items }).subscribe({
-                next: (res) => {
-                    this.ngZone.run(() => {
-                        if (!res.error) {
-                            this.success = `¡Orden #${res.orden_id} creada! Total: ${this.formatMonto(res.total ?? 0)}`;
-                            this.carrito = [];
-                            // Redirigir más rápido y mantener 'enviando' en true para bloquear el botón
-                            setTimeout(() => this.router.navigate(['/mesero/mesas']), 800);
-                        } else {
-                            this.error = res.message || 'Error al crear la orden';
-                            this.enviando = false;
-                        }
-                        this.cdr.detectChanges();
-                    });
-                },
-                error: () => {
-                    this.ngZone.run(() => {
-                        this.error = 'Error de conexión al enviar la orden';
-                        this.enviando = false;
-                        this.cdr.detectChanges();
-                    });
-                }
-            });
+            this.meseroService.crearOrden({ mesa: this.mesa, comentarios: this.comentarios, items })
+                .subscribe({
+                    next: (res: any) => {
+                        this.ngZone.run(() => {
+                            if (res && res.error) {
+                                handleError(res.message || 'Error al crear la orden');
+                            } else {
+                                handleSuccess(`¡Orden #${res?.orden_id} creada! Total: ${this.formatMonto(res?.total ?? 0)}`);
+                            }
+                        });
+                    },
+                    error: () => handleError('Error de conexión al crear orden')
+                });
         }
     }
 
@@ -307,18 +309,18 @@ export class NuevaOrden implements OnInit {
             available_products
         }).subscribe({
             next: (res) => {
-                this.ngZone.run(() => {
-                    this.aiResult = res;
-                    this.aiLoading = false;
-                    this.cdr.detectChanges();
-                });
+
+                this.aiResult = res;
+                this.aiLoading = false;
+                this.cdr.detectChanges();
+
             },
             error: (err) => {
-                this.ngZone.run(() => {
-                    this.aiError = 'Error al consultar IA de menú.';
-                    this.aiLoading = false;
-                    this.cdr.detectChanges();
-                });
+
+                this.aiError = 'Error al consultar IA de menú.';
+                this.aiLoading = false;
+                this.cdr.detectChanges();
+
             }
         });
     }
@@ -339,17 +341,17 @@ export class NuevaOrden implements OnInit {
             if (approx) {
                 this.agregarAlCarrito(approx);
             } else {
-                this.ngZone.run(() => {
-                    this.aiError = `No se pudo añadir "${nombre}" al carrito. Búscalo manualmente en el menú.`;
-                    this.cdr.detectChanges();
-                });
+
+                this.aiError = `No se pudo añadir "${nombre}" al carrito. Búscalo manualmente en el menú.`;
+
             }
         }
     }
 
     // ── Helpers ──────────────────────────────────────────
-    formatMonto(n: number): string {
-        return '$' + (n ?? 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    formatMonto(n: any): string {
+        const val = Number(n) || 0;
+        return '$' + val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
     getCategoriaIcon(cat: string): string {
