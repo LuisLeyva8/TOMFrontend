@@ -79,6 +79,10 @@ import { PromocionesMe } from "./mesero/promociones/promociones-mesero";
     Configuracion,
     GestionMesas,
     NotificationComponent,
+    PublicMenu,
+    DigitalMenu,
+    Promociones,
+    PromocionesMe
   ],
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule],
   providers: [

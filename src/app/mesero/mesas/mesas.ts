@@ -77,6 +77,19 @@ export class MesasMesero implements OnInit, OnDestroy {
     dividiendoCuenta = false;
     ordenIdParaDividir: number = 0; // Guardamos el ID antes de cerrar el modal de detalle
 
+    // Captura de pago en precuenta (mesero captura metodo + propina)
+    pagoMetodos: string[] = [];
+    propinaPorcentaje: number = -1; // -1 = ninguno seleccionado
+    propinaImporte: number = 0;
+    propinaPersonalizada: boolean = false;
+    guardandoPago: boolean = false;
+    metodosDisponibles = [
+        { key: 'efectivo', label: 'Efectivo', icon: 'payments' },
+        { key: 'tarjeta', label: 'Tarjeta', icon: 'credit_card' },
+        { key: 'transferencia', label: 'Transferencia', icon: 'account_balance' },
+        { key: 'vales', label: 'Vales', icon: 'redeem' }
+    ];
+
     // Notificaciones
     notifications: any[] = [];
 
@@ -392,6 +405,93 @@ export class MesasMesero implements OnInit, OnDestroy {
         return this.detalleOrden.items.every((i: any) => i.item_estado === 'entregado');
     }
 
+    // ─── Captura de pago en precuenta ─────────────────────────────────────────
+
+    toggleMetodoPago(key: string): void {
+        const idx = this.pagoMetodos.indexOf(key);
+        if (idx >= 0) this.pagoMetodos.splice(idx, 1);
+        else this.pagoMetodos.push(key);
+    }
+
+    setPropinaPorcentaje(pct: number): void {
+        if (pct === 0) {
+            this.propinaPorcentaje = 0;
+            this.propinaPersonalizada = true;
+            this.propinaImporte = 0;
+        } else {
+            if (this.propinaPorcentaje === pct) {
+                this.propinaPorcentaje = -1;
+                this.propinaPersonalizada = false;
+                this.propinaImporte = 0;
+            } else {
+                this.propinaPorcentaje = pct;
+                this.propinaPersonalizada = false;
+                this.propinaImporte = 0;
+            }
+        }
+    }
+
+    calcularPropina(): number {
+        if (!this.detalleOrden) return 0;
+        const subtotal = this.detalleOrden.subtotal ?? this.detalleOrden.total ?? 0;
+        if (this.propinaPorcentaje > 0) {
+            return Math.round((subtotal * this.propinaPorcentaje / 100) * 100) / 100;
+        }
+        if (this.propinaPorcentaje === 0 && this.propinaPersonalizada) {
+            return this.propinaImporte ?? 0;
+        }
+        return 0;
+    }
+
+    guardarCapturaPago(): void {
+        if (!this.detalleOrden || this.pagoMetodos.length === 0) return;
+        this.guardandoPago = true;
+
+        const propinaFinal = this.calcularPropina();
+        const propinaLabel = this.propinaPorcentaje > 0 ? `${this.propinaPorcentaje}%` :
+            (this.propinaPersonalizada ? 'Personalizada' : null);
+
+        const montoPorMetodo: Record<string, number> = {};
+        const subtotal = this.detalleOrden.subtotal ?? this.detalleOrden.total ?? 0;
+        const totalAPagar = subtotal + propinaFinal;
+        const base = Math.round((totalAPagar / this.pagoMetodos.length) * 100) / 100;
+        this.pagoMetodos.forEach((mp, idx) => {
+            if (idx === this.pagoMetodos.length - 1) {
+                montoPorMetodo[mp] = Math.round((totalAPagar - (base * idx)) * 100) / 100;
+            } else {
+                montoPorMetodo[mp] = base;
+            }
+        });
+
+        this.meseroService.capturarPago(this.detalleOrden.id, {
+            propina_monto: propinaFinal,
+            propina_porcentaje: propinaLabel,
+            pagos_detalle: montoPorMetodo
+        }).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.guardandoPago = false;
+                    if (!res.error) {
+                        if (this.detalleOrden) this.detalleOrden.estado = 'pago_capturado';
+                        this.abrirAlert('Datos Enviados', 'El cajero puede confirmar el pago ahora.', 'success');
+                        this.loadMesas(true);
+                    } else {
+                        this.abrirAlert('Error', res.message || 'No se pudo guardar el pago.', 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: () => {
+                this.ngZone.run(() => {
+                    this.guardandoPago = false;
+                    this.abrirAlert('Error de Conexión', 'No se pudo enviar los datos de pago.', 'danger');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    // Removed duplicate formatMonto here
 
     confirmarCancelacion(): void {
         if (!this.cancelMotivo) return;

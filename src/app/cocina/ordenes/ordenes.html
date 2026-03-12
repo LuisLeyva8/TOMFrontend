@@ -281,8 +281,10 @@
                     <!-- Items List -->
                     <div class="flex-1 space-y-4 mb-8">
                         <div *ngFor="let item of o.items" class="flex items-start justify-between group/item">
-                            <label class="flex items-start gap-3 cursor-pointer select-none"
-                                (click)="toggleItemCheck(item, o)">
+                            <label class="flex items-start gap-3 select-none"
+                                [class.cursor-pointer]="item.item_estado !== 'entregado'"
+                                [class.cursor-not-allowed]="item.item_estado === 'entregado'"
+                                (click)="item.item_estado !== 'entregado' && toggleItemCheck(item, o)">
                                 <div class="mt-1">
                                     <div class="w-5 h-5 rounded border-2 flex items-center justify-center transition-colors"
                                         [ngClass]="(item._checked || item.item_estado === 'listo' || item.item_estado === 'entregado') ? 'bg-brand-blue border-brand-blue text-white' : 'border-slate-300 bg-white'">
@@ -331,7 +333,12 @@
                         <button *ngIf="hasCheckedItems(o)" (click)="notificarMesero(o)"
                             class="w-full flex items-center justify-center gap-2 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-bold transition-all shadow-lg shadow-blue-600/30 hover:-translate-y-1 animate-fade-in">
                             <span class="material-symbols-outlined text-[18px]">notifications_active</span>
-                            Notificar al Mesero
+                            Mencionar al Mesero
+                        </button>
+                        <button *ngIf="todosCheckeados(o)" (click)="completarOrden(o.id)"
+                            class="w-full flex items-center justify-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold transition-all shadow-lg shadow-indigo-600/30 hover:-translate-y-1 animate-fade-in">
+                            <span class="material-symbols-outlined text-[18px]">task_alt</span>
+                            Comanda Lista
                         </button>
                         <button (click)="completarOrden(o.id)"
                             class="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-sm font-bold transition-all shadow-lg shadow-emerald-500/30 hover:-translate-y-1">

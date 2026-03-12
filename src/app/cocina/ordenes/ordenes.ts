@@ -241,7 +241,13 @@ export class Ordenes implements OnInit, OnDestroy {
   // ─── Funciones nuevas: Notificar items listos al mesero ────────────────────
 
   toggleItemCheck(item: any, orden: any) {
-    if (item.item_estado === 'listo' || item.item_estado === 'entregado') {
+    // Items ya entregados al cliente: no se pueden modificar en ninguna forma
+    if (item.item_estado === 'entregado') {
+      return; // bloqueado completamente
+    }
+    
+    // Items ya marcados como 'listo' (notificados al mesero): permite revertir a preparacion
+    if (item.item_estado === 'listo') {
         this.loading = true;
         this.cocinaService.revertirItem(orden.id, item.item_id).subscribe({
            next: () => {
@@ -271,7 +277,12 @@ export class Ordenes implements OnInit, OnDestroy {
   }
 
   hasCheckedItems(orden: any): boolean {
-    return orden.items && orden.items.some((i: any) => i._checked);
+    return orden.items && orden.items.some((i: any) => i._checked && i.item_estado !== 'entregado');
+  }
+
+  todosCheckeados(orden: any): boolean {
+    if (!orden.items || orden.items.length === 0) return false;
+    return orden.items.every((i: any) => i._checked || i.item_estado === 'listo' || i.item_estado === 'entregado');
   }
 
   notificarMesero(orden: any) {

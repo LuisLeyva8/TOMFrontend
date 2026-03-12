@@ -177,4 +177,12 @@ export class MeseroService {
     getDisponibles(): Observable<{ error: boolean; mesas: Mesa[] }> {
         return this.http.get<any>(`${this.meseroApi}/mesas/disponibles`, { withCredentials: true });
     }
+
+    capturarPago(orden_id: number, data: {
+        propina_monto: number;
+        propina_porcentaje: string | null;
+        pagos_detalle: Record<string, number>;
+    }): Observable<{ error: boolean; message: string }> {
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/capturar-pago`, data, { withCredentials: true });
+    }
 }

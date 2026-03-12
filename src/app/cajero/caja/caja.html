@@ -607,7 +607,7 @@
 </ng-container>
 
 <!-- ═══════════════════════════════════════════════════════════
-     MODAL: COBRAR ORDEN
+     MODAL: CONFIRMAR PAGO (Revisión de lo capturado por el mesero)
      ════════════════════════════════════════════════════════ -->
 <div *ngIf="showCobrarModal"
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
@@ -615,74 +615,76 @@
     <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-sm overflow-hidden animate-slide-up"
         (click)="$event.stopPropagation()">
 
-        <div
-            class="bg-white dark:bg-slate-800 px-8 py-8 flex flex-col items-center gap-4 relative overflow-hidden border-b border-slate-100 dark:border-slate-700">
+        <div class="bg-blue-50 dark:bg-slate-900 px-8 py-8 flex flex-col items-center gap-4 relative overflow-hidden border-b border-blue-100 dark:border-slate-700">
             <div class="absolute -right-4 -top-4 opacity-5">
                 <span class="material-symbols-outlined text-[80px] text-brand-blue">point_of_sale</span>
             </div>
             <div
-                class="w-16 h-16 rounded-3xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center border border-slate-100 dark:border-slate-700 shadow-sm">
-                <span class="material-symbols-outlined text-brand-orange text-[32px]">payments</span>
+                class="w-16 h-16 rounded-3xl bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm">
+                <span class="material-symbols-outlined text-brand-blue text-[32px]">fact_check</span>
             </div>
             <div class="flex flex-col items-center">
-                <h3 class="text-brand-blue dark:text-white font-display font-black text-2xl">Confirmar Cobro</h3>
-                <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] mt-1">{{ ordenACobrar ?
-                    'ORD-' + ordenACobrar.id : '' }}</p>
+                <h3 class="text-brand-blue dark:text-white font-display font-black text-2xl">Confirmar Pago</h3>
+                <p class="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1">{{ ordenACobrar ? 'ORD-' + ordenACobrar.id : '' }} • Mesa {{ ordenACobrar?.mesa }}</p>
             </div>
             <button (click)="cerrarCobrar()"
-                class="absolute top-6 right-6 text-slate-300 hover:text-brand-orange transition-colors">
+                class="absolute top-6 right-6 text-slate-400 hover:text-brand-orange transition-colors">
                 <span class="material-symbols-outlined text-[20px]">close</span>
             </button>
         </div>
 
         <div class="p-8 flex flex-col gap-6">
-            <div
-                class="flex flex-col gap-1 items-center bg-slate-50 dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-slate-700 shadow-inner">
-                <span class="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em] mb-1">Monto a
-                    Liquidar</span>
-                <span class="text-brand-blue dark:text-white font-black text-4xl font-display">{{
-                    formatMonto(ordenACobrar?.total) }}</span>
-            </div>
-
+            <!-- Detalles capturados -->
             <div class="flex flex-col gap-3">
-                <label
-                    class="text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest pl-1">Seleccione
-                    Forma de Pago</label>
-                <div class="grid grid-cols-2 gap-3">
-                    <button (click)="metodoPago = 'efectivo'" [class.bg-brand-blue]="metodoPago === 'efectivo'"
-                        [class.text-white]="metodoPago === 'efectivo'" [class.bg-slate-50]="metodoPago !== 'efectivo'"
-                        [class.text-slate-400]="metodoPago !== 'efectivo'"
-                        class="flex flex-col items-center justify-center gap-2 py-5 rounded-[1.5rem] border-2 transition-all shadow-sm active:scale-95"
-                        [class.border-brand-blue]="metodoPago === 'efectivo'"
-                        [class.border-transparent]="metodoPago !== 'efectivo'">
-                        <span class="material-symbols-outlined text-[24px]">payments</span>
-                        <span class="text-[10px] font-black uppercase tracking-widest">Efectivo</span>
-                    </button>
-                    <button (click)="metodoPago = 'tarjeta'" [class.bg-brand-blue]="metodoPago === 'tarjeta'"
-                        [class.text-white]="metodoPago === 'tarjeta'" [class.bg-slate-50]="metodoPago !== 'tarjeta'"
-                        [class.text-slate-400]="metodoPago !== 'tarjeta'"
-                        class="flex flex-col items-center justify-center gap-2 py-5 rounded-[1.5rem] border-2 transition-all shadow-sm active:scale-95"
-                        [class.border-brand-blue]="metodoPago === 'tarjeta'"
-                        [class.border-transparent]="metodoPago !== 'tarjeta'">
-                        <span class="material-symbols-outlined text-[24px]">credit_card</span>
-                        <span class="text-[10px] font-black uppercase tracking-widest">Tarjeta</span>
-                    </button>
+                <h4 class="text-[10px] font-black uppercase tracking-widest text-slate-400">Datos Capturados</h4>
+                <div class="bg-slate-50 dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-700 flex flex-col gap-2 relative">
+                    <div class="flex justify-between items-center text-sm font-bold text-slate-700 dark:text-slate-300">
+                        <span>Subtotal (Consumo)</span>
+                        <span>{{ formatMonto(ordenACobrar?.subtotal || ordenACobrar?.total) }}</span>
+                    </div>
+                    
+                    <div *ngIf="ordenACobrar?.propina_monto > 0" class="flex justify-between items-center text-sm font-bold text-brand-orange">
+                        <span>Propina {{ ordenACobrar.propina_porcentaje ? '('+ordenACobrar.propina_porcentaje+')' : '' }}</span>
+                        <span>{{ formatMonto(ordenACobrar.propina_monto) }}</span>
+                    </div>
+                    
+                    <hr class="border-slate-200 dark:border-slate-700 my-1">
+                    
+                    <div class="flex justify-between items-center text-xl font-black text-brand-blue dark:text-white">
+                        <span>Total a Pagar</span>
+                        <span>{{ formatMonto(ordenACobrar?.total_con_propina || ordenACobrar?.total) }}</span>
+                    </div>
                 </div>
             </div>
 
-            <button (click)="confirmarCobro()" [disabled]="cobrandoOrden"
-                class="w-full h-14 bg-brand-orange hover:bg-brand-orange-hover disabled:opacity-50 text-white font-black rounded-2xl transition-all shadow-lg shadow-brand-orange/20 flex items-center justify-center gap-3 active:scale-95">
-                <div *ngIf="cobrandoOrden"
-                    class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                <span class="uppercase tracking-[0.2em] text-xs">{{ cobrandoOrden ? 'Procesando...' : 'Finalizar
-                    Transacción' }}</span>
-                <span *ngIf="!cobrandoOrden" class="material-symbols-outlined">chevron_right</span>
-            </button>
+            <!-- Formas de pago distribuidas -->
+            <div *ngIf="ordenACobrar?.metodos_pago_detalle" class="flex flex-col gap-3">
+                <h4 class="text-[10px] font-black uppercase tracking-widest text-slate-400">Distribución de Pago</h4>
+                <div class="flex flex-col gap-2">
+                    <!-- Parsear el JSON si viene como string, o iterar si es objeto -->
+                    <div *ngFor="let kv of getPaymentDetails(ordenACobrar)" class="flex items-center justify-between bg-white dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-700 p-3 rounded-xl">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-slate-400">{{ getMetodoPagoIcon(kv.method) }}</span>
+                            <span class="text-xs font-bold uppercase">{{ kv.label }}</span>
+                        </div>
+                        <span class="text-sm font-black text-slate-700 dark:text-slate-200">{{ formatMonto(kv.amount) }}</span>
+                    </div>
+                </div>
+            </div>
 
-            <button (click)="cerrarCobrar()"
-                class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest transition-colors">
-                Regresar al listado
-            </button>
+            <div *ngIf="!ordenACobrar?.metodos_pago_detalle" class="text-xs text-red-500 font-bold bg-red-50 p-3 rounded-xl border border-red-100 italic text-center">
+                El mesero no capturó el detalle de métodos de pago. Cobro general en Efectivo por defecto.
+            </div>
+
+            <div class="flex flex-col gap-3 mt-2">
+                <button (click)="confirmarCobro()" [disabled]="cobrandoOrden"
+                    class="w-full h-14 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white font-black rounded-2xl transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-3 active:scale-95">
+                    <div *ngIf="cobrandoOrden"
+                        class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <span *ngIf="!cobrandoOrden" class="material-symbols-outlined text-[20px]">receipt_long</span>
+                    <span class="uppercase tracking-widest text-xs">{{ cobrandoOrden ? 'Procesando...' : 'Confirmar y Generar Ticket' }}</span>
+                </button>
+            </div>
         </div>
     </div>
 </div>
