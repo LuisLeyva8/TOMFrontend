@@ -12,6 +12,18 @@
     </div>
 
     <div class="flex items-center gap-2 lg:gap-4">
-        <!-- Removed Notifications and Reload from Navbar -->
+        <!-- Notifications Icon -->
+        <div class="relative group">
+            <button
+                class="flex items-center justify-center w-10 h-10 lg:w-12 lg:h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:text-primary dark:hover:text-primary hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all duration-300 shadow-sm hover:shadow-md dark:shadow-none dark:hover:ring-2 dark:hover:ring-primary/20">
+                <span class="material-symbols-outlined text-[20px] lg:text-[24px]">notifications</span>
+                
+                <!-- Badge -->
+                <span *ngIf="notifications().length > 0"
+                    class="absolute -top-0.5 -right-0.5 w-5 h-5 bg-rose-500 text-white text-[10px] font-black rounded-lg flex items-center justify-center border-2 border-white dark:border-slate-800 animate-bounce shadow-sm">
+                    {{ notifications().length }}
+                </span>
+            </button>
+        </div>
     </div>
 </header>

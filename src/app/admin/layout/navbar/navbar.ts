@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, signal } from '@angular/core';
+import { NotificationService } from '../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-navbar',
@@ -10,5 +11,9 @@ export class Navbar {
   @Input() title: string = 'Dashboard';
   @Output() toggleSidebar = new EventEmitter<void>();
 
-  constructor() { }
+  notifications: any;
+
+  constructor(private notificationService: NotificationService) {
+    this.notifications = this.notificationService.currentNotifications;
+  }
 }

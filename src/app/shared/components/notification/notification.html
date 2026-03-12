@@ -1,14 +1,15 @@
 <div class="fixed top-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none min-w-[320px] max-w-md">
     <div *ngFor="let n of notifications()"
-        class="pointer-events-auto animate-notification bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border-l-4 p-4 flex items-start gap-4 transition-all hover:scale-[1.02]"
+        class="pointer-events-auto animate-notification bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:shadow-none border border-slate-200/50 dark:border-slate-700/50 p-5 flex items-start gap-4 transition-all hover:scale-[1.02] border-l-4"
         [ngClass]="{
-            'border-emerald-500': n.type === 'success',
-            'border-red-500': n.type === 'error',
-            'border-blue-500': n.type === 'info',
-            'border-amber-500': n.type === 'warning'
+            'border-l-emerald-500': n.type === 'success',
+            'border-l-red-500': n.type === 'error',
+            'border-l-blue-500': n.type === 'info',
+            'border-l-amber-500': n.type === 'warning'
          }">
 
-        <div class="flex-shrink-0 mt-1">
+        <!-- Icon Container -->
+        <div class="flex-shrink-0 mt-1 w-10 h-10 rounded-xl flex items-center justify-center bg-white/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700/30 shadow-sm">
             <span class="material-symbols-outlined text-2xl" [ngClass]="{
                     'text-emerald-500': n.type === 'success',
                     'text-red-500': n.type === 'error',
@@ -21,13 +22,15 @@
             </span>
         </div>
 
-        <div class="flex-1">
-            <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100" *ngIf="n.title">{{ n.title }}</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">{{ n.message }}</p>
+        <!-- Content -->
+        <div class="flex-1 min-w-0">
+            <h4 class="text-sm font-black text-slate-800 dark:text-white truncate" *ngIf="n.title">{{ n.title }}</h4>
+            <p class="text-[13px] text-slate-600 dark:text-slate-400 font-medium mt-1 leading-relaxed">{{ n.message }}</p>
         </div>
 
+        <!-- Close Button -->
         <button (click)="remove(n.id)"
-            class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+            class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all">
             <span class="material-symbols-outlined text-lg">close</span>
         </button>
     </div>

@@ -5,6 +5,7 @@ import { InventarioService } from '../inventario/inventario.service';
 import { ProductsService, Product } from '../products/products.service';
 import { AiService, ChefSuggestion } from '../ai.service';
 import { environment } from '../../../environments/environment';
+import { NotificationService } from '../../shared/services/notification.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -37,6 +38,7 @@ export class Dashboard implements OnInit, OnDestroy {
     private inventarioService: InventarioService,
     private productsService: ProductsService,
     private aiService: AiService,
+    private notificationService: NotificationService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -61,6 +63,12 @@ export class Dashboard implements OnInit, OnDestroy {
     this.aiService.getSuggestions().subscribe((res: any) => {
       if (!res.error) {
         this.chefSuggestions = res.suggestions;
+        if (this.chefSuggestions.length > 0) {
+          this.notificationService.info(
+            `Tienes ${this.chefSuggestions.length} nuevas propuestas del chef pendientes de revisión.`,
+            'Propuestas del Chef'
+          );
+        }
         this.cdr.detectChanges();
       }
     });
