@@ -10,6 +10,7 @@ import {
 } from '../cajero.service';
 import { Auth } from '../../auth/auth';
 import { MeseroService } from '../../mesero/mesero.service';
+import { environment } from '../../../environments/environment';
 
 /** Estado de la caja persistido en localStorage */
 interface EstadoCaja {
@@ -248,17 +249,91 @@ export class Caja implements OnInit, OnDestroy {
         this.ordenACobrar = null;
     }
 
+    // ── Precuenta (Cajero) ───────────────────────────────────
+    generandoPrecuentaId: number | null = null;
+    showPrecuentaModal = false;
+    precuentaData: any = null;
+
+    generarPrecuenta(orden: any): void {
+        if (window.confirm(`¿Seguro que desea generar la precuenta para la mesa ${orden.mesa}?`)) {
+            this.generandoPrecuentaId = orden.id;
+            this.cajeroService.generarPrecuenta(orden.id).subscribe({
+                next: (res) => {
+                    this.generandoPrecuentaId = null;
+                    if (!res.error) {
+                        this.precuentaData = res.orden;
+                        this.showPrecuentaModal = true;
+                        this.loadOrdenesPendientes();
+                    } else {
+                        this.showModal('Error', res.message || 'Error al generar la precuenta', 'error');
+                    }
+                },
+                error: () => {
+                    this.generandoPrecuentaId = null;
+                    this.showModal('Error', 'Error de conexión al generar la precuenta', 'error');
+                }
+            });
+        }
+    }
+
+    cerrarPrecuenta(): void {
+        this.showPrecuentaModal = false;
+        this.precuentaData = null;
+    }
+
+    imprimirPrecuenta(): void {
+        if (this.precuentaData) {
+            const url = `${environment.apiUrl}/api/reporte_directo.php?id=${this.precuentaData.id}&tipo=ticket`;
+            window.open(url, '_blank');
+            this.cerrarPrecuenta();
+        }
+    }
+
+    getPaymentDetails(orden: any): { method: string, label: string, amount: number }[] {
+        if (!orden || !orden.metodos_pago_detalle) return [];
+        try {
+            const detalle = typeof orden.metodos_pago_detalle === 'string'
+                ? JSON.parse(orden.metodos_pago_detalle)
+                : orden.metodos_pago_detalle;
+            
+            return Object.keys(detalle).map(key => ({
+                method: key,
+                label: this.getMetodoPagoLabel(key),
+                amount: Number(detalle[key])
+            }));
+        } catch (e) {
+            return [];
+        }
+    }
+
     confirmarCobro(): void {
         if (!this.ordenACobrar) return;
         this.cobrandoOrden = true;
-        this.meseroService.cobrarOrden(this.ordenACobrar.id, this.metodoPago).subscribe({
+        
+        // Si el mesero capturó metodos, usamos 'mixto' o el primero si es uno solo, 
+        // pero la DB idealmente guarda el JSON detallado si el backend lo soporta.
+        // Por compatibilidad con el API actual, pasamos el principal o 'mixto'.
+        let mpFinal = this.metodoPago;
+        const detalles = this.getPaymentDetails(this.ordenACobrar);
+        
+        if (detalles.length === 1) {
+            mpFinal = detalles[0].method;
+        } else if (detalles.length > 1) {
+            mpFinal = 'mixto'; // El backend debe saber manejar 'mixto' leyendo los detalles
+        }
+
+        this.meseroService.cobrarOrden(this.ordenACobrar.id, mpFinal).subscribe({
             next: (res) => {
                 this.cobrandoOrden = false;
                 if (!res.error) {
                     this.cerrarCobrar();
                     this.loadOrdenesPendientes();
                     this.loadData();
-                    this.showModal('Cobro Exitoso', 'La orden ha sido liquidada correctamente.', 'success');
+                    // Automáticamente generar ticket para impresión
+                    setTimeout(() => {
+                        this.imprimirUltimoTicket(this.ordenACobrar.id);
+                    }, 500);
+                    this.showModal('Cobro Exitoso', 'La orden ha sido liquidada.', 'success');
                 } else {
                     this.showModal('Error al Cobrar', res.message || 'Hubo un problema procesando el pago.', 'error');
                 }
@@ -268,6 +343,12 @@ export class Caja implements OnInit, OnDestroy {
                 this.showModal('Error de Conexión', 'No se pudo comunicar con el servidor.', 'error');
             }
         });
+    }
+
+    // Helper para generar e imprimir el ticket final después de cobrar
+    imprimirUltimoTicket(ordenId: number): void {
+        const url = `${environment.apiUrl}/api/reporte_directo.php?id=${ordenId}&tipo=ticket`;
+        window.open(url, '_blank');
     }
 
     aplicarFiltros(): void {

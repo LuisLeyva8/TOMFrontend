@@ -28,6 +28,7 @@ export class Sidebar implements OnInit {
     { label: 'Calendario', icon: 'calendar_month', route: '/admin/calendario', exact: false },
     { label: 'Empleados', icon: 'group', route: '/admin/employees', exact: false },
     { label: 'Reportes', icon: 'bar_chart', route: '/admin/reports', exact: false },
+    { label: 'Promociones', icon: 'local_offer', route: '/admin/promociones', exact: false },
     { label: 'Inventario', icon: 'shelves', route: '/admin/inventory', exact: false },
     { label: 'Facturación', icon: 'receipt_long', route: '/admin/billing', exact: false },
     { label: 'Configuración', icon: 'settings', route: '/admin/settings', exact: false },

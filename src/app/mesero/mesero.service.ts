@@ -65,6 +65,15 @@ export interface DetalleOrden {
     items: ItemOrden[];
 }
 
+export interface PromocionMesero {
+    id: number;
+    titulo: string;
+    descripcion: string;
+    precio_especial: number | null;
+    imagen_url: string | null;
+    imagen_ai_url: string | null;
+}
+
 // ─── Service ─────────────────────────────────────────────────────────────
 @Injectable({ providedIn: 'root' })
 export class MeseroService {
@@ -85,6 +94,12 @@ export class MeseroService {
         });
     }
 
+    getPromociones(): Observable<{ error: boolean; promociones: PromocionMesero[] }> {
+        return this.http.get<any>(`${this.meseroApi}/promociones`, {
+            withCredentials: true,
+        });
+    }
+
     getMisOrdenes(fecha?: string): Observable<{ error: boolean; ordenes: OrdenMesero[] }> {
         let params = new HttpParams();
         if (fecha) params = params.set('fecha', fecha);
@@ -98,7 +113,7 @@ export class MeseroService {
     crearOrden(data: {
         mesa: string;
         comentarios: string;
-        items: { producto_id: number; cantidad: number }[];
+        items: { producto_id?: number; promo_id?: number; cantidad: number }[];
     }): Observable<{ error: boolean; message: string; orden_id?: number; total?: number }> {
         return this.http.post<any>(this.ordenesApi, data, { withCredentials: true });
     }
@@ -111,7 +126,7 @@ export class MeseroService {
         return this.http.post<any>(`${this.ordenesApi}/${orden_id}/completar`, {}, { withCredentials: true });
     }
 
-    agregarItems(orden_id: number, items: { producto_id: number; cantidad: number }[]): Observable<{ error: boolean; message: string; total?: number }> {
+    agregarItems(orden_id: number, items: { producto_id?: number; promo_id?: number; cantidad: number }[]): Observable<{ error: boolean; message: string; total?: number }> {
         return this.http.post<any>(`${this.ordenesApi}/${orden_id}/agregar-items`, { items }, { withCredentials: true });
     }
 
@@ -125,6 +140,10 @@ export class MeseroService {
 
     cerrarCuenta(orden_id: number): Observable<{ error: boolean; message: string }> {
         return this.http.post<any>(`${this.ordenesApi}/${orden_id}/cerrar-cuenta`, {}, { withCredentials: true });
+    }
+
+    dividirCuenta(orden_id: number, subcuentas: any[]): Observable<{ error: boolean; message: string; nuevas_ordenes?: number[] }> {
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/dividir-cuenta`, { subcuentas }, { withCredentials: true });
     }
 
     entregarItem(orden_id: number, producto_id: number): Observable<{ error: boolean; message: string; orden_entregada?: boolean }> {
@@ -157,5 +176,13 @@ export class MeseroService {
 
     getDisponibles(): Observable<{ error: boolean; mesas: Mesa[] }> {
         return this.http.get<any>(`${this.meseroApi}/mesas/disponibles`, { withCredentials: true });
+    }
+
+    capturarPago(orden_id: number, data: {
+        propina_monto: number;
+        propina_porcentaje: string | null;
+        pagos_detalle: Record<string, number>;
+    }): Observable<{ error: boolean; message: string }> {
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/capturar-pago`, data, { withCredentials: true });
     }
 }

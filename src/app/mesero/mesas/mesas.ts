@@ -70,6 +70,26 @@ export class MesasMesero implements OnInit, OnDestroy {
     nuevaMesaId = 0;
     cambiandoMesa = false;
 
+    // Modal Dividir Cuenta
+    showDividirModal = false;
+    itemsPorAsignar: any[] = [];
+    subcuentasObj: any[] = [];
+    dividiendoCuenta = false;
+    ordenIdParaDividir: number = 0; // Guardamos el ID antes de cerrar el modal de detalle
+
+    // Captura de pago en precuenta (mesero captura metodo + propina)
+    pagoMetodos: string[] = [];
+    propinaPorcentaje: number = -1; // -1 = ninguno seleccionado
+    propinaImporte: number = 0;
+    propinaPersonalizada: boolean = false;
+    guardandoPago: boolean = false;
+    metodosDisponibles = [
+        { key: 'efectivo', label: 'Efectivo', icon: 'payments' },
+        { key: 'tarjeta', label: 'Tarjeta', icon: 'credit_card' },
+        { key: 'transferencia', label: 'Transferencia', icon: 'account_balance' },
+        { key: 'vales', label: 'Vales', icon: 'redeem' }
+    ];
+
     // Notificaciones
     notifications: any[] = [];
 
@@ -385,6 +405,93 @@ export class MesasMesero implements OnInit, OnDestroy {
         return this.detalleOrden.items.every((i: any) => i.item_estado === 'entregado');
     }
 
+    // ─── Captura de pago en precuenta ─────────────────────────────────────────
+
+    toggleMetodoPago(key: string): void {
+        const idx = this.pagoMetodos.indexOf(key);
+        if (idx >= 0) this.pagoMetodos.splice(idx, 1);
+        else this.pagoMetodos.push(key);
+    }
+
+    setPropinaPorcentaje(pct: number): void {
+        if (pct === 0) {
+            this.propinaPorcentaje = 0;
+            this.propinaPersonalizada = true;
+            this.propinaImporte = 0;
+        } else {
+            if (this.propinaPorcentaje === pct) {
+                this.propinaPorcentaje = -1;
+                this.propinaPersonalizada = false;
+                this.propinaImporte = 0;
+            } else {
+                this.propinaPorcentaje = pct;
+                this.propinaPersonalizada = false;
+                this.propinaImporte = 0;
+            }
+        }
+    }
+
+    calcularPropina(): number {
+        if (!this.detalleOrden) return 0;
+        const subtotal = this.detalleOrden.subtotal ?? this.detalleOrden.total ?? 0;
+        if (this.propinaPorcentaje > 0) {
+            return Math.round((subtotal * this.propinaPorcentaje / 100) * 100) / 100;
+        }
+        if (this.propinaPorcentaje === 0 && this.propinaPersonalizada) {
+            return this.propinaImporte ?? 0;
+        }
+        return 0;
+    }
+
+    guardarCapturaPago(): void {
+        if (!this.detalleOrden || this.pagoMetodos.length === 0) return;
+        this.guardandoPago = true;
+
+        const propinaFinal = this.calcularPropina();
+        const propinaLabel = this.propinaPorcentaje > 0 ? `${this.propinaPorcentaje}%` :
+            (this.propinaPersonalizada ? 'Personalizada' : null);
+
+        const montoPorMetodo: Record<string, number> = {};
+        const subtotal = this.detalleOrden.subtotal ?? this.detalleOrden.total ?? 0;
+        const totalAPagar = subtotal + propinaFinal;
+        const base = Math.round((totalAPagar / this.pagoMetodos.length) * 100) / 100;
+        this.pagoMetodos.forEach((mp, idx) => {
+            if (idx === this.pagoMetodos.length - 1) {
+                montoPorMetodo[mp] = Math.round((totalAPagar - (base * idx)) * 100) / 100;
+            } else {
+                montoPorMetodo[mp] = base;
+            }
+        });
+
+        this.meseroService.capturarPago(this.detalleOrden.id, {
+            propina_monto: propinaFinal,
+            propina_porcentaje: propinaLabel,
+            pagos_detalle: montoPorMetodo
+        }).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.guardandoPago = false;
+                    if (!res.error) {
+                        if (this.detalleOrden) this.detalleOrden.estado = 'pago_capturado';
+                        this.abrirAlert('Datos Enviados', 'El cajero puede confirmar el pago ahora.', 'success');
+                        this.loadMesas(true);
+                    } else {
+                        this.abrirAlert('Error', res.message || 'No se pudo guardar el pago.', 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: () => {
+                this.ngZone.run(() => {
+                    this.guardandoPago = false;
+                    this.abrirAlert('Error de Conexión', 'No se pudo enviar los datos de pago.', 'danger');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    // Removed duplicate formatMonto here
 
     confirmarCancelacion(): void {
         if (!this.cancelMotivo) return;
@@ -626,6 +733,11 @@ export class MesasMesero implements OnInit, OnDestroy {
         return this.mesas.filter(m => m.estado?.toLowerCase() === 'ocupada').length;
     }
 
+    esSubmesa(mesa: string): boolean {
+        // Si contiene letras (ej. 2A, 5B) es una submesa
+        return mesa ? !/^\d+$/.test(mesa) : false;
+    }
+
     // Confirm Helpers
     abrirConfirm(title: string, message: string, type: string, icon: string, confirmText: string, action: () => void) {
         this.confirmData = {
@@ -656,5 +768,148 @@ export class MesasMesero implements OnInit, OnDestroy {
     ejecutarConfirm() {
         this.showConfirmModal = false;
         if (this.confirmData.action) this.confirmData.action();
+    }
+
+    // =========================================================================
+    // DIVIDIR CUENTA LOGIC
+    // =========================================================================
+
+    abrirModalDividirCuenta(orden: any) {
+        if (!orden) return;
+        // Guardamos el ID ANTES de cerrar el detalle, para no perderlo
+        this.ordenIdParaDividir = orden.id;
+        this.showDetalleModal = false; // Solo ocultamos el modal, no limpiamos detalleOrden
+
+        // Preparamos items base
+        this.itemsPorAsignar = orden.items.map((i: any) => ({
+            ...i,
+            cantidadRestante: i.cantidad
+        }));
+
+        this.subcuentasObj = [];
+        this.agregarSubcuenta();
+        this.agregarSubcuenta();
+
+        this.showDividirModal = true;
+    }
+
+    cerrarDividirCuenta() {
+        this.showDividirModal = false;
+        this.itemsPorAsignar = [];
+        this.subcuentasObj = [];
+    }
+
+    agregarSubcuenta() {
+        const nextSuffix = String.fromCharCode(65 + this.subcuentasObj.length); // A, B, C...
+        this.subcuentasObj.push({
+            sufijo: nextSuffix,
+            items: []
+        });
+    }
+
+    eliminarSubcuenta(index: number) {
+        const subc = this.subcuentasObj[index];
+        // Retornar los items a por asignar
+        if (subc && subc.items) {
+            subc.items.forEach((si: any) => {
+                this.devolverItem(si, subc, si.cantidadAsignada);
+            });
+        }
+        this.subcuentasObj.splice(index, 1);
+        this.recalcularSufijos();
+    }
+
+    recalcularSufijos() {
+        this.subcuentasObj.forEach((sc, idx) => {
+            sc.sufijo = String.fromCharCode(65 + idx);
+        });
+    }
+
+    obtenerRefNoAsignado(item_id: number): any {
+        return this.itemsPorAsignar.find(i => i.item_id === item_id);
+    }
+
+    moverItemASubcuenta(itemGlobal: any, subcuenta: any, cant: number) {
+        if (!itemGlobal || itemGlobal.cantidadRestante < cant) return;
+
+        // Descontar del global
+        itemGlobal.cantidadRestante -= cant;
+
+        // Buscar si ya existe el item en la subcuenta
+        let itemEnSub = subcuenta.items.find((i: any) => i.item_id === itemGlobal.item_id);
+        if (!itemEnSub) {
+            itemEnSub = {
+                ...itemGlobal,
+                cantidadAsignada: 0
+            };
+            delete itemEnSub.cantidadRestante;
+            subcuenta.items.push(itemEnSub);
+        }
+        itemEnSub.cantidadAsignada += cant;
+    }
+
+    devolverItem(itemEnSub: any, subcuenta: any, cant: number) {
+        if (!itemEnSub || itemEnSub.cantidadAsignada < cant) return;
+
+        itemEnSub.cantidadAsignada -= cant;
+        if (itemEnSub.cantidadAsignada === 0) {
+            subcuenta.items = subcuenta.items.filter((i: any) => i.item_id !== itemEnSub.item_id);
+        }
+
+        // Devolvemos al global
+        const globalRef = this.itemsPorAsignar.find(i => i.item_id === itemEnSub.item_id);
+        if (globalRef) {
+            globalRef.cantidadRestante += cant;
+        }
+    }
+
+    conteoItemsNoAsignados(): number {
+        return this.itemsPorAsignar.reduce((acc, curr) => acc + curr.cantidadRestante, 0);
+    }
+
+    calcularTotalSubcuenta(sc: any): number {
+        return sc.items.reduce((acc: number, curr: any) => acc + (curr.precio * curr.cantidadAsignada), 0);
+    }
+
+    confirmarDivision() {
+        if (this.conteoItemsNoAsignados() > 0) return;
+
+        this.dividiendoCuenta = true;
+        
+        // Formatear payload para backend
+        const payload = this.subcuentasObj.map((sc: any) => {
+            return {
+                mesa_sufijo: sc.sufijo,
+                items: sc.items.map((i: any) => ({
+                    item_id: i.item_id, // el ID *real* de la tabla `orden_items` original
+                    cantidad: i.cantidadAsignada
+                }))
+            };
+        });
+
+        const ordenId = this.ordenIdParaDividir;
+
+        this.meseroService.dividirCuenta(ordenId, payload).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.dividiendoCuenta = false;
+                    if (!res.error) {
+                        this.cerrarDividirCuenta();
+                        this.loadMesas(true);
+                        this.abrirAlert('Cuentas Divididas', 'Las nuevas cuentas han sido generadas y pasadas a caja.', 'success');
+                    } else {
+                        this.abrirAlert('Error al Dividir', res.message, 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: () => {
+                this.ngZone.run(() => {
+                    this.dividiendoCuenta = false;
+                    this.abrirAlert('Error de Red', 'No se pudo comunicar con el servidor', 'danger');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
     }
 }

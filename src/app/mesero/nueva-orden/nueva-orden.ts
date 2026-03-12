@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MeseroService, Producto } from '../mesero.service';
+import { MeseroService, Producto, PromocionMesero } from '../mesero.service';
 import { AiService, MenuRecommendationResponse } from '../../admin/ai.service';
 import { environment } from '../../../environments/environment';
 import { catchError } from 'rxjs/operators';
@@ -37,6 +37,11 @@ export class NuevaOrden implements OnInit {
     error = '';
     success = '';
 
+    // ── Promociones ──────────────────────────────────────
+    /** Promos mapped as pseudo-Producto so they live inside the existing product grid */
+    private promoMap = new Map<number, PromocionMesero>(); // pseudo id -> promo
+    private readonly PROMO_ID_OFFSET = 90000; // avoids clashes with real producto ids
+
     // ── AI ──────────────────────────────────────────────
     aiEnabled = environment.features.ai_menu;
     aiLoading = false;
@@ -63,19 +68,61 @@ export class NuevaOrden implements OnInit {
         this.loadProductos();
     }
 
+    loadPromociones(): void {
+        this.meseroService.getPromociones().subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    if (!res.error && res.promociones?.length) {
+                        this.promoMap.clear();
+                        const promoProductos: Producto[] = res.promociones.map(p => {
+                            const pid = this.PROMO_ID_OFFSET + p.id;
+                            this.promoMap.set(pid, p);
+                            return {
+                                id: pid,
+                                nombre: p.titulo,
+                                descripcion: p.descripcion || '',
+                                precio: parseFloat(String(p.precio_especial ?? 0)),
+                                categoria: 'Promociones',
+                                imagen_path: p.imagen_ai_url || p.imagen_url || null,
+                                habilitado: 1
+                            } as Producto;
+                        });
+
+                        // Append promos to the product list
+                        this.productos = [...this.productos, ...promoProductos];
+                        // Insert 'Promociones' at beginning of tabs if not there
+                        if (!this.categorias.includes('Promociones')) {
+                            this.categorias = ['Promociones', ...this.categorias];
+                            // Keep current tab; if nothing was selected start on Promociones
+                            if (!this.categoriaActiva) this.categoriaActiva = 'Promociones';
+                        }
+                        this.cdr.detectChanges();
+                    }
+                });
+            },
+            error: () => { } // silencioso
+        });
+    }
+
+    isPromo(producto: Producto): boolean {
+        return producto.id >= this.PROMO_ID_OFFSET;
+    }
+
     loadProductos(): void {
         this.isLoading = true;
         this.meseroService.getProductos().subscribe({
             next: (res) => {
-
-                if (!res.error) {
-                    this.productos = res.productos;
-                    this.categorias = res.categorias;
-                    this.categoriaActiva = res.categorias[0] || '';
-                }
-                this.isLoading = false;
-                this.cdr.detectChanges();
-
+                this.ngZone.run(() => {
+                    if (!res.error) {
+                        this.productos = res.productos;
+                        this.categorias = res.categorias;
+                        this.categoriaActiva = res.categorias[0] || '';
+                    }
+                    this.isLoading = false;
+                    this.cdr.detectChanges();
+                    // Load promos AFTER products are set, to avoid race condition
+                    this.loadPromociones();
+                });
             },
             error: () => {
 
@@ -168,10 +215,19 @@ export class NuevaOrden implements OnInit {
         this.enviando = true;
         this.error = '';
 
-        const items = this.carrito.map(c => ({
-            producto_id: c.producto.id,
-            cantidad: c.cantidad
-        }));
+        const items = this.carrito.map(c => {
+            if (this.isPromo(c.producto)) {
+                // Promotion item: send promo_id (real promo ID without offset)
+                return {
+                    promo_id: c.producto.id - this.PROMO_ID_OFFSET,
+                    cantidad: c.cantidad
+                };
+            }
+            return {
+                producto_id: c.producto.id,
+                cantidad: c.cantidad
+            };
+        });
 
         const handleError = (msg: string) => {
             this.ngZone.run(() => {
@@ -300,6 +356,7 @@ export class NuevaOrden implements OnInit {
 
     getCategoriaIcon(cat: string): string {
         const c = cat?.toLowerCase();
+        if (c === 'promociones') return 'local_offer';
         if (c === 'bebida' || c === 'refresco') return 'local_bar';
         if (c === 'postre') return 'cake';
         if (c === 'comida') return 'restaurant';
