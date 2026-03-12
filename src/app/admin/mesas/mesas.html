@@ -185,14 +185,17 @@
                         class="flex justify-between items-center text-sm border-t border-slate-100 dark:border-slate-700 pt-2">
                         <span class="text-slate-500 dark:text-slate-400">Mesero:</span>
                         <div class="flex items-center gap-2">
-                            <span class="font-semibold" [class.text-primary]="mesa.mesero_nombre_completo"
-                                [class.text-slate-400]="!mesa.mesero_nombre_completo">
-                                {{ mesa.mesero_nombre_completo || 'No asignado' }}
+                            <span *ngIf="mesa.mesero_nombre_completo" 
+                                class="bg-blue-600 dark:bg-blue-500 text-white px-2 py-0.5 rounded text-xs font-bold shadow-sm">
+                                {{ mesa.mesero_nombre_completo }}
+                            </span>
+                            <span *ngIf="!mesa.mesero_nombre_completo" class="text-slate-400 italic">
+                                No asignado
                             </span>
                             <button *ngIf="isAdmin" (click)="openAssignModal(mesa)"
-                                class="text-primary hover:bg-primary/10 p-1 rounded-full transition-colors"
+                                class="text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 p-1.5 rounded-lg transition-colors flex items-center justify-center border border-transparent hover:border-blue-200 dark:hover:border-blue-800"
                                 title="Asignar Mesero">
-                                <span class="material-symbols-outlined text-[18px]">person_add</span>
+                                <span class="material-symbols-outlined text-[22px]">person_add</span>
                             </button>
                         </div>
                     </div>
@@ -215,7 +218,7 @@
                                 <span class="material-symbols-outlined text-[18px]">receipt_long</span> Ver Órdenes
                             </button>
                             <button *ngIf="mesa.num_ordenes === 0"
-                                class="flex-1 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg text-sm font-semibold py-2 transition-colors shadow-sm cursor-not-allowed">
+                                class="flex-1 bg-slate-100 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-semibold py-2 transition-colors shadow-sm cursor-not-allowed">
                                 Sin órdenes
                             </button>
 
