@@ -25,6 +25,8 @@ import { MeseroLayout } from './mesero/mesero-layout/mesero-layout';
 import { MesasMesero } from './mesero/mesas/mesas';
 import { NuevaOrden } from './mesero/nueva-orden/nueva-orden';
 import { MisOrdenes } from './mesero/mis-ordenes/mis-ordenes';
+import { Promociones } from './admin/promociones/promociones';
+import { PromocionesMe } from './mesero/promociones/promociones-mesero';
 
 const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -49,6 +51,7 @@ const routes: Routes = [
       { path: 'billing/invoice', component: Invoice },
       { path: 'settings', component: Configuracion },
       { path: 'ai', component: AiPanel },
+      { path: 'promociones', component: Promociones },
     ]
   },
   {
@@ -75,6 +78,7 @@ const routes: Routes = [
       { path: 'mesas', component: MesasMesero },
       { path: 'nueva-orden', component: NuevaOrden },
       { path: 'ordenes', component: MisOrdenes },
+      { path: 'promociones', component: PromocionesMe },
     ]
   },
   {

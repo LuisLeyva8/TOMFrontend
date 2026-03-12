@@ -40,6 +40,8 @@ import { AiPanel } from "./admin/ai-panel/ai-panel";
 import { Configuracion } from "./admin/settings/settings";
 import { GestionMesas } from "./admin/settings/components/gestion-mesas/gestion-mesas";
 import { NotificationComponent } from "./shared/components/notification/notification";
+import { Promociones } from "./admin/promociones/promociones";
+import { PromocionesMe } from "./mesero/promociones/promociones-mesero";
 
 @NgModule({
   declarations: [
@@ -72,6 +74,8 @@ import { NotificationComponent } from "./shared/components/notification/notifica
     Configuracion,
     GestionMesas,
     NotificationComponent,
+    Promociones,
+    PromocionesMe,
   ],
   imports: [BrowserModule, CommonModule, AppRoutingModule, FormsModule],
   providers: [

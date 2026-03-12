@@ -341,7 +341,13 @@
                             <button (click)="agregarProductos(detalleOrden.id)"
                                 class="flex-1 h-14 bg-brand-blue hover:bg-slate-800 text-white font-black rounded-2xl transition-all shadow-lg shadow-brand-blue/20 flex items-center justify-center gap-3 active:scale-95">
                                 <span class="material-symbols-outlined">add_shopping_cart</span>
-                                <span class="uppercase tracking-widest text-xs">Añadir</span>
+                                <span class="uppercase tracking-widest text-xs hidden sm:inline">Añadir</span>
+                            </button>
+                            <button (click)="abrirModalDividirCuenta(detalleOrden)"
+                                [disabled]="!todosEntregados()"
+                                class="flex-1 h-14 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black rounded-2xl transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-40">
+                                <span class="material-symbols-outlined">call_split</span>
+                                <span class="uppercase tracking-widest text-xs hidden sm:inline">Dividir</span>
                             </button>
                             <button (click)="cerrarCuenta(detalleOrden.id)"
                                 [disabled]="cerrandoCuenta || !todosEntregados()"
@@ -350,8 +356,8 @@
                                 <div *ngIf="cerrandoCuenta"
                                     class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin">
                                 </div>
-                                <span class="uppercase tracking-widest text-xs">{{ cerrandoCuenta ? 'Cerrando...' :
-                                    'Cerrar Cuenta' }}</span>
+                                <span class="uppercase tracking-widest text-xs hidden sm:inline">{{ cerrandoCuenta ? '...' :
+                                    'Pagar Todo' }}</span>
                             </button>
                         </div>
                     </div>
@@ -594,6 +600,142 @@
                 <button (click)="showCambiarMesaModal = false"
                     class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest py-2">Cancelar</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Dividir Cuenta -->
+<div *ngIf="showDividirModal"
+    class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="cerrarDividirCuenta()">
+    <div
+        class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
+        (click)="$event.stopPropagation()">
+        
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-4 text-white flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20">
+                    <span class="material-symbols-outlined text-[28px] sm:text-[32px]">call_split</span>
+                </div>
+                <div class="flex flex-col">
+                    <h3 class="font-display font-black text-xl sm:text-2xl uppercase italic leading-tight">Dividir Cuenta</h3>
+                    <span class="text-xs sm:text-sm font-medium text-indigo-200">Orden original a separar</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
+                <button (click)="agregarSubcuenta()"
+                    class="flex-1 md:flex-none px-4 py-2.5 sm:px-5 sm:py-3 bg-white text-indigo-700 font-black rounded-2xl transition-all shadow-md flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-95">
+                    <span class="material-symbols-outlined text-[18px]">add</span>
+                    Nueva Cuenta
+                </button>
+                <button (click)="cerrarDividirCuenta()"
+                    class="p-2 sm:p-3 bg-indigo-500/50 hover:bg-indigo-500 rounded-2xl transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Body (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-50 dark:bg-slate-900">
+            <!-- Items no asignados (Mesa Original) -->
+            <div class="mb-8">
+                <div class="flex items-center gap-2 mb-4">
+                    <div class="w-2 h-6 rounded-full bg-slate-400"></div>
+                    <h4 class="text-lg font-black text-slate-800 dark:text-white tracking-tight">Productos Sin Asignar</h4>
+                    <span class="ml-2 px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-black rounded-lg">
+                        {{ conteoItemsNoAsignados() }} item(s)
+                    </span>
+                </div>
+
+                <div class="flex flex-wrap gap-3">
+                    <div *ngFor="let it of itemsPorAsignar"
+                        class="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col gap-2 min-w-[200px] hover:border-indigo-300 transition-colors">
+                        
+                        <div class="flex justify-between items-start gap-3">
+                            <span class="font-bold text-slate-800 dark:text-white text-sm leading-tight flex-1">{{ it.nombre }}</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between mt-1">
+                            <div class="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-lg text-sm font-black flex items-center gap-2">
+                                <span class="text-[10px] uppercase text-indigo-400">Quedan:</span>
+                                {{ it.cantidadRestante }}
+                            </div>
+                            <!-- Si hay subcuentas creadas, mostramos botones ràpidos para enviar 1 unidad -->
+                            <div class="flex gap-1" *ngIf="it.cantidadRestante > 0">
+                                <button *ngFor="let sc of subcuentasObj" (click)="moverItemASubcuenta(it, sc, 1)"
+                                    class="w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow hover:-translate-y-0.5 transition-transform"
+                                    title="Mover 1 a la Cuenta {{ sc.sufijo }}">
+                                    {{ sc.sufijo }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Listado de Subcuentas Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Tarjeta de Subcuenta -->
+                <div *ngFor="let sc of subcuentasObj; let i = index"
+                    class="bg-white dark:bg-slate-800 rounded-3xl p-5 border shadow-sm border-indigo-100 flex flex-col">
+                    
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg">
+                                {{ sc.sufijo }}
+                            </div>
+                            <h4 class="font-black text-slate-800 text-lg tracking-tight">Cuenta {{ sc.sufijo }}</h4>
+                        </div>
+                        <button (click)="eliminarSubcuenta(i)"
+                            class="text-red-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50 transition-colors">
+                            <span class="material-symbols-outlined text-[20px]">delete</span>
+                        </button>
+                    </div>
+
+                    <div class="flex-1 space-y-2 mb-4">
+                        <div *ngIf="sc.items.length === 0" class="text-center py-6 text-slate-400 font-medium text-xs italic">
+                            Cuenta vacía. Agrega productos.
+                        </div>
+
+                        <div *ngFor="let si of sc.items" class="flex items-center justify-between gap-2 p-2 sm:p-3 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs font-bold text-slate-700 leading-tight truncate mr-2">{{ si.nombre }}</p>
+                            </div>
+                            
+                            <div class="flex items-center gap-2">
+                                <button (click)="devolverItem(si, sc, 1)" class="w-6 h-6 rounded-md bg-slate-200 text-slate-600 flex items-center justify-center hover:bg-red-400 hover:text-white transition-colors">-</button>
+                                <span class="font-black text-slate-800 text-sm w-4 text-center">{{ si.cantidadAsignada }}</span>
+                                <button (click)="moverItemASubcuenta(obtenerRefNoAsignado(si.item_id), sc, 1)" 
+                                    [disabled]="!obtenerRefNoAsignado(si.item_id) || obtenerRefNoAsignado(si.item_id)?.cantidadRestante === 0"
+                                    class="w-6 h-6 rounded-md bg-slate-200 text-slate-600 flex items-center justify-center hover:bg-emerald-400 hover:text-white disabled:opacity-30 transition-colors">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center bg-indigo-50/50 p-4 rounded-2xl">
+                        <span class="text-[10px] font-black uppercase text-indigo-400 tracking-widest">Subtotal Aprox.</span>
+                        <span class="text-xl font-black text-indigo-700">{{ formatMonto(calcularTotalSubcuenta(sc)) }}</span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-6 bg-white dark:bg-slate-800 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <p class="text-xs font-medium" [ngClass]="conteoItemsNoAsignados() > 0 ? 'text-orange-500' : 'text-emerald-500'">
+                <span class="material-symbols-outlined text-[16px] inline-block align-middle mr-1">{{ conteoItemsNoAsignados() > 0 ? 'warning' : 'check_circle' }}</span>
+                {{ conteoItemsNoAsignados() > 0 ? 'Faltan productos por asignar' : 'Todos los productos han sido asignados' }}
+            </p>
+            
+            <button (click)="confirmarDivision()"
+                [disabled]="conteoItemsNoAsignados() > 0 || subcuentasObj.length < 2 || dividiendoCuenta"
+                class="w-full sm:w-auto px-8 py-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:hover:scale-100 text-white font-black rounded-2xl transition-all shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-3 hover:-translate-y-0.5 active:scale-95">
+                <span *ngIf="dividiendoCuenta" class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                <span class="uppercase tracking-widest text-[11px]">{{ dividiendoCuenta ? 'Procesando...' : 'Dividir Cuenta' }}</span>
+            </button>
         </div>
     </div>
 </div>

@@ -1,6 +1,6 @@
 export const environment = {
     production: false,
-    apiUrl: 'https://operational-economics-was-made.trycloudflare.com',           // API principal PHP/Laravel (sin cambios)
+    apiUrl: 'http://localhost:8000',           // API principal Laravel (Docker local)
     api: {
         main: '',         // Alias explícito de la API principal
         ai: 'http://localhost:8001'  // Microservicio de IA

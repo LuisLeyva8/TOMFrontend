@@ -1,0 +1,302 @@
+<!-- ── Promociones Admin ── -->
+<div class="p-6 space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+        <span class="material-symbols-outlined text-brand-orange text-3xl">local_offer</span>
+        Promociones
+      </h1>
+      <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">
+        Crea, mejora con IA y publica promociones para tus meseros.
+      </p>
+    </div>
+    <button (click)="abrirNuevo()"
+      class="flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-semibold px-5 py-2.5 rounded-xl shadow transition-all hover:shadow-lg active:scale-95">
+      <span class="material-symbols-outlined text-[20px]">add</span>
+      Nueva Promoción
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="success"
+    class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-4 py-3 text-sm font-medium animate-fade-in">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span>{{ success }}
+  </div>
+  <div *ngIf="error && !showModal"
+    class="flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm font-medium">
+    <span class="material-symbols-outlined text-[20px]">error</span>{{ error }}
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="flex items-center justify-center py-20">
+    <div class="w-10 h-10 border-4 border-brand-orange border-t-transparent rounded-full animate-spin"></div>
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!isLoading && promociones.length === 0"
+    class="flex flex-col items-center justify-center py-20 text-center">
+    <span class="material-symbols-outlined text-6xl text-slate-300 mb-4">local_offer</span>
+    <h3 class="text-lg font-semibold text-slate-500 dark:text-slate-400">Sin promociones aún</h3>
+    <p class="text-slate-400 text-sm mt-1">Crea tu primera promoción para empezar.</p>
+    <button (click)="abrirNuevo()"
+      class="mt-5 bg-brand-orange text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-orange-600 transition">
+      + Crear Promoción
+    </button>
+  </div>
+
+  <!-- Grid de cards -->
+  <div *ngIf="!isLoading && promociones.length > 0"
+    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+
+    <div *ngFor="let p of promociones"
+      class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+
+      <!-- Imagen -->
+      <div class="relative h-44 bg-slate-100 dark:bg-slate-700 overflow-hidden">
+        <img *ngIf="p.imagen_ai_url || p.imagen_url"
+          [src]="p.imagen_ai_url || p.imagen_url"
+          [alt]="p.titulo"
+          class="w-full h-full object-cover">
+        <div *ngIf="!p.imagen_ai_url && !p.imagen_url"
+          class="flex items-center justify-center h-full">
+          <span class="material-symbols-outlined text-5xl text-slate-300">image</span>
+        </div>
+        <!-- AI badge -->
+        <div *ngIf="p.imagen_ai_url"
+          class="absolute top-2 right-2 bg-violet-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+          <span class="material-symbols-outlined text-[12px]">auto_awesome</span> AI
+        </div>
+        <!-- Estado badge -->
+        <div class="absolute top-2 left-2">
+          <span *ngIf="p.estado === 'aprobada'"
+            class="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">Aprobada</span>
+          <span *ngIf="p.estado === 'borrador'"
+            class="bg-slate-400 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">Borrador</span>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="p-4 flex flex-col flex-1 gap-2">
+        <h3 class="font-bold text-slate-800 dark:text-white text-base leading-tight line-clamp-2">{{ p.titulo }}</h3>
+        <p *ngIf="p.descripcion" class="text-slate-500 dark:text-slate-400 text-sm line-clamp-2">{{ p.descripcion }}</p>
+        <p *ngIf="p.precio_especial" class="text-brand-orange font-bold text-lg">{{ formatPrecio(p.precio_especial) }}</p>
+
+        <!-- Toggle visible mesero -->
+        <div class="flex items-center justify-between pt-1 mt-auto">
+          <span class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">visibility</span>
+            Visible al mesero
+          </span>
+          <button (click)="toggleVisible(p)"
+            [title]="p.estado === 'borrador' ? 'Aprueba primero para que sea visible' : ''"
+            [class]="'relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none ' + (p.visible_mesero ? 'bg-emerald-500' : 'bg-slate-300')"
+            >
+            <span [class]="'inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ' + (p.visible_mesero ? 'translate-x-4' : 'translate-x-1')"
+              ></span>
+          </button>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+          <button *ngIf="p.estado === 'borrador'" (click)="aprobar(p)"
+            class="flex-1 flex items-center justify-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            <span class="material-symbols-outlined text-[15px]">check_circle</span> Aprobar
+          </button>
+          <button (click)="abrirEditar(p)"
+            class="flex items-center justify-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            <span class="material-symbols-outlined text-[15px]">edit</span>
+          </button>
+          <button (click)="eliminar(p)"
+            class="flex items-center justify-center gap-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            <span class="material-symbols-outlined text-[15px]">delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── MODAL ── -->
+<div *ngIf="showModal"
+  class="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+  <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl my-6 animate-fade-in">
+
+    <!-- Modal header -->
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+      <h2 class="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2">
+        <span class="material-symbols-outlined text-brand-orange">local_offer</span>
+        {{ editando ? 'Editar Promoción' : 'Nueva Promoción' }}
+      </h2>
+      <button (click)="cerrarModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <div class="p-6 space-y-5">
+
+      <!-- Error dentro del modal -->
+      <div *ngIf="error"
+        class="flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
+        <span class="material-symbols-outlined text-[18px]">error</span>{{ error }}
+      </div>
+
+      <!-- Grid de campos -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        <!-- Título -->
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Título *</label>
+          <input [(ngModel)]="form.titulo" type="text" placeholder="Ej: 2x1 en Hamburguesas"
+            class="w-full border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-orange transition">
+        </div>
+
+        <!-- Descripción -->
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Descripción</label>
+          <textarea [(ngModel)]="form.descripcion" rows="2" placeholder="Describe la promoción..."
+            class="w-full border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-orange transition resize-none">
+          </textarea>
+        </div>
+
+        <!-- Precio -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Precio especial</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+            <input [(ngModel)]="form.precio_especial" type="number" min="0" step="0.01" placeholder="0.00"
+              class="w-full border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-4 py-2.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-orange transition">
+          </div>
+        </div>
+
+        <!-- Imagen upload -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Imagen del producto</label>
+          <label
+            class="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-3 cursor-pointer hover:border-brand-orange transition-colors relative overflow-hidden h-24">
+            <span *ngIf="!form.imagenPreview" class="material-symbols-outlined text-3xl text-slate-300">upload</span>
+            <span *ngIf="!form.imagenPreview" class="text-xs text-slate-400 mt-1">Clic para subir imagen</span>
+            <img *ngIf="form.imagenPreview" [src]="form.imagenPreview" alt="preview"
+              class="absolute inset-0 w-full h-full object-cover rounded-xl">
+            <input type="file" accept="image/*" class="hidden" (change)="onImageSelect($event)">
+          </label>
+        </div>
+
+        <!-- ── Programación Automática (Horario y Días) ── -->
+        <div class="sm:col-span-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
+            <span class="material-symbols-outlined text-brand-blue text-[18px]">calendar_clock</span>
+            Días y Horario de Disponibilidad
+          </label>
+          
+          <!-- Días de la semana -->
+          <div class="mb-4">
+            <p class="text-[11px] text-slate-500 mb-2 uppercase tracking-wide font-bold">Días (Dejar vacío = Todos los días)</p>
+            <div class="flex flex-wrap gap-2">
+              <button *ngFor="let dia of diasDisponibles"
+                (click)="toggleDia(dia.value)"
+                [class]="'px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ' + 
+                  (form.dias_semana.includes(dia.value) ? 'bg-brand-blue text-white border-brand-blue shadow-md' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700')">
+                  {{ dia.label }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Horario -->
+          <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" [(ngModel)]="form.todo_el_dia" class="w-4 h-4 text-brand-orange rounded border-slate-300 focus:ring-brand-orange">
+              <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Todo el día</span>
+            </label>
+
+            <div *ngIf="!form.todo_el_dia" class="flex items-center gap-2">
+              <input type="time" [(ngModel)]="form.hora_inicio" 
+                class="border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-brand-orange outline-none">
+              <span class="text-slate-400 text-sm">a</span>
+              <input type="time" [(ngModel)]="form.hora_fin"
+                class="border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-brand-orange outline-none">
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── Sección AI ── -->
+      <div class="bg-gradient-to-br from-violet-50 to-indigo-50 dark:from-violet-950/30 dark:to-indigo-950/30 border border-violet-200 dark:border-violet-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="material-symbols-outlined text-violet-600 text-[22px]">auto_awesome</span>
+          <p class="font-bold text-slate-800 dark:text-white text-sm">Mejora de imagen con IA</p>
+          <span class="ml-auto text-[10px] bg-violet-600 text-white px-2 py-0.5 rounded-full font-bold">AI</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Sube tu foto y describe cómo quieres que la IA la mejore (texto, efectos, fondo, estilo…).
+        </p>
+
+        <textarea [(ngModel)]="aiPrompt" rows="2"
+          placeholder="Ej: Agrega texto '2x1 HOY', fondo blanco, iluminación profesional de producto…"
+          class="w-full border border-violet-200 dark:border-violet-700 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 transition resize-none">
+        </textarea>
+
+        <!-- AI error -->
+        <p *ngIf="aiError" class="text-xs text-red-500 flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">warning</span>{{ aiError }}
+        </p>
+
+        <!-- AI image preview -->
+        <div *ngIf="aiImageUrl && !aiAccepted" class="space-y-2">
+          <p class="text-xs font-semibold text-violet-700 dark:text-violet-300">Vista previa AI — ¿Aceptas esta imagen?</p>
+          <img [src]="aiImageUrl" alt="AI preview"
+            class="w-full max-h-48 object-contain rounded-xl border border-violet-200 dark:border-violet-700 bg-white dark:bg-slate-800">
+          <div class="flex gap-2">
+            <button (click)="aceptarImagenAI()"
+              class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold py-2 rounded-xl transition flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[16px]">check</span> Aceptar y usar
+            </button>
+            <button (click)="descargarImagenAI()"
+              class="bg-violet-100 hover:bg-violet-200 dark:bg-violet-900/40 dark:hover:bg-violet-800/50 text-violet-700 dark:text-violet-300 text-sm font-semibold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1"
+              title="Descargar imagen generada por IA">
+              <span class="material-symbols-outlined text-[16px]">download</span>
+            </button>
+            <button (click)="rechazarImagenAI()"
+              class="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 text-sm font-semibold py-2 rounded-xl transition flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[16px]">close</span> Rechazar
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="aiAccepted"
+          class="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl px-3 py-2">
+          <span class="material-symbols-outlined text-[16px]">check_circle</span>
+          Imagen AI aceptada. Se guardará al confirmar.
+        </div>
+
+        <button (click)="mejorarConAI()"
+          [disabled]="aiLoading || aiAccepted"
+          [class.opacity-50]="aiLoading || aiAccepted"
+          class="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm py-2.5 rounded-xl transition active:scale-95 disabled:cursor-not-allowed">
+          <span *ngIf="!aiLoading" class="material-symbols-outlined text-[18px]">auto_awesome</span>
+          <div *ngIf="aiLoading" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+          {{ aiLoading ? 'Mejorando imagen…' : aiAccepted ? 'Imagen AI aplicada ✓' : 'Mejorar imagen con IA' }}
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Modal footer -->
+    <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 dark:border-slate-800">
+      <button (click)="cerrarModal()"
+        class="px-5 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition">
+        Cancelar
+      </button>
+      <button (click)="guardar()" [disabled]="saving"
+        class="flex items-center gap-2 bg-brand-orange hover:bg-orange-600 text-white font-semibold px-6 py-2.5 rounded-xl shadow transition-all hover:shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+        <div *ngIf="saving" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+        <span *ngIf="!saving" class="material-symbols-outlined text-[18px]">save</span>
+        {{ saving ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+
+  </div>
+</div>

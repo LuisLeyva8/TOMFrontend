@@ -69,6 +69,13 @@ export class MesasMesero implements OnInit, OnDestroy {
     nuevaMesaId = 0;
     cambiandoMesa = false;
 
+    // Modal Dividir Cuenta
+    showDividirModal = false;
+    itemsPorAsignar: any[] = [];
+    subcuentasObj: any[] = [];
+    dividiendoCuenta = false;
+    ordenIdParaDividir: number = 0; // Guardamos el ID antes de cerrar el modal de detalle
+
     // Notificaciones
     notifications: any[] = [];
 
@@ -597,5 +604,148 @@ export class MesasMesero implements OnInit, OnDestroy {
     ejecutarConfirm() {
         this.showConfirmModal = false;
         if (this.confirmData.action) this.confirmData.action();
+    }
+
+    // =========================================================================
+    // DIVIDIR CUENTA LOGIC
+    // =========================================================================
+
+    abrirModalDividirCuenta(orden: any) {
+        if (!orden) return;
+        // Guardamos el ID ANTES de cerrar el detalle, para no perderlo
+        this.ordenIdParaDividir = orden.id;
+        this.showDetalleModal = false; // Solo ocultamos el modal, no limpiamos detalleOrden
+
+        // Preparamos items base
+        this.itemsPorAsignar = orden.items.map((i: any) => ({
+            ...i,
+            cantidadRestante: i.cantidad
+        }));
+
+        this.subcuentasObj = [];
+        this.agregarSubcuenta();
+        this.agregarSubcuenta();
+
+        this.showDividirModal = true;
+    }
+
+    cerrarDividirCuenta() {
+        this.showDividirModal = false;
+        this.itemsPorAsignar = [];
+        this.subcuentasObj = [];
+    }
+
+    agregarSubcuenta() {
+        const nextSuffix = String.fromCharCode(65 + this.subcuentasObj.length); // A, B, C...
+        this.subcuentasObj.push({
+            sufijo: nextSuffix,
+            items: []
+        });
+    }
+
+    eliminarSubcuenta(index: number) {
+        const subc = this.subcuentasObj[index];
+        // Retornar los items a por asignar
+        if (subc && subc.items) {
+            subc.items.forEach((si: any) => {
+                this.devolverItem(si, subc, si.cantidadAsignada);
+            });
+        }
+        this.subcuentasObj.splice(index, 1);
+        this.recalcularSufijos();
+    }
+
+    recalcularSufijos() {
+        this.subcuentasObj.forEach((sc, idx) => {
+            sc.sufijo = String.fromCharCode(65 + idx);
+        });
+    }
+
+    obtenerRefNoAsignado(item_id: number): any {
+        return this.itemsPorAsignar.find(i => i.item_id === item_id);
+    }
+
+    moverItemASubcuenta(itemGlobal: any, subcuenta: any, cant: number) {
+        if (!itemGlobal || itemGlobal.cantidadRestante < cant) return;
+
+        // Descontar del global
+        itemGlobal.cantidadRestante -= cant;
+
+        // Buscar si ya existe el item en la subcuenta
+        let itemEnSub = subcuenta.items.find((i: any) => i.item_id === itemGlobal.item_id);
+        if (!itemEnSub) {
+            itemEnSub = {
+                ...itemGlobal,
+                cantidadAsignada: 0
+            };
+            delete itemEnSub.cantidadRestante;
+            subcuenta.items.push(itemEnSub);
+        }
+        itemEnSub.cantidadAsignada += cant;
+    }
+
+    devolverItem(itemEnSub: any, subcuenta: any, cant: number) {
+        if (!itemEnSub || itemEnSub.cantidadAsignada < cant) return;
+
+        itemEnSub.cantidadAsignada -= cant;
+        if (itemEnSub.cantidadAsignada === 0) {
+            subcuenta.items = subcuenta.items.filter((i: any) => i.item_id !== itemEnSub.item_id);
+        }
+
+        // Devolvemos al global
+        const globalRef = this.itemsPorAsignar.find(i => i.item_id === itemEnSub.item_id);
+        if (globalRef) {
+            globalRef.cantidadRestante += cant;
+        }
+    }
+
+    conteoItemsNoAsignados(): number {
+        return this.itemsPorAsignar.reduce((acc, curr) => acc + curr.cantidadRestante, 0);
+    }
+
+    calcularTotalSubcuenta(sc: any): number {
+        return sc.items.reduce((acc: number, curr: any) => acc + (curr.precio * curr.cantidadAsignada), 0);
+    }
+
+    confirmarDivision() {
+        if (this.conteoItemsNoAsignados() > 0) return;
+
+        this.dividiendoCuenta = true;
+        
+        // Formatear payload para backend
+        const payload = this.subcuentasObj.map((sc: any) => {
+            return {
+                mesa_sufijo: sc.sufijo,
+                items: sc.items.map((i: any) => ({
+                    item_id: i.item_id, // el ID *real* de la tabla `orden_items` original
+                    cantidad: i.cantidadAsignada
+                }))
+            };
+        });
+
+        const ordenId = this.ordenIdParaDividir;
+
+        this.meseroService.dividirCuenta(ordenId, payload).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.dividiendoCuenta = false;
+                    if (!res.error) {
+                        this.cerrarDividirCuenta();
+                        this.loadMesas(true);
+                        this.abrirAlert('Cuentas Divididas', 'Las nuevas cuentas han sido generadas y pasadas a caja.', 'success');
+                    } else {
+                        this.abrirAlert('Error al Dividir', res.message, 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: () => {
+                this.ngZone.run(() => {
+                    this.dividiendoCuenta = false;
+                    this.abrirAlert('Error de Red', 'No se pudo comunicar con el servidor', 'danger');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
     }
 }

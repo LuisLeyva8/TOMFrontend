@@ -9,6 +9,8 @@ export interface ItemCocina {
     cantidad: number;
     nombre: string;
     precio: number;
+    item_estado?: string; // Estado real desde base de datos
+    _checked?: boolean; // Propiedad local del frontend para el checkbox
 }
 
 export interface OrdenCocina {
@@ -55,5 +57,13 @@ export class CocinaService {
 
     rechazarItem(orden_id: number, producto_id: number, motivo: string): Observable<{ error: boolean; message: string }> {
         return this.http.post<any>(`${this.api}/rechazar-item`, { orden_id, producto_id, motivo }, { withCredentials: true });
+    }
+
+    marcarItems(orden_id: number, item_ids: number[]): Observable<{ error: boolean; message: string }> {
+        return this.http.post<any>(`${this.api}/marcar-items`, { orden_id, item_ids }, { withCredentials: true });
+    }
+
+    revertirItem(orden_id: number, item_id: number): Observable<{ error: boolean; message: string }> {
+        return this.http.post<any>(`${this.api}/revertir-item`, { orden_id, item_id }, { withCredentials: true });
     }
 }

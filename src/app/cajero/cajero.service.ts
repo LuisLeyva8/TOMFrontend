@@ -145,6 +145,11 @@ export class CajeroService {
         return this.http.get<CorteDetalleResponse>(`${this.cajaUrl}/corte/${id_corte}`, { withCredentials: true });
     }
 
+    // ── Precuenta (Cajero) ───────────────────────────────────
+    generarPrecuenta(ordenId: number): Observable<any> {
+        return this.http.post<any>(`${this.apiBase}/ordenes/${ordenId}/generar-precuenta`, {}, { withCredentials: true });
+    }
+
     getFacturacion(orden_id: number, includeHistory: boolean = false): Observable<any> {
         return this.http.get<any>(`${this.cajaUrl}/facturacion`, {
             params: new HttpParams()

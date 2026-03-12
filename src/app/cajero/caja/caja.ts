@@ -248,6 +248,27 @@ export class Caja implements OnInit, OnDestroy {
         this.ordenACobrar = null;
     }
 
+    // ── Precuenta (Cajero) ───────────────────────────────────
+    generandoPrecuentaId: number | null = null;
+    showPrecuentaModal = false;
+    precuentaData: any = null;
+
+    generarPrecuenta(orden: any): void {
+        this.generandoPrecuentaId = orden.id;
+        this.cajeroService.generarPrecuenta(orden.id).subscribe({
+                        // Idealmente aquí se abriría una modal de impresión opcional, pero por ahora solo notificamos
+                    });
+                } else {
+                    this.showModal('Error', res.message || 'Error al generar la precuenta', 'error');
+                }
+            },
+            error: () => {
+                this.generandoPrecuentaId = null;
+                this.showModal('Error', 'Error de conexión al generar la precuenta', 'error');
+            }
+        });
+    }
+
     confirmarCobro(): void {
         if (!this.ordenACobrar) return;
         this.cobrandoOrden = true;

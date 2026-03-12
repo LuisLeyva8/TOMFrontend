@@ -154,6 +154,18 @@ export class Ordenes implements OnInit, OnDestroy {
       next: (res) => {
         try {
           if (res && res.error === false) {
+            let saved = JSON.parse(localStorage.getItem('cocina_checks') || '{}');
+            (res.ordenes_preparando || []).forEach((o: any) => {
+              (o.items || []).forEach((i: any) => {
+                if (i.item_estado === 'listo' || i.item_estado === 'entregado') {
+                  i._checked = true;
+                  delete saved[i.item_id];
+                } else if (saved[i.item_id]) {
+                  i._checked = true;
+                }
+              });
+            });
+            localStorage.setItem('cocina_checks', JSON.stringify(saved));
             this.data = res;
           } else {
             this.errorMessage = res?.message || 'Error al obtener las órdenes';
@@ -204,7 +216,7 @@ export class Ordenes implements OnInit, OnDestroy {
   completarOrden(ordenId: number) {
     this.abrirConfirm(
       'Completar Orden',
-      '¿Marcar la orden #' + ordenId + ' como lista?',
+      '¿Marcar toda la orden #' + ordenId + ' como lista?',
       'info',
       'check_circle',
       '¡Listo!',
@@ -217,6 +229,73 @@ export class Ordenes implements OnInit, OnDestroy {
         });
       }
     );
+  }
+
+  // ─── Funciones nuevas: Notificar items listos al mesero ────────────────────
+
+  toggleItemCheck(item: any, orden: any) {
+    if (item.item_estado === 'listo' || item.item_estado === 'entregado') {
+        this.loading = true;
+        this.cocinaService.revertirItem(orden.id, item.item_id).subscribe({
+           next: () => {
+              item.item_estado = 'preparacion';
+              item._checked = false;
+              this.loading = false;
+              this.cdr.detectChanges();
+           },
+           error: () => { 
+              this.loading = false; 
+              this.abrirAlert('Error al Revertir', 'No se pudo deshacer la acción', 'danger');
+              this.cdr.detectChanges();
+           }
+        });
+        return;
+    }
+    
+    item._checked = !item._checked;
+    
+    // Guardar en localStorage para que no se pierda al recargar (si aún no se ha notificado a mesero)
+    let saved = JSON.parse(localStorage.getItem('cocina_checks') || '{}');
+    if (item._checked) saved[item.item_id] = true;
+    else delete saved[item.item_id];
+    localStorage.setItem('cocina_checks', JSON.stringify(saved));
+    
+    this.cdr.detectChanges();
+  }
+
+  hasCheckedItems(orden: any): boolean {
+    return orden.items && orden.items.some((i: any) => i._checked);
+  }
+
+  notificarMesero(orden: any) {
+    const checkedItemIds = orden.items.filter((i: any) => i._checked).map((i: any) => i.item_id);
+    if (checkedItemIds.length === 0) return;
+
+    this.loading = true;
+    this.cocinaService.marcarItems(orden.id, checkedItemIds).subscribe({
+      next: (res) => {
+        this.loading = false;
+        if (!res.error) {
+          // Deseleccionamos localmente o recargamos para que desaparezcan 
+          // los marcados si el backend los quita de la fila de pendientes
+          // Limpiamos los checks locales de los items notificados
+          let saved = JSON.parse(localStorage.getItem('cocina_checks') || '{}');
+          checkedItemIds.forEach((cid: number) => delete saved[cid]);
+          localStorage.setItem('cocina_checks', JSON.stringify(saved));
+          
+          this.abrirAlert('Éxito', res.message, 'info');
+          this.loadData(); 
+        } else {
+          this.abrirAlert('Error', res.message, 'danger');
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.loading = false;
+        this.abrirAlert('Error', 'Error de red al notificar al mesero', 'danger');
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   cancelarOrden(ordenId: number) {

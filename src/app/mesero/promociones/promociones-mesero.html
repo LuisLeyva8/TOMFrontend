@@ -1,0 +1,76 @@
+<!-- ── Promociones Mesero ── -->
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div>
+    <h1 class="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+      <span class="material-symbols-outlined text-brand-orange text-3xl">local_offer</span>
+      Promociones del Día
+    </h1>
+    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">
+      Ofertas especiales aprobadas para hoy. Recomiéndalas a tus clientes.
+    </p>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="flex items-center justify-center py-20">
+    <div class="w-10 h-10 border-4 border-brand-orange border-t-transparent rounded-full animate-spin"></div>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error && !isLoading"
+    class="flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
+    <span class="material-symbols-outlined text-[20px]">error</span>{{ error }}
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!isLoading && !error && promociones.length === 0"
+    class="flex flex-col items-center justify-center py-20 text-center">
+    <span class="material-symbols-outlined text-6xl text-slate-300 mb-4">local_offer</span>
+    <h3 class="text-lg font-semibold text-slate-500 dark:text-slate-400">Sin promociones por ahora</h3>
+    <p class="text-slate-400 text-sm mt-1">El administrador no ha publicado promociones para hoy.</p>
+  </div>
+
+  <!-- Grid de promociones -->
+  <div *ngIf="!isLoading && promociones.length > 0"
+    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+    <div *ngFor="let p of promociones"
+      class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col hover:shadow-md transition-shadow group">
+
+      <!-- Imagen -->
+      <div class="relative h-52 bg-slate-100 dark:bg-slate-700 overflow-hidden">
+        <img *ngIf="p.imagen_url" [src]="p.imagen_url" [alt]="p.titulo"
+          class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+        <div *ngIf="!p.imagen_url" class="flex items-center justify-center h-full">
+          <span class="material-symbols-outlined text-5xl text-slate-300">image</span>
+        </div>
+
+        <!-- Precio badge -->
+        <div *ngIf="p.precio_especial"
+          class="absolute bottom-3 right-3 bg-brand-orange text-white font-bold text-base px-3 py-1 rounded-full shadow-lg">
+          {{ formatPrecio(p.precio_especial) }}
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="p-5 flex flex-col flex-1 gap-2">
+        <h3 class="font-bold text-slate-800 dark:text-white text-lg leading-tight">{{ p.titulo }}</h3>
+        <p *ngIf="p.descripcion" class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed flex-1">
+          {{ p.descripcion }}
+        </p>
+
+        <!-- Label sugestivo -->
+        <div class="mt-2 flex items-center gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
+          <span class="material-symbols-outlined text-amber-500 text-[18px]">campaign</span>
+          <p class="text-xs text-amber-700 dark:text-amber-300 font-medium">
+            ¡Sugiérela a tus clientes para incrementar la venta!
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

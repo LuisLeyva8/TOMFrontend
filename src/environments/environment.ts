@@ -1,9 +1,10 @@
 export const environment = {
-    production: false,
-    apiUrl: 'https://operational-economics-was-made.trycloudflare.com',           // API principal PHP/Laravel (sin cambios)
+    // ► BACKEND — URL del túnel Cloudflare activo (ver APP_URL en ServiCore-Laravel/.env)
+    apiUrl: 'http://localhost:8000',
     api: {
-        main: '',         // Alias explícito de la API principal
-        ai: 'http://localhost:8001'          // Microservicio de IA (Python)
+        main: '',
+        // ► AI SERVICE — URL del túnel Cloudflare activo (ver AI_SERVICE_URL en ServiCore-Laravel/.env)
+        ai: 'http://localhost:8001'
     },
     features: {
         ai_inventory: false,    // IA que recomienda platillos segun los eventos
