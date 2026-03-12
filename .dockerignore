@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+.github
+.angular
+build_output.txt
+build_output_clean.txt
+build_output_utf8.txt
+curl_out.txt
+package-lock.json
+npm-debug.log
