@@ -30,3 +30,10 @@
     background: #334155;
     &:hover { background: #475569; }
 }
+
+/* Chart Utilities to map variables to classes */
+.bg-chart-1 { background-color: var(--chart-1); }
+.bg-chart-2 { background-color: var(--chart-2); }
+.bg-chart-3 { background-color: var(--chart-3); }
+.bg-chart-4 { background-color: var(--chart-4); }
+.bg-chart-5 { background-color: var(--chart-5); }

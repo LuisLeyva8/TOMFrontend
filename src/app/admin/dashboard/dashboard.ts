@@ -206,12 +206,12 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   getCategoryColor(index: number): string {
-    const colors = ['bg-primary', 'bg-blue-500', 'bg-emerald-500', 'bg-yellow-500', 'bg-purple-500'];
-    return colors[index % colors.length];
+    const colors = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'];
+    return 'bg-' + colors[index % colors.length];
   }
 
   getCategoryHex(index: number): string {
-    const colors = ['#1E2A4A', '#3b82f6', '#10b981', '#eab308', '#a855f7'];
+    const colors = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#a855f7'];
     return colors[index % colors.length];
   }
 

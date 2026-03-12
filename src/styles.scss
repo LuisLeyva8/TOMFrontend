@@ -28,6 +28,13 @@
     --primary: var(--brand-blue);
     --secondary: var(--brand-orange);
     --surface-background: var(--bg-main);
+
+    /* Chart Colors (Bright and Visible) */
+    --chart-1: #6366f1; /* Indigo */
+    --chart-2: #0ea5e9; /* Sky */
+    --chart-3: #10b981; /* Emerald */
+    --chart-4: #f59e0b; /* Amber */
+    --chart-5: #a855f7; /* Purple */
 }
 
 .dark {
@@ -43,6 +50,13 @@
     
     /* Branding Dark Adjustments */
     --brand-blue: #475569;
+
+    /* Chart Colors Adjustments for Dark Mode (Even more vibrant) */
+    --chart-1: #818cf8;
+    --chart-2: #38bdf8;
+    --chart-3: #34d399;
+    --chart-4: #fbbf24;
+    --chart-5: #c084fc;
 }
 
 * {
