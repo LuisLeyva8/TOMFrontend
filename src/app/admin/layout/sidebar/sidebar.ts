@@ -23,6 +23,7 @@ export class Sidebar implements OnInit {
     { label: 'Dashboard', icon: 'dashboard', route: '/admin/dashboard', exact: true },
     { label: 'Órdenes', icon: 'receipt_long', route: '/admin/orders', exact: false },
     { label: 'Productos', icon: 'inventory_2', route: '/admin/products', exact: false },
+    { label: 'Menú Digital', icon: 'qr_code_2', route: '/admin/menu', exact: false },
     { label: 'Mesas', icon: 'table_restaurant', route: '/admin/mesas', exact: false },
     { label: 'Calendario', icon: 'calendar_month', route: '/admin/calendario', exact: false },
     { label: 'Empleados', icon: 'group', route: '/admin/employees', exact: false },

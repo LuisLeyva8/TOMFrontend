@@ -162,6 +162,24 @@ export class Products implements OnInit {
         });
     }
 
+    toggleMenu(producto: Product) {
+        const newState = producto.show_in_menu === 1 ? 0 : 1;
+        producto.show_in_menu = newState;
+
+        this.productsService.toggleMenuProduct(producto.id, newState).subscribe({
+            next: (res) => {
+                if (res.error) {
+                    producto.show_in_menu = newState === 1 ? 0 : 1;
+                    alert(res.message);
+                }
+            },
+            error: () => {
+                producto.show_in_menu = newState === 1 ? 0 : 1;
+                alert('Error al actualizar visibilidad en menú');
+            }
+        });
+    }
+
     deleteProduct(producto: Product) {
         this.requestConfirmation(
             'Eliminar Producto',

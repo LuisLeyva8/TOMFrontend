@@ -1,0 +1,69 @@
+<div class="menu-container">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-overlay">
+    <div class="spinner"></div>
+    <p>Cargando menú delicioso...</p>
+    <p class="text-xs opacity-50" style="font-size: 10px; margin-top: 10px;">ID: {{ slug }}</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="error-container">
+    <i class="fas fa-exclamation-circle"></i>
+    <h2>¡Ups! Algo salió mal</h2>
+    <p>{{ error }}</p>
+  </div>
+
+  <!-- Menu Content -->
+  <div *ngIf="!loading && !error && restaurant" class="menu-content">
+    
+    <!-- Header -->
+    <header class="menu-header">
+      <div class="logos-container">
+        <img src="/assets/logo.png" alt="ServiCore" class="platform-logo">
+        <img *ngIf="restaurant.logo" [src]="restaurant.logo" [alt]="restaurant.name" class="restaurant-logo">
+      </div>
+      <h1 class="restaurant-name">{{ restaurant.name }}</h1>
+      <p class="restaurant-info" *ngIf="restaurant.address"><i class="fas fa-map-marker-alt"></i> {{ restaurant.address }}</p>
+      <div class="header-divider"></div>
+    </header>
+
+    <!-- Categories Navigation (Sticky) -->
+    <nav class="categories-nav">
+      <div class="nav-scroll">
+        <a *ngFor="let cat of categories" class="nav-item" (click)="scrollToCategory($event, cat.name)">
+          {{ cat.name }}
+        </a>
+      </div>
+    </nav>
+
+    <!-- Categories and Products -->
+    <main class="menu-sections">
+      <section *ngFor="let cat of categories" [id]="cat.name" class="category-section">
+        <h2 class="category-title">{{ cat.name }}</h2>
+        
+        <div class="products-grid">
+          <div *ngFor="let product of cat.products" class="product-card">
+            <div class="product-image" *ngIf="product.image">
+              <img [src]="product.image" [alt]="product.name">
+            </div>
+            <div class="product-details">
+              <div class="product-header">
+                <h3 class="product-name">{{ product.name }}</h3>
+                <span class="product-price">{{ formatPrice(product.price) }}</span>
+              </div>
+              <p class="product-description" *ngIf="product.description">
+                {{ product.description }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="menu-footer">
+      <p>&copy; {{ restaurant.name }} - Menú Digital</p>
+      <p class="powered-by">Powered by <strong>ServiCore</strong></p>
+    </footer>
+  </div>
+</div>

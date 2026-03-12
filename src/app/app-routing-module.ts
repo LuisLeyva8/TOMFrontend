@@ -25,10 +25,13 @@ import { MeseroLayout } from './mesero/mesero-layout/mesero-layout';
 import { MesasMesero } from './mesero/mesas/mesas';
 import { NuevaOrden } from './mesero/nueva-orden/nueva-orden';
 import { MisOrdenes } from './mesero/mis-ordenes/mis-ordenes';
+import { PublicMenu } from './public-menu/public-menu';
+import { DigitalMenu } from './admin/digital-menu/digital-menu';
 
 const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
   { path: 'login', component: Login },
+  { path: 'menu/:slug', component: PublicMenu },
   {
     path: 'admin',
     component: AdminLayout,
@@ -47,6 +50,7 @@ const routes: Routes = [
       { path: 'inventory', component: Inventario },
       { path: 'billing', component: Facturacion },
       { path: 'billing/invoice', component: Invoice },
+      { path: 'menu', component: DigitalMenu },
       { path: 'settings', component: Configuracion },
       { path: 'ai', component: AiPanel },
     ]

@@ -18,6 +18,7 @@ export class Configuracion implements OnInit {
 
     negocio: any = {
         nombre: '',
+        slug: '',
         logo: '',
         direccion: '',
         telefono: '',
@@ -31,6 +32,27 @@ export class Configuracion implements OnInit {
             whatsapp: ''
         }
     };
+
+    get menuUrl(): string {
+        return window.location.origin + '/menu/' + (this.negocio.slug || '');
+    }
+
+    get qrCodeUrl(): string {
+        if (!this.negocio.slug) return '';
+        const encodedUrl = encodeURIComponent(this.menuUrl);
+        return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodedUrl}`;
+    }
+
+    downloadQR() {
+        if (!this.qrCodeUrl) return;
+        const link = document.createElement('a');
+        link.href = this.qrCodeUrl;
+        link.download = `QR_Menu_${this.negocio.slug}.png`;
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
 
     perfil: any = {
         nombre: '',
@@ -55,7 +77,7 @@ export class Configuracion implements OnInit {
 
     loadData() {
         this.isLoading = true;
-        this.http.get(`${environment.apiUrl}/api/negocio`).subscribe({
+        this.http.get('/api/negocio').subscribe({
             next: (res: any) => {
                 if (!res.error && res.data) {
                     this.negocio = {
@@ -74,7 +96,7 @@ export class Configuracion implements OnInit {
             }
         });
 
-        this.http.get(`${environment.apiUrl}/api/perfil`).subscribe({
+        this.http.get('/api/perfil').subscribe({
             next: (res: any) => {
                 if (!res.error && res.data) {
                     this.perfil = {
@@ -97,7 +119,7 @@ export class Configuracion implements OnInit {
     saveNegocio() {
         this.isSaving = true;
         this.cd.detectChanges();
-        this.http.post(`${environment.apiUrl}/api/negocio`, this.negocio).subscribe({
+        this.http.post('/api/negocio', this.negocio).subscribe({
             next: (res: any) => {
                 this.notify.success('La información del negocio se ha guardado correctamente', 'Negocio Actualizado');
                 this.isSaving = false;
@@ -119,7 +141,7 @@ export class Configuracion implements OnInit {
 
         this.isSaving = true;
         this.cd.detectChanges();
-        this.http.post(`${environment.apiUrl}/api/perfil`, this.perfil).subscribe({
+        this.http.post('/api/perfil', this.perfil).subscribe({
             next: (res: any) => {
                 this.notify.success('Tu perfil ha sido actualizado con éxito', 'Perfil Actualizado');
 
