@@ -14,6 +14,11 @@ export class CajeroLayout implements OnInit {
     userName = '';
     userInitials = 'C';
     isUserMenuOpen = false;
+    imageError = false;
+
+    get userPhoto(): string | null {
+        return localStorage.getItem('user_photo');
+    }
 
     navItems = [
         { label: 'Caja', icon: 'point_of_sale', route: '/cajero/caja' },
@@ -58,5 +63,9 @@ export class CajeroLayout implements OnInit {
             next: () => this.router.navigate(['/login']),
             error: () => this.router.navigate(['/login'])
         });
+    }
+
+    handleImageError() {
+        this.imageError = true;
     }
 }

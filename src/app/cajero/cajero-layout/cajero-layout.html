@@ -42,8 +42,10 @@
                 </div>
 
                 <button (click)="$event.stopPropagation(); isUserMenuOpen = !isUserMenuOpen"
-                    class="w-10 h-10 rounded-full border-2 border-white dark:border-slate-800 bg-brand-orange text-white font-bold text-sm flex items-center justify-center hover:scale-105 transition-all shadow-sm">
-                    {{ userInitials }}
+                    class="w-10 h-10 rounded-full border-2 border-white dark:border-slate-800 bg-brand-orange text-white font-bold text-sm flex items-center justify-center hover:scale-105 transition-all shadow-sm overflow-hidden">
+                    <img *ngIf="userPhoto && !imageError" [src]="userPhoto" (error)="handleImageError()"
+                        class="w-full h-full object-cover">
+                    <span *ngIf="!userPhoto || imageError">{{ userInitials }}</span>
                 </button>
 
                 <!-- Dropdown -->

@@ -14,6 +14,11 @@ export class MeseroLayout implements OnInit {
     userName = '';
     userInitials = 'M';
     isUserMenuOpen = false;
+    imageError = false;
+
+    get userPhoto(): string | null {
+        return localStorage.getItem('user_photo');
+    }
 
     navItems = [
         { label: 'Mesas', icon: 'table_restaurant', route: '/mesero/mesas' },
@@ -57,5 +62,9 @@ export class MeseroLayout implements OnInit {
             next: () => this.router.navigate(['/login']),
             error: () => this.router.navigate(['/login'])
         });
+    }
+
+    handleImageError() {
+        this.imageError = true;
     }
 }

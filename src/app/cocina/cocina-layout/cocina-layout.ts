@@ -14,6 +14,11 @@ export class CocinaLayout implements OnInit {
   userName = '';
   userInitials = 'C';
   isUserMenuOpen = false;
+  imageError = false;
+
+  get userPhoto(): string | null {
+    return localStorage.getItem('user_photo');
+  }
 
   navItems = [
     { label: 'Órdenes', icon: 'restaurant_menu', route: '/cocina/ordenes' },
@@ -56,5 +61,9 @@ export class CocinaLayout implements OnInit {
       next: () => this.router.navigate(['/login']),
       error: () => this.router.navigate(['/login'])
     });
+  }
+
+  handleImageError() {
+    this.imageError = true;
   }
 }
