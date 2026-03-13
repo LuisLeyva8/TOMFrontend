@@ -11,14 +11,15 @@ $border-color: #dee2e6;
 
 .login-wrapper {
     font-family: 'Poppins', sans-serif;
-    background-color: $bg-light;
+    background-color: var(--bg-main);
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 1rem;
-    color: #0f172a;
+    color: var(--text-main);
     width: 100vw;
+    transition: background-color 0.3s ease;
 }
 
 .login-card {
@@ -26,13 +27,43 @@ $border-color: #dee2e6;
     width: 100%;
     display: flex;
     flex-direction: column;
-    background-color: white;
+    background-color: var(--bg-card);
     border-radius: 1.5rem;
     overflow: hidden;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    transition: background-color 0.3s ease;
 
     @media (min-width: 1025px) {
         flex-direction: row;
+    }
+}
+
+/* Theme Toggle Button */
+.theme-toggle-btn {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-main);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    z-index: 100;
+
+    &:hover {
+        background: var(--bg-card);
+        transform: rotate(15deg);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .material-icons {
+        font-size: 1.25rem;
     }
 }
 
@@ -44,7 +75,7 @@ $border-color: #dee2e6;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
-    background: linear-gradient(to bottom right, $bg-dark, $accent-dark);
+    background: linear-gradient(to bottom right, #1a2540, #2c3e66);
     border-right: 1px solid rgba(255, 255, 255, 0.1);
     overflow: hidden;
 
@@ -96,6 +127,14 @@ $border-color: #dee2e6;
             padding: 10px;
             border-radius: 20px;
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+
+            :host-context(.dark) & {
+                background: rgba(255, 255, 255, 0.08);
+                box-shadow: none;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                filter: none;
+            }
         }
 
         .brand-title {
@@ -168,7 +207,9 @@ $border-color: #dee2e6;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    background-color: white;
+    background-color: var(--bg-card);
+    position: relative;
+    transition: background-color 0.3s ease;
 
     @media (min-width: 1025px) {
         width: 50%;
@@ -193,8 +234,9 @@ $border-color: #dee2e6;
             height: 5rem;
             border-radius: 9999px;
             border: 4px solid $primary;
-            background-color: white;
+            background-color: var(--bg-card);
             margin-bottom: 1rem;
+            transition: background-color 0.3s ease;
 
             span {
                 color: $primary;
@@ -205,20 +247,20 @@ $border-color: #dee2e6;
         h2 {
             font-size: 1.875rem;
             font-weight: 700;
-            color: $text-dark;
+            color: var(--text-main);
             margin-bottom: 0.5rem;
         }
 
         p {
-            color: $text-muted;
+            color: var(--text-muted);
             margin: 0;
         }
     }
 
     .error-box {
         margin-bottom: 1.5rem;
-        background-color: #fef2f2;
-        border: 1px solid #fecaca;
+        background-color: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.2);
         border-radius: 0.5rem;
         padding: 1rem;
         display: flex;
@@ -231,7 +273,7 @@ $border-color: #dee2e6;
         }
 
         p {
-            color: #b91c1c;
+            color: #ef4444;
             font-size: 0.875rem;
             margin: 0;
             padding-top: 0.1rem;
@@ -257,7 +299,7 @@ $border-color: #dee2e6;
                 pointer-events: none;
 
                 span {
-                    color: #94a3b8;
+                    color: var(--text-muted);
                 }
             }
 
@@ -267,16 +309,17 @@ $border-color: #dee2e6;
                 padding: 1rem;
                 padding-left: 2.75rem;
                 padding-right: 1rem;
-                background-color: white;
-                border: 1px solid $border-color;
+                background-color: var(--bg-main);
+                border: 1px solid var(--border-main);
                 border-radius: 0.5rem;
-                color: $text-dark;
+                color: var(--text-main);
                 font-size: 1rem;
                 font-family: inherit;
                 transition: all 0.2s;
 
                 &::placeholder {
-                    color: #94a3b8;
+                    color: var(--text-muted);
+                    opacity: 0.7;
                 }
 
                 &:focus {
@@ -300,7 +343,7 @@ $border-color: #dee2e6;
                 padding-right: 1rem;
                 display: flex;
                 align-items: center;
-                color: #94a3b8;
+                color: var(--text-muted);
                 background: none;
                 border: none;
                 cursor: pointer;
@@ -325,7 +368,7 @@ $border-color: #dee2e6;
                 cursor: pointer;
 
                 &:hover .remember-text {
-                    color: $text-dark;
+                    color: var(--text-main);
                 }
 
                 .custom-checkbox {
@@ -337,9 +380,9 @@ $border-color: #dee2e6;
                         appearance: none;
                         width: 1.25rem;
                         height: 1.25rem;
-                        border: 2px solid $border-color;
+                        border: 2px solid var(--border-main);
                         border-radius: 0.25rem;
-                        background-color: white;
+                        background-color: var(--bg-main);
                         cursor: pointer;
                         transition: all 0.2s;
 
@@ -373,7 +416,7 @@ $border-color: #dee2e6;
 
                 .remember-text {
                     font-size: 0.875rem;
-                    color: $text-muted;
+                    color: var(--text-muted);
                     transition: color 0.2s;
                 }
             }
@@ -412,6 +455,8 @@ $border-color: #dee2e6;
 
             &:hover:not(:disabled) {
                 background-color: rgba(243, 108, 68, 0.9);
+                transform: translateY(-1px);
+                box-shadow: 0 12px 20px -5px rgba(243, 108, 68, 0.4);
             }
 
             &:active:not(:disabled) {
@@ -428,4 +473,4 @@ $border-color: #dee2e6;
             }
         }
     }
-}
+}

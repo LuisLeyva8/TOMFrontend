@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../auth';
+import { ThemeService, Theme } from '../../shared/services/theme.service';
 
 @Component({
   selector: 'app-login',
@@ -17,7 +18,11 @@ export class Login implements OnInit {
   errorMessage = '';
   isLoading = false;
 
-  constructor(private authService: Auth, private router: Router) { }
+  constructor(
+    private authService: Auth, 
+    private router: Router,
+    public themeService: ThemeService
+  ) { }
 
   ngOnInit() {
     if (localStorage.getItem('jwt_token')) {
@@ -83,5 +88,24 @@ export class Login implements OnInit {
         console.error('Login error:', err);
       }
     });
+  }
+
+  getThemeIcon(): string {
+    const theme = this.themeService.currentTheme();
+    switch (theme) {
+      case 'claro': return 'light_mode';
+      case 'oscuro': return 'dark_mode';
+      default: return 'desktop_windows';
+    }
+  }
+
+  toggleTheme() {
+    const current = this.themeService.currentTheme();
+    let next: Theme;
+    if (current === 'claro') next = 'oscuro';
+    else if (current === 'oscuro') next = 'sistema';
+    else next = 'claro';
+    
+    this.themeService.setTheme(next);
   }
 }
