@@ -15,10 +15,15 @@ export interface Notification {
 })
 export class NotificationService {
     private notifications = signal<Notification[]>([]);
+    private history = signal<Notification[]>([]);
     private soundService = inject(NotificationSoundService);
 
     get currentNotifications() {
         return this.notifications;
+    }
+
+    get notificationHistory() {
+        return this.history;
     }
 
     show(message: string, type: NotificationType = 'info', title?: string, sound?: SoundEvent) {
@@ -26,12 +31,13 @@ export class NotificationService {
         const newNotification: Notification = { id, message, type, title };
 
         this.notifications.update(prev => [...prev, newNotification]);
+        this.history.update(prev => [newNotification, ...prev]);
 
-        if (sound) {
-            this.soundService.playSound(sound);
-        }
+        // Default to 'notificacion-general' if no sound is provided
+        const soundToPlay = sound || 'notificacion-general';
+        this.soundService.playSound(soundToPlay);
 
-        // Auto-remove after 5 seconds
+        // Auto-remove from active notifications after 5 seconds
         setTimeout(() => {
             this.remove(id);
         }, 5000);
@@ -55,6 +61,14 @@ export class NotificationService {
 
     remove(id: number) {
         this.notifications.update(prev => prev.filter(n => n.id !== id));
+    }
+
+    removeHistoryItem(id: number) {
+        this.history.update(prev => prev.filter(n => n.id !== id));
+    }
+
+    clearHistory() {
+        this.history.set([]);
     }
 }
 

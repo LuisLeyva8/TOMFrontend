@@ -12,8 +12,24 @@ export class Navbar {
   @Output() toggleSidebar = new EventEmitter<void>();
 
   notifications: any;
+  history: any;
+  isNotificationsOpen = signal(false);
 
   constructor(private notificationService: NotificationService) {
     this.notifications = this.notificationService.currentNotifications;
+    this.history = this.notificationService.notificationHistory;
+  }
+
+  toggleNotifications() {
+    this.isNotificationsOpen.update(v => !v);
+  }
+
+  clearAll() {
+    this.notificationService.clearHistory();
+  }
+
+  deleteNotification(id: number, event: Event) {
+    event.stopPropagation();
+    this.notificationService.removeHistoryItem(id);
   }
 }
