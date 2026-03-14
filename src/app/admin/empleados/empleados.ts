@@ -3,18 +3,17 @@ import { EmpleadosService, Empleado, LoginLog } from './empleados.service';
 
 
 @Component({
-    selector: 'app-empleados',
-    standalone: false,
-    templateUrl: './empleados.html',
-    styleUrls: ['./empleados.scss'],
+  selector: 'app-empleados',
+  standalone: false,
+  templateUrl: './empleados.html',
+  styleUrls: ['./empleados.scss'],
 })
 export class Empleados implements OnInit {
 
-    empleados: Empleado[] = [];
-    filteredEmpleados: Empleado[] = [];
-    logs: LoginLog[] = [];
-
-
+  empleados: Empleado[] = [];
+  filteredEmpleados: Empleado[] = [];
+  logs: LoginLog[] = [];
+  filteredLogs: LoginLog[] = [];
 
   // Para el filtro
   searchTerm: string = '';
@@ -38,6 +37,7 @@ export class Empleados implements OnInit {
 
   // Para el modal de confirmación de eliminación
   showDeleteModal: boolean = false;
+  showLogsModal: boolean = false;
   deleteTarget: Empleado | null = null;
 
   newEmpleado: any = {
@@ -53,7 +53,7 @@ export class Empleados implements OnInit {
   };
 
   constructor(
-    private empleadosService: EmpleadosService, 
+    private empleadosService: EmpleadosService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -68,6 +68,7 @@ export class Empleados implements OnInit {
         if (!res.error) {
           this.empleados = res.empleados || [];
           this.logs = res.logs || [];
+          this.filteredLogs = this.logs;
           this.updateFilter();
         } else {
           this.error = res.message || 'Error al cargar los datos';
@@ -256,6 +257,16 @@ export class Empleados implements OnInit {
 
       return matchSearch && matchRole && matchStatus;
     });
+
+    this.filteredLogs = this.logs.filter(l => {
+      const matchSearch = (l.nombre?.toLowerCase() || '').includes(this.searchTerm.toLowerCase()) ||
+        (l.usuario?.toLowerCase() || '').includes(this.searchTerm.toLowerCase()) ||
+        (l.categoria_nombre?.toLowerCase() || '').includes(this.searchTerm.toLowerCase());
+
+      const matchRole = this.selectedRole === 'Todos los roles' || l.categoria_nombre === this.selectedRole;
+
+      return matchSearch && matchRole;
+    });
   }
 
   getInitials(name: string, username: string): string {
@@ -285,8 +296,22 @@ export class Empleados implements OnInit {
       case 'success': return { text: 'Login Exitoso', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400' };
       case 'failed': return { text: 'Login Fallido', cls: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' };
       case 'logout': return { text: 'Logout', cls: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' };
-      default: return { text: estado, cls: 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400' };
+      case 'creacion_empleado': return { text: 'Empleado Creado', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400' };
+      case 'actualizacion_empleado': return { text: 'Empleado Actualizado', cls: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' };
+      case 'eliminacion_empleado': return { text: 'Empleado Eliminado', cls: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' };
+      default: return { text: estado?.replace('_', ' '), cls: 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400' };
     }
+  }
+
+  // --- Logs Modal ---
+  openLogsModal() {
+    this.showLogsModal = true;
+    this.cdr.detectChanges();
+  }
+
+  closeLogsModal() {
+    this.showLogsModal = false;
+    this.cdr.detectChanges();
   }
 
   formatDate(dateStr: string): string {
