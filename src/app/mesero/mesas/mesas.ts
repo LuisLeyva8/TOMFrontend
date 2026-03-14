@@ -451,15 +451,15 @@ export class MesasMesero implements OnInit, OnDestroy {
         const propinaLabel = this.propinaPorcentaje > 0 ? `${this.propinaPorcentaje}%` :
             (this.propinaPersonalizada ? 'Personalizada' : null);
 
-        const montoPorMetodo: Record<string, number> = {};
+        const montoPorMetodo: { metodo: string, monto: number }[] = [];
         const subtotal = this.detalleOrden.subtotal ?? this.detalleOrden.total ?? 0;
         const totalAPagar = subtotal + propinaFinal;
         const base = Math.round((totalAPagar / this.pagoMetodos.length) * 100) / 100;
         this.pagoMetodos.forEach((mp, idx) => {
             if (idx === this.pagoMetodos.length - 1) {
-                montoPorMetodo[mp] = Math.round((totalAPagar - (base * idx)) * 100) / 100;
+                montoPorMetodo.push({ metodo: mp, monto: Math.round((totalAPagar - (base * idx)) * 100) / 100 });
             } else {
-                montoPorMetodo[mp] = base;
+                montoPorMetodo.push({ metodo: mp, monto: base });
             }
         });
 

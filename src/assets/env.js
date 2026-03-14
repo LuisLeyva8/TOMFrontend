@@ -2,7 +2,7 @@
     window.__env = window.__env || {};
 
     // Default values
-    window.__env.apiUrl = 'http://localhost:8000';
+    window.__env.apiUrl = '';
     window.__env.apiAi = 'http://localhost:8001';
 
     // Features
