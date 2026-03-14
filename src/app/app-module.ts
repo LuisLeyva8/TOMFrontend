@@ -47,6 +47,8 @@ import { PublicMenu } from "./public-menu/public-menu";
 import { DigitalMenu } from "./admin/digital-menu/digital-menu";
 import { Promociones } from "./admin/promociones/promociones";
 import { PromocionesMe } from "./mesero/promociones/promociones-mesero";
+import { PublicRequest } from "./public-request/public-request";
+import { EncodeUriPipe } from './shared/pipes/encode-uri.pipe';
 
 @NgModule({
   declarations: [
@@ -80,6 +82,8 @@ import { PromocionesMe } from "./mesero/promociones/promociones-mesero";
     GestionMesas,
     NotificationComponent,
     PublicMenu,
+    PublicRequest,
+    EncodeUriPipe,
     DigitalMenu,
     Promociones,
     PromocionesMe

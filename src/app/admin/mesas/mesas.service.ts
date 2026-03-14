@@ -12,6 +12,7 @@ export interface Mesa {
     ultima_actualizacion: string | null;
     mesero_id?: number | null;
     mesero_nombre_completo?: string | null;
+    qr_token?: string | null;
 }
 
 export interface MesasStats {
@@ -63,5 +64,13 @@ export class MesasService {
 
     reasignarMesero(id: number, mesero_id: number): Observable<any> {
         return this.http.post<any>(`${this.apiUrl}/${id}/reasignar`, { mesero_id }, { withCredentials: true });
+    }
+
+    generateQrToken(id: number): Observable<any> {
+        return this.http.post<any>(`${environment.apiUrl}/api/admin/mesa/${id}/qr-token`, {}, { withCredentials: true });
+    }
+
+    clearQrToken(id: number): Observable<any> {
+        return this.http.delete<any>(`${environment.apiUrl}/api/admin/mesa/${id}/qr-token`, { withCredentials: true });
     }
 }

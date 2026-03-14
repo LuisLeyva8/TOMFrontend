@@ -29,11 +29,13 @@ import { PublicMenu } from './public-menu/public-menu';
 import { DigitalMenu } from './admin/digital-menu/digital-menu';
 import { Promociones } from './admin/promociones/promociones';
 import { PromocionesMe } from './mesero/promociones/promociones-mesero';
+import { PublicRequest } from './public-request/public-request';
 
 const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
   { path: 'login', component: Login },
   { path: 'menu/:slug', component: PublicMenu },
+  { path: 'w/:token', component: PublicRequest },
   {
     path: 'admin',
     component: AdminLayout,

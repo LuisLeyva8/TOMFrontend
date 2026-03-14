@@ -1,17 +1,20 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { EmpleadosService, Empleado, LoginLog } from './empleados.service';
 
+
 @Component({
-  selector: 'app-empleados',
-  standalone: false,
-  templateUrl: './empleados.html',
-  styleUrls: ['./empleados.scss'],
+    selector: 'app-empleados',
+    standalone: false,
+    templateUrl: './empleados.html',
+    styleUrls: ['./empleados.scss'],
 })
 export class Empleados implements OnInit {
 
-  empleados: Empleado[] = [];
-  filteredEmpleados: Empleado[] = [];
-  logs: LoginLog[] = [];
+    empleados: Empleado[] = [];
+    filteredEmpleados: Empleado[] = [];
+    logs: LoginLog[] = [];
+
+
 
   // Para el filtro
   searchTerm: string = '';
@@ -49,7 +52,10 @@ export class Empleados implements OnInit {
     foto: null as string | null
   };
 
-  constructor(private empleadosService: EmpleadosService, private cdr: ChangeDetectorRef) { }
+  constructor(
+    private empleadosService: EmpleadosService, 
+    private cdr: ChangeDetectorRef
+  ) { }
 
   ngOnInit(): void {
     this.fetchData();
@@ -371,4 +377,5 @@ export class Empleados implements OnInit {
       }
     }
   }
+
 }

@@ -34,6 +34,12 @@ export class Mesas implements OnInit, OnDestroy {
     autoRefreshEnabled = true;
     autoRefreshSeconds = 30;
     private refreshInterval: any;
+    
+    // QR Management
+    showQrModal = false;
+    currentQrToken: string | null = null;
+    qrLoading = false;
+    selectedMesaForQr: Mesa | null = null;
 
     nuevaMesa = {
         numero: null as any,
@@ -498,6 +504,81 @@ export class Mesas implements OnInit, OnDestroy {
                 this.error = 'Error de conexión al asignar mesero';
             }
         });
+    }
+
+
+    // --- QR Token Management ---
+    openQrModal(mesa: Mesa) {
+        this.selectedMesaForQr = mesa;
+        this.currentQrToken = mesa.qr_token || null;
+        this.showQrModal = true;
+        this.cdr.detectChanges();
+    }
+
+    closeQrModal() {
+        this.showQrModal = false;
+        this.selectedMesaForQr = null;
+        this.currentQrToken = null;
+        this.cdr.detectChanges();
+    }
+    generateQr() {
+        if (!this.selectedMesaForQr) return;
+        
+        this.qrLoading = true;
+        this.mesasService.generateQrToken(this.selectedMesaForQr.id).subscribe({
+            next: (res) => {
+                this.currentQrToken = res.qr_token;
+                if (this.selectedMesaForQr) {
+                    this.selectedMesaForQr.qr_token = res.qr_token;
+                }
+                this.qrLoading = false;
+                this.cdr.detectChanges();
+            },
+            error: (err) => {
+                alert(err.error?.message || 'Error al generar token QR');
+                this.qrLoading = false;
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    getQrUrl(): string {
+        if (!this.currentQrToken) return '';
+        const origin = window.location.origin;
+        return `${origin}/w/${this.currentQrToken}`;
+    }
+
+    printQr() {
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+            const qrUrl = this.getQrUrl();
+            const num = this.selectedMesaForQr?.numero;
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>QR Mesa ${num}</title>
+                        <style>
+                            body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+                            .card { border: 2px solid #000; padding: 40px; border-radius: 20px; text-align: center; }
+                            h1 { margin-bottom: 5px; font-size: 3rem; }
+                            p { color: #666; margin-bottom: 20px; font-size: 1.2rem; }
+                            .qr-placeholder { width: 300px; height: 300px; background: #eee; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+                        </style>
+                    </head>
+                    <body onload="window.print(); window.close();">
+                        <div class="card">
+                            <h1>Mesa ${num}</h1>
+                            <p>Escanea para solicitar atención</p>
+                            <div class="qr-placeholder">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(qrUrl)}" />
+                            </div>
+                            <div style="font-size: 12px; color: #aaa;">ServiCore POS</div>
+                        </div>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
     }
 
     getEstadoColor(estado: string): string {

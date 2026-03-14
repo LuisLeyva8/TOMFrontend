@@ -93,6 +93,7 @@
                             title="Ver empleado">
                             <span class="material-symbols-outlined text-[18px]">visibility</span>
                         </button>
+
                         <button (click)="deleteEmpleado(empleado)" [disabled]="isDeleting === empleado.id"
                             class="text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md p-1 transition-colors disabled:opacity-50"
                             title="Eliminar empleado">
@@ -133,6 +134,7 @@
                             class="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40 rounded-md transition-colors disabled:opacity-50">
                             Eliminar
                         </button>
+
                         <button (click)="openEditModal(empleado)"
                             class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 rounded-md transition-colors">
                             Editar
@@ -217,10 +219,13 @@
                     'add_circle') }}</span>
                 {{ modalTitle }}
             </h2>
-            <button (click)="closeAddModal()"
-                class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-full p-2">
-                <span class="material-symbols-outlined text-[18px]">close</span>
-            </button>
+            <div class="flex items-center gap-2">
+
+                <button (click)="closeAddModal()"
+                    class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-full p-2">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
         </div>
 
         <!-- Modal Body -->
@@ -426,3 +431,5 @@
         <span class="text-sm font-semibold">{{ successMessage }}</span>
     </div>
 </div>
+
+

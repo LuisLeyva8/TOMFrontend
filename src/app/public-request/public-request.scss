@@ -1,0 +1,319 @@
+.public-request-container {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 20px;
+    font-family: 'Outfit', sans-serif;
+    color: #343a40;
+    display: flex;
+    flex-direction: column;
+
+    .header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding-top: 20px;
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            border-radius: 50%;
+            background: #fff;
+            padding: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+            color: #1a1a1a;
+        }
+
+        .info-badges {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+
+            p {
+                font-size: 0.85rem;
+                margin: 0;
+                padding: 5px 12px;
+                border-radius: 20px;
+                font-weight: 500;
+            }
+
+            .waiter-badge {
+                background: #eef2f7;
+                color: #4b6584;
+                span { font-weight: 700; color: #2d3436; }
+            }
+
+            .table-badge {
+                background: #fff3e0;
+                color: #e67e22;
+                span { font-weight: 700; color: #d35400; }
+            }
+        }
+    }
+
+    .loading-state {
+        text-align: center;
+        padding: 40px 20px;
+        background: #fff;
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        margin-bottom: 25px;
+
+        .spinner {
+            margin: 0 auto 15px;
+            width: 30px;
+            height: 30px;
+            border-color: rgba(0,0,0,0.05);
+            border-top-color: #339af0;
+        }
+
+        p {
+            margin: 0;
+            color: #868e96;
+            font-size: 0.9rem;
+        }
+    }
+
+    .content {
+        flex: 1;
+        max-width: 500px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    .welcome-card {
+        background: #fff;
+        padding: 20px;
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        margin-bottom: 25px;
+        text-align: center;
+
+        h2 {
+            margin: 0 0 10px 0;
+            font-size: 1.3rem;
+        }
+
+        p {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #6c757d;
+            line-height: 1.4;
+        }
+    }
+
+    .table-selection-card {
+        background: #fff;
+        padding: 20px;
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        margin-bottom: 25px;
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #495057;
+        }
+
+        .select-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+
+            .custom-select {
+                width: 100%;
+                padding: 12px 15px;
+                border-radius: 12px;
+                border: 1px solid #dee2e6;
+                font-family: inherit;
+                font-size: 1rem;
+                background-color: #f8f9fa;
+                appearance: none;
+                cursor: pointer;
+                transition: all 0.2s;
+
+                &:focus {
+                    outline: none;
+                    border-color: #339af0;
+                    background-color: #fff;
+                }
+            }
+
+            .mini-spinner {
+                position: absolute;
+                right: 15px;
+                width: 16px;
+                height: 16px;
+                border: 2px solid rgba(0,0,0,0.1);
+                border-radius: 50%;
+                border-top-color: #339af0;
+                animation: spin 1s linear infinite;
+            }
+        }
+
+        .hint {
+            margin: 8px 0 0 0;
+            font-size: 0.8rem;
+            color: #adb5bd;
+        }
+    }
+
+    .button-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 30px;
+
+        .request-btn {
+            border: none;
+            background: #fff;
+            padding: 20px 15px;
+            border-radius: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+
+            &:active {
+                transform: scale(0.95);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            }
+
+            .icon {
+                font-size: 2rem;
+                margin-bottom: 10px;
+            }
+
+            .label {
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: #495057;
+            }
+
+            &.account { &:hover, &:active { border-color: #ffd43b; background: #fffceb; } }
+            &.order { &:hover, &:active { border-color: #20c997; background: #ebfaf5; } }
+            &.more { &:hover, &:active { border-color: #339af0; background: #eef7ff; } }
+            &.napkins { &:hover, &:active { border-color: #adb5bd; background: #f8f9fa; } }
+            &.condiments { &:hover, &:active { border-color: #ffa94d; background: #fff5eb; } }
+            &.call { &:hover, &:active { border-color: #ff6b6b; background: #fff5f5; } }
+        }
+    }
+
+    .custom-message-section {
+        background: #fff;
+        padding: 20px;
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        margin-bottom: 30px;
+
+        h3 {
+            margin: 0 0 15px 0;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+
+            textarea {
+                width: 100%;
+                border: 1px solid #dee2e6;
+                border-radius: 12px;
+                padding: 12px;
+                font-family: inherit;
+                resize: none;
+                font-size: 0.95rem;
+                transition: border-color 0.2s;
+
+                &:focus {
+                    outline: none;
+                    border-color: #339af0;
+                }
+            }
+
+            .send-custom-btn {
+                background: #339af0;
+                color: #fff;
+                border: none;
+                padding: 14px;
+                border-radius: 12px;
+                font-weight: 600;
+                font-size: 1rem;
+                cursor: pointer;
+                transition: background 0.2s;
+
+                &:disabled {
+                    background: #ced4da;
+                    cursor: not-allowed;
+                }
+
+                &:active:not(:disabled) {
+                    background: #228be6;
+                }
+            }
+        }
+    }
+
+    .footer {
+        text-align: center;
+        padding: 20px 0;
+        p {
+            font-size: 0.8rem;
+            color: #adb5bd;
+            margin: 0;
+        }
+    }
+}
+
+.notification-toast {
+    position: fixed;
+    bottom: 30px;
+    left: 20px;
+    right: 20px;
+    background: #2c3e50;
+    color: #fff;
+    padding: 16px 20px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 500;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    transform: translateY(150%);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 1000;
+
+    &.show {
+        transform: translateY(0);
+    }
+
+    &.error {
+        background: #ff6b6b;
+    }
+}
+
+.spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255,255,255,.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}

@@ -36,6 +36,54 @@
 
             <!-- User Section -->
             <div class="flex items-center gap-4 relative">
+                
+                <!-- Customer Requests Badge -->
+                <div class="relative">
+                    <button (click)="$event.stopPropagation(); isRequestsOpen = !isRequestsOpen; isUserMenuOpen = false"
+                        class="w-10 h-10 rounded-xl bg-slate-800 text-brand-orange flex items-center justify-center hover:bg-slate-700 transition-colors relative">
+                        <span class="material-symbols-outlined">{{ pendingRequests.length > 0 ? 'notifications_active' : 'notifications' }}</span>
+                        <span *ngIf="pendingRequests.length > 0" 
+                            class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+                            {{ pendingRequests.length }}
+                        </span>
+                    </button>
+
+                    <!-- Requests Dropdown -->
+                    <div *ngIf="isRequestsOpen"
+                        class="absolute right-0 top-14 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-0 min-w-[300px] max-w-[90vw] z-50 animate-fade-in overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-wider">Solicitudes</h3>
+                            <span class="text-[10px] py-0.5 px-2 bg-brand-orange/10 text-brand-orange rounded-full font-bold">{{ pendingRequests.length }} Pendientes</span>
+                        </div>
+                        
+                        <div class="max-h-[400px] overflow-y-auto">
+                            <div *ngIf="pendingRequests.length === 0" class="p-8 text-center">
+                                <span class="material-symbols-outlined text-slate-300 dark:text-slate-600 text-4xl mb-2">check_circle</span>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">No hay solicitudes pendientes</p>
+                            </div>
+
+                            <div *ngFor="let req of pendingRequests" 
+                                class="p-4 border-b border-slate-50 dark:border-slate-700 last:border-0 hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition-colors">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-brand-orange/10 text-brand-orange flex items-center justify-center flex-shrink-0">
+                                        <span class="material-symbols-outlined text-sm">person</span>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex justify-between items-start mb-1">
+                                            <span class="text-xs font-bold text-slate-800 dark:text-white">Mesa: {{ req.mesa?.numero || 'N/A' }}</span>
+                                            <span class="text-[10px] text-slate-400 font-medium">{{ req.created_at | date:'HH:mm' }}</span>
+                                        </div>
+                                        <p class="text-xs text-slate-600 dark:text-slate-300 mb-2 leading-relaxed">{{ req.message || req.request_type }}</p>
+                                        <button (click)="updateRequestStatus(req.id, 'attended')"
+                                            class="w-full py-1.5 px-3 bg-brand-orange text-white rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-brand-orange-dark transition-colors">
+                                            Marcar Atendido
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="hidden sm:flex flex-col items-end leading-none">
                     <span class="text-white text-sm font-bold">{{ userName }}</span>
                     <span
