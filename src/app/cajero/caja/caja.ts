@@ -11,6 +11,8 @@ import {
 import { Auth } from '../../auth/auth';
 import { MeseroService } from '../../mesero/mesero.service';
 import { environment } from '../../../environments/environment';
+import { NotificationSoundService } from '../../shared/services/notification-sound.service';
+
 
 /** Estado de la caja persistido en localStorage */
 interface EstadoCaja {
@@ -78,6 +80,8 @@ export class Caja implements OnInit, OnDestroy {
     ordenACobrar: any = null;
     cobrandoOrden = false;
     private refreshInterval: any;
+    private knownPendingOrderIds: Set<number> = new Set();
+
 
     // ── Payment Capture (Cajero) ─────────────────────────────
     private _propinaOpcion: string = 'sin';
@@ -111,8 +115,10 @@ export class Caja implements OnInit, OnDestroy {
         private router: Router,
         public cdr: ChangeDetectorRef,
         private meseroService: MeseroService,
-        private zone: NgZone
+        private zone: NgZone,
+        private soundService: NotificationSoundService
     ) { }
+
 
     ngOnInit(): void {
         this.restoreEstadoCaja();
@@ -248,6 +254,12 @@ export class Caja implements OnInit, OnDestroy {
             next: (res) => {
                 if (!res.error) {
                     // Incluir: cerradas por mesero, en precuenta, con pago ya capturado
+                    const nuevasOrdenes = (res.ordenes || []).filter((o: any) =>
+                        ['por_pagar', 'precuenta', 'pago_capturado'].includes(o.estado)
+                    );
+                    
+                    this.checkForNewPaymentRequests(nuevasOrdenes);
+                    
                     this.ordenesPendientes = (res.ordenes || []).filter((o: any) =>
                         ['por_pagar', 'precuenta', 'pago_capturado', 'listo', 'entregado'].includes(o.estado)
                     );
@@ -256,6 +268,23 @@ export class Caja implements OnInit, OnDestroy {
             }
         });
     }
+
+    private checkForNewPaymentRequests(nuevas: any[]): void {
+        const isFirstLoad = this.knownPendingOrderIds.size === 0 && this.ordenesPendientes.length === 0;
+        let hasNew = false;
+        
+        nuevas.forEach(o => {
+            if (!this.knownPendingOrderIds.has(o.id)) {
+                this.knownPendingOrderIds.add(o.id);
+                if (!isFirstLoad) hasNew = true;
+            }
+        });
+        
+        if (hasNew) {
+            this.soundService.playSound('orden-cobrar');
+        }
+    }
+
 
     abrirCobrar(orden: any): void {
         this.ordenACobrar = orden;

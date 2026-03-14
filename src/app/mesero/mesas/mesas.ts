@@ -1,6 +1,8 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { MeseroService, Mesa } from '../mesero.service';
+import { NotificationSoundService } from '../../shared/services/notification-sound.service';
+
 
 @Component({
     selector: 'app-mesas-mesero',
@@ -99,8 +101,10 @@ export class MesasMesero implements OnInit, OnDestroy {
         private meseroService: MeseroService,
         private router: Router,
         private cdr: ChangeDetectorRef,
-        private ngZone: NgZone
+        private ngZone: NgZone,
+        private soundService: NotificationSoundService
     ) { }
+
 
     ngOnInit(): void {
         this.loadMesas();
@@ -168,8 +172,49 @@ export class MesasMesero implements OnInit, OnDestroy {
                             tipo: 'danger',
                             icon: 'production_quantity_limits'
                         });
+
+                        this.soundService.playSound('notificacion-general'); // O 'alert' si prefieres
+                    }
+
+
+                }
+
+                // Notificación de Llamado de Mesero
+                if (comentarios.includes('[LLAMADO]')) {
+                    const idNotif = `llamado-${newMesa.orden_activa.orden_id}`;
+                    if (!this.notifications.find(n => n.id === idNotif)) {
+                        this.addNotification({
+                            id: idNotif,
+                            mesa: newMesa.numero,
+                            titulo: '¡CLIENTE LLAMANDO!',
+                            mensaje: `La mesa ${newMesa.numero} solicita asistencia`,
+                            tipo: 'info',
+                            icon: 'notifications_active'
+                        });
+                        this.soundService.playSound('llamado-mesero');
                     }
                 }
+
+                // Notificación de Plato Listo (desde comentarios de cocina)
+                if (comentarios.includes('[LISTO]')) {
+                    const idNotif = `listo-comentario-${newMesa.orden_activa.orden_id}`;
+                    if (!this.notifications.find(n => n.id === idNotif)) {
+                        const parts = comentarios.split('[LISTO]');
+                        const msg = (parts[1] || '').split('\n')[0].trim();
+                        
+                        this.addNotification({
+                            id: idNotif,
+                            mesa: newMesa.numero,
+                            titulo: '¡PLATILLOS LISTOS!',
+                            mensaje: msg,
+                            tipo: 'success',
+                            icon: 'restaurant'
+                        });
+                        this.soundService.playSound('plato-listo');
+                    }
+                }
+
+
 
                 // Notificación de Plato Listo
                 const oldMesa = this.mesas.find(m => m.numero === newMesa.numero);
@@ -182,7 +227,12 @@ export class MesasMesero implements OnInit, OnDestroy {
                         tipo: 'success',
                         icon: 'restaurant'
                     });
+                    
+                    // Reproducir sonido
+                    this.soundService.playSound('plato-listo');
+
                 }
+
             }
         });
     }
@@ -195,13 +245,17 @@ export class MesasMesero implements OnInit, OnDestroy {
     }
 
     removeNotification(id: string) {
-        // Si es una notificación de agotado, avisamos al servidor para que limpie el comentario
-        if (id.startsWith('agotado-')) {
-            const orden_id = parseInt(id.split('-')[1], 10);
+        // Si es una notificación de agotado, llamado o platillo listo vía comentario,
+        // avisamos al servidor para que limpie el comentario
+        if (id.startsWith('agotado-') || id.startsWith('llamado-') || id.startsWith('listo-comentario-')) {
+            const parts = id.split('-');
+            const orden_id = parseInt(parts[parts.length - 1], 10);
             if (orden_id) {
                 this.meseroService.acusarNotificacion(orden_id).subscribe();
             }
         }
+
+
 
         this.notifications = this.notifications.filter(n => n.id !== id);
         this.cdr.detectChanges();

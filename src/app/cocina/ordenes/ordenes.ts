@@ -1,10 +1,11 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { CocinaService, CocinaData } from '../cocina.service';
+import { CocinaService, CocinaData, OrdenCocina } from '../cocina.service';
 import { InventarioService } from '../../admin/inventario/inventario.service';
 import { AiService, WasteAlertResponse } from '../../admin/ai.service';
 import { environment } from '../../../environments/environment';
 import { ProductsService } from '../../admin/products/products.service';
-
+import { NotificationSoundService } from '../../shared/services/notification-sound.service';
+import { NotificationService } from '../../shared/services/notification.service';
 
 @Component({
   selector: 'app-ordenes',
@@ -18,6 +19,7 @@ export class Ordenes implements OnInit, OnDestroy {
   autoRefreshEnabled = true;
   intervalId: any;
   errorMessage: string | null = null;
+  private knownOrderStats: Map<number, number> = new Map();
 
   // AI Waste
   aiWasteLoading = false;
@@ -50,10 +52,11 @@ export class Ordenes implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private inventarioService: InventarioService,
     private aiService: AiService,
-    private productsService: ProductsService
+    private productsService: ProductsService,
+    private soundService: NotificationSoundService,
+    private notify: NotificationService
   ) { }
 
-  // L-08: Comprobar si el usuario actual es administrador
   get esModoAdmin(): boolean {
     return parseInt(localStorage.getItem('user_role') || '0', 10) === 1;
   }
@@ -72,10 +75,8 @@ export class Ordenes implements OnInit, OnDestroy {
     if (!this.aiService.wasteEnabled) return;
     this.aiWasteLoading = true;
 
-    // Obtener todo el inventario
     this.inventarioService.getItems().subscribe(res => {
       if (res.success && res.items.length > 0) {
-
         const all_inventory = res.items.map(i => ({
           nombre: i.nombre,
           cantidad: i.cantidad,
@@ -83,15 +84,12 @@ export class Ordenes implements OnInit, OnDestroy {
           categoria: i.categoria
         }));
 
-        // Simulamos ingredientes próximos a vencer para el ejemplo
-        // En la vida real, se filtrarían por fecha de caducidad si existiera en la BD.
-        // Aquí tomamos los de "stock_bajo" o "critico" o los primeros 3.
         const expiring_items = res.items
           .filter(i => i.cantidad <= i.stock_minimo)
           .slice(0, 3)
           .map(i => ({
             name: i.nombre,
-            expiry_days: Math.floor(Math.random() * 5) + 1, // Simulamos 1-5 días
+            expiry_days: Math.floor(Math.random() * 5) + 1,
             quantity: `${i.cantidad} ${i.unidad_medida || 'unidades'}`
           }));
 
@@ -122,7 +120,6 @@ export class Ordenes implements OnInit, OnDestroy {
 
   sugerirEspecialAlAdmin(recipe: any, index: number) {
     this.aiMenuAddingId = index;
-    
     const suggestion = {
       nombre: 'Especial IA: ' + recipe.nombre,
       descripcion: recipe.descripcion + ' [Ingredientes: ' + recipe.ingredientes_clave.join(', ') + ']',
@@ -135,7 +132,7 @@ export class Ordenes implements OnInit, OnDestroy {
       next: (res) => {
         this.aiMenuAddingId = null;
         if (!res.error) {
-          this.abrirAlert('Sugerencia Enviada', 'La propuesta "' + recipe.nombre + '" ha sido enviada al administrador para su aprobación por que queremos que el admin acepte o los elimine.', 'info');
+          this.abrirAlert('Sugerencia Enviada', 'La propuesta "' + recipe.nombre + '" ha sido enviada al administrador.', 'info');
         } else {
           this.abrirAlert('Error', res.message, 'danger');
         }
@@ -143,7 +140,7 @@ export class Ordenes implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.aiMenuAddingId = null;
-        this.abrirAlert('Error al Conectar', 'No se pudo enviar la sugerencia, revisa tu conexión', 'danger');
+        this.abrirAlert('Error al Conectar', 'No se pudo enviar la sugerencia', 'danger');
         this.cdr.detectChanges();
       }
     });
@@ -155,8 +152,6 @@ export class Ordenes implements OnInit, OnDestroy {
 
   loadData() {
     this.loading = true;
-    this.errorMessage = null;
-
     this.cocinaService.getData().subscribe({
       next: (res) => {
         try {
@@ -173,6 +168,8 @@ export class Ordenes implements OnInit, OnDestroy {
               });
             });
             localStorage.setItem('cocina_checks', JSON.stringify(saved));
+            
+            this.checkForNewOrders(res);
             this.data = res;
           } else {
             this.errorMessage = res?.message || 'Error al obtener las órdenes';
@@ -185,11 +182,45 @@ export class Ordenes implements OnInit, OnDestroy {
         }
       },
       error: (err) => {
-        this.errorMessage = "Error de conexión HTTP. Intenta recargar la página.";
+        this.errorMessage = "Error de conexión HTTP.";
         this.loading = false;
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private checkForNewOrders(res: CocinaData) {
+    const allOrders = [...(res.ordenes_pendientes || []), ...(res.ordenes_preparando || [])];
+    
+    if (!this.data) {
+        // First load, seed stats
+        allOrders.forEach(o => {
+            this.knownOrderStats.set(o.id, (o.items || []).length);
+        });
+        return;
+    }
+
+    let hasNew = false;
+    let hasUpdate = false;
+
+    allOrders.forEach((o: OrdenCocina) => {
+      const oldCount = this.knownOrderStats.get(o.id);
+      const newCount = (o.items || []).length;
+
+      if (oldCount === undefined) {
+        this.knownOrderStats.set(o.id, newCount);
+        hasNew = true;
+        this.notify.info(`Nueva orden de la Mesa ${o.mesa}`, `Orden #${o.id}`);
+      } else if (newCount > oldCount) {
+        this.knownOrderStats.set(o.id, newCount);
+        hasUpdate = true;
+        this.notify.warning(`Se agregaron productos a la Mesa ${o.mesa}`, `Actualización #${o.id}`);
+      }
+    });
+
+    if (hasNew || hasUpdate) {
+      this.soundService.playSound('nueva-orden');
+    }
   }
 
   startAutoRefresh() {
@@ -211,11 +242,8 @@ export class Ordenes implements OnInit, OnDestroy {
   iniciarPreparacion(ordenId: number) {
     this.cocinaService.actualizarEstado(ordenId, 'preparacion').subscribe({
       next: (res) => {
-        if (!res.error) {
-          this.loadData();
-        } else {
-          this.abrirAlert('Error', res.message, 'danger');
-        }
+        if (!res.error) this.loadData();
+        else this.abrirAlert('Error', res.message, 'danger');
       }
     });
   }
@@ -238,15 +266,9 @@ export class Ordenes implements OnInit, OnDestroy {
     );
   }
 
-  // ─── Funciones nuevas: Notificar items listos al mesero ────────────────────
-
   toggleItemCheck(item: any, orden: any) {
-    // Items ya entregados al cliente: no se pueden modificar en ninguna forma
-    if (item.item_estado === 'entregado') {
-      return; // bloqueado completamente
-    }
+    if (item.item_estado === 'entregado') return;
     
-    // Items ya marcados como 'listo' (notificados al mesero): permite revertir a preparacion
     if (item.item_estado === 'listo') {
         this.loading = true;
         this.cocinaService.revertirItem(orden.id, item.item_id).subscribe({
@@ -258,7 +280,7 @@ export class Ordenes implements OnInit, OnDestroy {
            },
            error: () => { 
               this.loading = false; 
-              this.abrirAlert('Error al Revertir', 'No se pudo deshacer la acción', 'danger');
+              this.abrirAlert('Error al Revertir', 'Acción no permitida', 'danger');
               this.cdr.detectChanges();
            }
         });
@@ -266,13 +288,10 @@ export class Ordenes implements OnInit, OnDestroy {
     }
     
     item._checked = !item._checked;
-    
-    // Guardar en localStorage para que no se pierda al recargar (si aún no se ha notificado a mesero)
     let saved = JSON.parse(localStorage.getItem('cocina_checks') || '{}');
     if (item._checked) saved[item.item_id] = true;
     else delete saved[item.item_id];
     localStorage.setItem('cocina_checks', JSON.stringify(saved));
-    
     this.cdr.detectChanges();
   }
 
@@ -294,13 +313,9 @@ export class Ordenes implements OnInit, OnDestroy {
       next: (res) => {
         this.loading = false;
         if (!res.error) {
-          // Deseleccionamos localmente o recargamos para que desaparezcan 
-          // los marcados si el backend los quita de la fila de pendientes
-          // Limpiamos los checks locales de los items notificados
           let saved = JSON.parse(localStorage.getItem('cocina_checks') || '{}');
           checkedItemIds.forEach((cid: number) => delete saved[cid]);
           localStorage.setItem('cocina_checks', JSON.stringify(saved));
-          
           this.abrirAlert('Éxito', res.message, 'info');
           this.loadData(); 
         } else {
@@ -310,96 +325,60 @@ export class Ordenes implements OnInit, OnDestroy {
       },
       error: () => {
         this.loading = false;
-        this.abrirAlert('Error', 'Error de red al notificar al mesero', 'danger');
+        this.abrirAlert('Error', 'Error de red', 'danger');
         this.cdr.detectChanges();
       }
     });
   }
 
   cancelarOrden(ordenId: number) {
-    this.abrirConfirm(
-      'Cancelar Orden',
-      '¿Está seguro de cancelar la orden #' + ordenId + '?\nEsta acción no se puede deshacer.',
-      'danger',
-      'delete_forever',
-      'Sí, Cancelar',
-      () => {
+    this.abrirConfirm('Cancelar Orden','¿Seguro?','danger','delete_forever','Sí', () => {
         this.cocinaService.actualizarEstado(ordenId, 'cancelado').subscribe({
           next: (res) => {
             if (!res.error) this.loadData();
             else this.abrirAlert('Error', res.message, 'danger');
           }
         });
-      }
-    );
+    });
   }
 
   abrirRechazar(ordenId: number, productoId: number, itemNombre: string) {
-    this.rechazarData = {
-      ordenId,
-      productoId,
-      nombre: itemNombre,
-      motivo: 'Agotado'
-    };
+    this.rechazarData = { ordenId, productoId, nombre: itemNombre, motivo: 'Agotado' };
     this.showRechazarModal = true;
   }
 
-  cerrarRechazar() {
-    this.showRechazarModal = false;
-  }
+  cerrarRechazar() { this.showRechazarModal = false; }
 
   confirmarRechazo() {
     this.loading = true;
     this.showRechazarModal = false;
-
-    this.cocinaService.rechazarItem(
-      this.rechazarData.ordenId,
-      this.rechazarData.productoId,
-      this.rechazarData.motivo || 'Agotado'
-    ).subscribe({
+    this.cocinaService.rechazarItem(this.rechazarData.ordenId, this.rechazarData.productoId, this.rechazarData.motivo || 'Agotado').subscribe({
       next: (res) => {
         this.loading = false;
-        if (!res.error) {
-          this.loadData();
-        } else {
-          this.abrirAlert('Error', res.message, 'danger');
-        }
+        if (!res.error) this.loadData();
+        else this.abrirAlert('Error', res.message, 'danger');
         this.cdr.detectChanges();
       },
       error: () => {
         this.loading = false;
-        this.abrirAlert('Error', 'Error de red al notificar', 'danger');
         this.cdr.detectChanges();
       }
     });
   }
 
-  // Confirm Helpers
   abrirConfirm(title: string, message: string, type: string, icon: string, confirmText: string, action: () => void) {
-    this.confirmData = {
-      title, message, type, icon, confirmText, cancelText: 'Cancelar', action
-    };
+    this.confirmData = { title, message, type, icon, confirmText, cancelText: 'Cancelar', action };
     this.showConfirmModal = true;
     this.cdr.detectChanges();
   }
 
   abrirAlert(title: string, message: string, type: string = 'info') {
-    this.confirmData = {
-      title,
-      message,
-      type,
-      icon: type === 'danger' ? 'warning' : 'info',
-      confirmText: 'Entendido',
-      cancelText: '',
-      action: () => { }
-    };
+    this.confirmData = { title, message, type, icon: type === 'danger' ? 'warning' : 'info', confirmText: 'OK', cancelText: '', action: () => { } };
     this.showConfirmModal = true;
     this.cdr.detectChanges();
   }
 
-  cerrarConfirm() {
-    this.showConfirmModal = false;
-  }
+  cerrarConfirm() { this.showConfirmModal = false; }
 
   ejecutarConfirm() {
     this.showConfirmModal = false;
@@ -415,16 +394,12 @@ export class Ordenes implements OnInit, OnDestroy {
   get consolidado(): { nombre: string, cantidad: number }[] {
     if (!this.data) return [];
     const map = new Map<string, number>();
-    const allOrders = [...this.data.ordenes_pendientes, ...this.data.ordenes_preparando];
-
-    allOrders.forEach(o => {
+    [...this.data.ordenes_pendientes, ...this.data.ordenes_preparando].forEach(o => {
       o.items.forEach(it => {
         const current = map.get(it.nombre) || 0;
-        // Force numeric addition to avoid string concatenation
         map.set(it.nombre, Number(current) + Number(it.cantidad));
       });
     });
-
     return Array.from(map.entries()).map(([nombre, cantidad]) => ({ nombre, cantidad }));
   }
 }
