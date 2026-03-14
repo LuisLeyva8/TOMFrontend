@@ -30,7 +30,14 @@
             Perfil del Administrador
         </button>
 
+        <button (click)="activeTab = 'sonido'" [class.text-primary]="activeTab === 'sonido'"
+            [class.border-b-2]="activeTab === 'sonido'" [class.border-primary]="activeTab === 'sonido'"
+            class="pb-2 px-4 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]">volume_up</span>
+            Sonidos y Alertas
+        </button>
     </div>
+
 
     <!-- Tab Content: Negocio -->
     <div *ngIf="activeTab === 'negocio'" class="flex-1 pb-8 animate-fade-in">
@@ -341,7 +348,120 @@
         </div>
     </div>
 
+    <!-- Tab Content: Sonido -->
+    <div *ngIf="activeTab === 'sonido'" class="flex-1 pb-8 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Global Sound Settings -->
+            <div class="lg:col-span-1">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Configuración Global
+                    </h3>
+                    
+                    <div class="flex flex-col gap-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="text-sm font-bold text-slate-700 dark:text-slate-200">Activar Sonidos</span>
+                                <span class="text-xs text-slate-400">Habilitar efectos de audio</span>
+                            </div>
+                            <button (click)="updateSoundSetting('enabled', !soundSettings().enabled)" 
+                                [class.bg-primary]="soundSettings().enabled"
+                                [class.bg-slate-200]="!soundSettings().enabled"
+                                [class.dark:bg-slate-700]="!soundSettings().enabled"
+                                class="w-12 h-6 rounded-full relative transition-all duration-300">
+                                <div [class.translate-x-6]="soundSettings().enabled"
+                                    [class.translate-x-1]="!soundSettings().enabled"
+                                    class="w-4 h-4 bg-white rounded-full absolute top-1 transition-transform"></div>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="text-sm font-bold text-slate-700 dark:text-slate-200">Usar Beeps (Sintético)</span>
+                                <span class="text-xs text-slate-400">Sin necesidad de archivos</span>
+                            </div>
+                            <button (click)="updateSoundSetting('useSynthetic', !soundSettings().useSynthetic)" 
+                                [class.bg-primary]="soundSettings().useSynthetic"
+                                [class.bg-slate-200]="!soundSettings().useSynthetic"
+                                [class.dark:bg-slate-700]="!soundSettings().useSynthetic"
+                                class="w-12 h-6 rounded-full relative transition-all duration-300">
+                                <div [class.translate-x-6]="soundSettings().useSynthetic"
+                                    [class.translate-x-1]="!soundSettings().useSynthetic"
+                                    class="w-4 h-4 bg-white rounded-full absolute top-1 transition-transform"></div>
+                            </button>
+                        </div>
+
+
+                        <div class="flex flex-col gap-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-500 uppercase">Volumen General</span>
+                                <span class="text-xs font-bold text-primary">{{ (soundSettings().volume * 100).toFixed(0) }}%</span>
+                            </div>
+                            <input type="range" min="0" max="1" step="0.1" 
+                                [ngModel]="soundSettings().volume"
+                                (ngModelChange)="updateSoundSetting('volume', $event)"
+                                class="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-primary">
+                        </div>
+                        
+                        <div class="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800">
+                            <p class="text-[10px] text-blue-600 dark:text-blue-400 font-medium leading-relaxed">
+                                <span class="material-symbols-outlined text-[14px] align-middle mr-1">info</span>
+                                Los sonidos se reproducirán automáticamente cuando ocurran eventos importantes en el sistema.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Specific Settings -->
+            <div class="lg:col-span-2">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Asignación de Sonidos por Evento
+                    </h3>
+                    
+                    <div class="flex flex-col divide-y divide-slate-100 dark:divide-slate-700">
+                        <div *ngFor="let item of eventLabels | keyvalue" class="py-4 first:pt-0 last:pb-0">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div class="flex flex-col">
+                                    <span class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ item.value }}</span>
+                                    <span class="text-[10px] text-slate-400 font-mono">{{ item.key }}</span>
+                                </div>
+                                
+                                <div class="flex items-center gap-3">
+                                    <span *ngIf="soundSettings().customSounds[item.key]" class="text-[10px] text-green-500 font-bold flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                                        Personalizado
+                                    </span>
+
+                                    <div class="relative group/upload">
+                                        <input #fileInput type="file" (change)="onSoundFileSelected($event, item.key)" accept="audio/*" class="hidden">
+                                        <button (click)="fileInput.click()" 
+                                            class="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-primary transition-colors text-slate-500 hover:text-primary">
+                                            <span class="material-symbols-outlined text-[18px]">upload</span>
+                                        </button>
+                                        <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/upload:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                                            Subir Sonido
+                                        </div>
+                                    </div>
+
+                                    <button (click)="testSound(item.key)"
+
+                                        class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-primary hover:text-white transition-all flex items-center justify-center group">
+                                        <span class="material-symbols-outlined text-[20px]">play_arrow</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Tab Content: Mesas -->
+
     <div *ngIf="activeTab === 'mesas'" class="flex-1 pb-8 animate-fade-in">
         <!-- Placeholder for table management component or inline CRUD -->
         <app-gestion-mesas></app-gestion-mesas>

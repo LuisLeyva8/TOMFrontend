@@ -11,6 +11,8 @@ import {
 import { Auth } from '../../auth/auth';
 import { MeseroService } from '../../mesero/mesero.service';
 import { environment } from '../../../environments/environment';
+import { NotificationSoundService } from '../../shared/services/notification-sound.service';
+
 
 /** Estado de la caja persistido en localStorage */
 interface EstadoCaja {
@@ -76,9 +78,28 @@ export class Caja implements OnInit, OnDestroy {
     ordenesPendientes: any[] = [];
     showCobrarModal = false;
     ordenACobrar: any = null;
-    metodoPago = 'efectivo';
     cobrandoOrden = false;
     private refreshInterval: any;
+    private knownPendingOrderIds: Set<number> = new Set();
+
+
+    // ── Payment Capture (Cajero) ─────────────────────────────
+    private _propinaOpcion: string = 'sin';
+    get propinaOpcion(): string { return this._propinaOpcion; }
+    set propinaOpcion(val: string) {
+        this._propinaOpcion = val;
+        this.sincronizarPagosConTotal();
+    }
+
+    private _propinaCustom: number | null = null;
+    get propinaCustom(): number | null { return this._propinaCustom; }
+    set propinaCustom(val: number | null) {
+        this._propinaCustom = val;
+        this.sincronizarPagosConTotal();
+    }
+
+    pagosSeleccionados: { metodo: string, monto: number | null }[] = [];
+    metodosPago: any[] = [];
 
     // ── Custom Modals (Premium Design) ───────────────────────
     showInfoModal = false;
@@ -92,10 +113,12 @@ export class Caja implements OnInit, OnDestroy {
         private cajeroService: CajeroService,
         private authService: Auth,
         private router: Router,
-        private cdr: ChangeDetectorRef,
+        public cdr: ChangeDetectorRef,
         private meseroService: MeseroService,
-        private zone: NgZone
+        private zone: NgZone,
+        private soundService: NotificationSoundService
     ) { }
+
 
     ngOnInit(): void {
         this.restoreEstadoCaja();
@@ -230,18 +253,116 @@ export class Caja implements OnInit, OnDestroy {
         this.meseroService.getOrdenesActivas().subscribe({
             next: (res) => {
                 if (!res.error) {
-                    // Filtrar solo las que ya fueron cerradas por el mesero
-                    this.ordenesPendientes = (res.ordenes || []).filter((o: any) => o.estado === 'por_pagar');
+                    // Incluir: cerradas por mesero, en precuenta, con pago ya capturado
+                    const nuevasOrdenes = (res.ordenes || []).filter((o: any) =>
+                        ['por_pagar', 'precuenta', 'pago_capturado'].includes(o.estado)
+                    );
+                    
+                    this.checkForNewPaymentRequests(nuevasOrdenes);
+                    
+                    this.ordenesPendientes = (res.ordenes || []).filter((o: any) =>
+                        ['por_pagar', 'precuenta', 'pago_capturado', 'listo', 'entregado'].includes(o.estado)
+                    );
                 }
                 this.zone.run(() => this.cdr.detectChanges());
             }
         });
     }
 
+    private checkForNewPaymentRequests(nuevas: any[]): void {
+        const isFirstLoad = this.knownPendingOrderIds.size === 0 && this.ordenesPendientes.length === 0;
+        let hasNew = false;
+        
+        nuevas.forEach(o => {
+            if (!this.knownPendingOrderIds.has(o.id)) {
+                this.knownPendingOrderIds.add(o.id);
+                if (!isFirstLoad) hasNew = true;
+            }
+        });
+        
+        if (hasNew) {
+            this.soundService.playSound('orden-cobrar');
+        }
+    }
+
+
     abrirCobrar(orden: any): void {
         this.ordenACobrar = orden;
-        this.metodoPago = 'efectivo';
+        this._propinaOpcion = 'sin';
+        this._propinaCustom = null;
+        this.pagosSeleccionados = [{ metodo: '', monto: null }];
+        if (this.metodosPago.length === 0) {
+            this.meseroService.getMetodosPago().subscribe({
+                next: (res) => {
+                    this.metodosPago = res.metodos || [{ nombre: 'efectivo', id: 1 }];
+                    this.pagosSeleccionados[0].metodo = this.metodosPago[0].nombre;
+                    this.pagosSeleccionados[0].monto = this.subtotalPago;
+                    this.cdr.markForCheck();
+                },
+                error: () => {
+                    this.metodosPago = [{ nombre: 'efectivo', id: 1 }];
+                    this.pagosSeleccionados[0].metodo = 'efectivo';
+                    this.pagosSeleccionados[0].monto = this.subtotalPago;
+                    this.cdr.markForCheck();
+                }
+            });
+        } else {
+            this.pagosSeleccionados[0].metodo = this.metodosPago[0].nombre;
+            this.pagosSeleccionados[0].monto = this.subtotalPago;
+        }
         this.showCobrarModal = true;
+    }
+
+    get subtotalPago(): number {
+        const val = this.ordenACobrar?.subtotal || this.ordenACobrar?.total || 0;
+        return Number(val);
+    }
+
+    get propinaCalculada(): number {
+        const sub = this.subtotalPago;
+        if (this.propinaOpcion === 'sin') return 0;
+        if (this.propinaOpcion === 'otro') return this.propinaCustom || 0;
+        const val = Number(this.propinaOpcion);
+        return isNaN(val) ? 0 : sub * (val / 100);
+    }
+
+    get totalConPropina(): number {
+        const total = Number(this.subtotalPago) + Number(this.propinaCalculada);
+        return Number(total.toFixed(2));
+    }
+
+    sincronizarPagosConTotal(): void {
+        if (this.pagosSeleccionados.length === 1) {
+            this.pagosSeleccionados[0].monto = this.totalConPropina;
+        }
+    }
+
+    get tipLabel(): string {
+        if (this.propinaOpcion === 'sin') return '';
+        if (this.propinaOpcion === 'otro') return '(Monto)';
+        return `(${this.propinaOpcion}%)`;
+    }
+
+    distribuirEquitativamente(): void {
+        const count = this.pagosSeleccionados.length;
+        if (count === 0) return;
+        const total = this.totalConPropina;
+        const base = Math.floor((total / count) * 100) / 100;
+        this.pagosSeleccionados.forEach(p => p.monto = base);
+        const diff = total - (base * count);
+        if (diff > 0 && this.pagosSeleccionados.length > 0) {
+            this.pagosSeleccionados[0].monto = Number((this.pagosSeleccionados[0].monto! + diff).toFixed(2));
+        }
+    }
+
+    agregarMetodoPago(): void {
+        this.pagosSeleccionados.push({ metodo: this.metodosPago.length > 0 ? this.metodosPago[0].nombre : '', monto: null });
+    }
+
+    removerMetodoPago(index: number): void {
+        if (this.pagosSeleccionados.length > 1) {
+            this.pagosSeleccionados.splice(index, 1);
+        }
     }
 
     cerrarCobrar(): void {
@@ -283,55 +404,160 @@ export class Caja implements OnInit, OnDestroy {
 
     imprimirPrecuenta(): void {
         if (this.precuentaData) {
-            const url = `${environment.apiUrl}/api/reporte_directo.php?id=${this.precuentaData.id}&tipo=ticket`;
-            window.open(url, '_blank');
+            const token = localStorage.getItem('jwt_token') || '';
+            const url = `${environment.apiUrl}/api/reporte_directo.php?id=${this.precuentaData.id}&tipo=ticket&token=${token}`;
+            this.printUrl(url);
             this.cerrarPrecuenta();
         }
     }
 
+    /** Ver detalle de una precuenta existente */
+    verPrecuentaDetalle(orden: any): void {
+        this.isLoading = true;
+        this.meseroService.getDetalleOrden(orden.id).subscribe({
+            next: (res: any) => {
+                this.isLoading = false;
+                if (!res.error) {
+                    this.precuentaData = res.orden;
+                    this.showPrecuentaModal = true;
+                } else {
+                    this.showModal('Error', 'No se pudo obtener el detalle de la precuenta.', 'error');
+                }
+            },
+            error: () => {
+                this.isLoading = false;
+                this.showModal('Error', 'Error de conexión al cargar la precuenta.', 'error');
+            }
+        });
+    }
+
+    /** Alias used in updated HTML template */
+    confirmarGenerarPrecuenta(orden: any): void {
+        this.generarPrecuenta(orden);
+    }
+
+    /** Imprimir ticket directamente por id y tipo */
+    imprimirTicketDirecto(ordenId: number, tipo: string = 'ticket'): void {
+        const token = localStorage.getItem('jwt_token') || '';
+        const url = `${environment.apiUrl}/api/reporte_directo.php?id=${ordenId}&tipo=${tipo}&token=${token}`;
+        this.printUrl(url);
+    }
+
     getPaymentDetails(orden: any): { method: string, label: string, amount: number }[] {
-        if (!orden || !orden.metodos_pago_detalle) return [];
+        const raw = orden?.pagos_detalle || orden?.metodos_pago_detalle;
+        if (!raw) return [];
         try {
-            const detalle = typeof orden.metodos_pago_detalle === 'string'
-                ? JSON.parse(orden.metodos_pago_detalle)
-                : orden.metodos_pago_detalle;
-            
-            return Object.keys(detalle).map(key => ({
-                method: key,
-                label: this.getMetodoPagoLabel(key),
-                amount: Number(detalle[key])
-            }));
-        } catch (e) {
-            return [];
-        }
+            const detail = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            if (Array.isArray(detail)) {
+                return detail.map(p => ({
+                    method: p.metodo || p.nombre || 'Otro',
+                    label: this.getMetodoPagoLabel(p.metodo || p.nombre || 'Otro'),
+                    amount: Number(p.monto || 0)
+                }));
+            } else if (typeof detail === 'object' && detail !== null) {
+                return Object.keys(detail).map(key => ({
+                    method: key,
+                    label: this.getMetodoPagoLabel(key),
+                    amount: Number(detail[key] || 0)
+                }));
+            }
+        } catch (e) { }
+        return [];
+    }
+
+    getMetodoPagoLabel(method: string): string {
+        if (!method) return 'N/A';
+        const m = method.toLowerCase();
+        if (m === '01' || m.includes('efectivo')) return 'Efectivo';
+        if (m === '04' || m.includes('tarjeta')) return 'Tarjeta';
+        if (m === '03' || m.includes('transf')) return 'Transferencia';
+        if (m.includes('vales') || m.includes('vale')) return 'Vales / Cupones';
+        return method.charAt(0).toUpperCase() + method.slice(1);
+    }
+
+    getMetodoPagoIcon(method: string): string {
+        if (!method) return 'help_outline';
+        const m = method.toLowerCase();
+        if (m === '01' || m.includes('efectivo')) return 'payments';
+        if (m === '04' || m.includes('tarjeta')) return 'credit_card';
+        if (m === '03' || m.includes('transf')) return 'qr_code_scanner';
+        if (m.includes('vales') || m.includes('vale')) return 'confirmation_number';
+        return 'receipt';
     }
 
     confirmarCobro(): void {
         if (!this.ordenACobrar) return;
         this.cobrandoOrden = true;
         
-        // Si el mesero capturó metodos, usamos 'mixto' o el primero si es uno solo, 
-        // pero la DB idealmente guarda el JSON detallado si el backend lo soporta.
-        // Por compatibilidad con el API actual, pasamos el principal o 'mixto'.
-        let mpFinal = this.metodoPago;
-        const detalles = this.getPaymentDetails(this.ordenACobrar);
-        
+        // M-15: Si estamos cobrando desde precuenta, SIEMPRE capturamos los montos nuevos del formulario local.
+        // Solo saltamos a finalizar si ya es un pago capturado previo por otro medio (opcional según flujo)
+        const yaFueCapturadoPreviamente = this.ordenACobrar.estado === 'pago_capturado' || (this.ordenACobrar.pagos_detalle && this.ordenACobrar.estado !== 'precuenta');
+
+        if (yaFueCapturadoPreviamente) {
+            const detalles = this.getPaymentDetails(this.ordenACobrar);
+            this.finalizarCobroPeticion(detalles);
+        } else {
+            // Validar montos locales
+            const sumaPagos = this.pagosSeleccionados.reduce((sum, p) => sum + (p.monto || 0), 0);
+            const totalEsperado = this.totalConPropina;
+
+            if (Math.abs(sumaPagos - totalEsperado) > 0.1) {
+                this.cobrandoOrden = false;
+                const diferencia = totalEsperado - sumaPagos;
+                this.showModal('Monto Incorrecto', `La suma de los pagos (${this.formatMonto(sumaPagos)}) no coincide con el total esperado (${this.formatMonto(totalEsperado)}). Diferencia: ${this.formatMonto(diferencia)}`, 'warning');
+                return;
+            }
+
+            if (this.pagosSeleccionados.some(p => !p.metodo || !p.monto)) {
+                this.cobrandoOrden = false;
+                this.showModal('Error', 'Debe completar todos los métodos de pago.', 'error');
+                return;
+            }
+
+            const payload = {
+                propina_monto: this.propinaCalculada,
+                propina_porcentaje: this.propinaOpcion === 'sin' ? null : (this.propinaOpcion === 'otro' ? 'Custom' : `${this.propinaOpcion}%`),
+                pagos_detalle: this.pagosSeleccionados.map(p => ({
+                    metodo: p.metodo,
+                    monto: +(p.monto || 0)
+                }))
+            };
+
+            this.meseroService.capturarPago(this.ordenACobrar.id, payload).subscribe({
+                next: (res) => {
+                    if (!res.error) {
+                        this.finalizarCobroPeticion(payload.pagos_detalle.map(p => ({method: p.metodo})));
+                    } else {
+                        this.cobrandoOrden = false;
+                        this.showModal('Error', res.message || 'Error al capturar los detalles del pago.', 'error');
+                    }
+                },
+                error: () => {
+                    this.cobrandoOrden = false;
+                    this.showModal('Error', 'Error al comunicarse con el servidor.', 'error');
+                }
+            });
+        }
+    }
+
+    private finalizarCobroPeticion(detalles: any[]): void {
+        let mpFinal = 'efectivo';
         if (detalles.length === 1) {
-            mpFinal = detalles[0].method;
+            mpFinal = detalles[0].method || 'efectivo';
         } else if (detalles.length > 1) {
-            mpFinal = 'mixto'; // El backend debe saber manejar 'mixto' leyendo los detalles
+            mpFinal = 'mixto';
         }
 
         this.meseroService.cobrarOrden(this.ordenACobrar.id, mpFinal).subscribe({
             next: (res) => {
                 this.cobrandoOrden = false;
                 if (!res.error) {
+                    const id = this.ordenACobrar.id;
                     this.cerrarCobrar();
                     this.loadOrdenesPendientes();
                     this.loadData();
-                    // Automáticamente generar ticket para impresión
                     setTimeout(() => {
-                        this.imprimirUltimoTicket(this.ordenACobrar.id);
+                        this.imprimirUltimoTicket(id);
                     }, 500);
                     this.showModal('Cobro Exitoso', 'La orden ha sido liquidada.', 'success');
                 } else {
@@ -340,15 +566,64 @@ export class Caja implements OnInit, OnDestroy {
             },
             error: () => {
                 this.cobrandoOrden = false;
-                this.showModal('Error de Conexión', 'No se pudo comunicar con el servidor.', 'error');
+                this.showModal('Error de Conexión', 'No se pudo comunicar con el servidor al cobrar la orden.', 'error');
             }
         });
     }
 
     // Helper para generar e imprimir el ticket final después de cobrar
     imprimirUltimoTicket(ordenId: number): void {
-        const url = `${environment.apiUrl}/api/reporte_directo.php?id=${ordenId}&tipo=ticket`;
-        window.open(url, '_blank');
+        const token = localStorage.getItem('jwt_token') || '';
+        const url = `${environment.apiUrl}/api/reporte_directo.php?id=${ordenId}&tipo=ticket&token=${token}`;
+        this.printUrl(url);
+    }
+
+    private printUrl(url: string): void {
+        const frame = document.getElementById('silentPrintFrame') as HTMLIFrameElement;
+        if (frame) {
+            frame.src = url;
+        } else {
+            window.open(url, '_blank');
+        }
+    }
+
+    confirmarPagoCapturado(orden: any): void {
+        this.showModal(
+            'Confirmar Pago',
+            `¿Confirmar el pago capturado por el mesero para la Mesa ${orden.mesa}?\nTotal: ${this.formatMonto(orden.total)}`,
+            'warning',
+            true,
+            () => {
+                this.cobrandoOrden = true;
+                this.meseroService.cobrarOrden(orden.id, 'mixto').subscribe({
+                    next: (res) => {
+                        this.cobrandoOrden = false;
+                        if (!res.error) {
+                            this.loadOrdenesPendientes();
+                            this.loadData();
+                            setTimeout(() => this.imprimirUltimoTicket(orden.id), 500);
+                            this.showModal('Cobro Exitoso', 'La orden ha sido liquidada y el ticket se está imprimiendo.', 'success');
+                        } else {
+                            this.showModal('Error', res.message || 'Error al confirmar el pago', 'error');
+                        }
+                    },
+                    error: () => {
+                        this.cobrandoOrden = false;
+                        this.showModal('Error de Conexión', 'No se pudo comunicar con el servidor.', 'error');
+                    }
+                });
+            }
+        );
+    }
+
+    getMetodosPagoStr(orden: any): string {
+        try {
+            const pagos = typeof orden.pagos_detalle === 'string'
+                ? JSON.parse(orden.pagos_detalle)
+                : orden.pagos_detalle;
+            if (!pagos || !Array.isArray(pagos) || pagos.length === 0) return orden.metodo_pago || '-';
+            return pagos.map((p: any) => `${p.metodo}: ${this.formatMonto(p.monto)}`).join(' + ');
+        } catch { return orden.metodo_pago || '-'; }
     }
 
     aplicarFiltros(): void {
@@ -525,23 +800,6 @@ export class Caja implements OnInit, OnDestroy {
         return '$' + val.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
-    getMetodoPagoIcon(metodo: string): string {
-        if (!metodo) return 'help_outline';
-        const m = metodo.toLowerCase();
-        if (m === 'efectivo' || m === '01') return 'payments';
-        if (m === 'tarjeta' || m === '04') return 'credit_card';
-        if (m.includes('transf') || m === '03') return 'qr_code_scanner';
-        return 'attach_money';
-    }
-
-    getMetodoPagoLabel(metodo: string): string {
-        if (!metodo) return '-';
-        const m = metodo.toUpperCase();
-        if (m === '01' || m === 'EFECTIVO') return 'EFECTIVO';
-        if (m === '04' || m === 'TARJETA') return 'TARJETA';
-        if (m === '03' || m.includes('TRANSF')) return 'TRANSFERENCIA';
-        return m;
-    }
 
     get cajaAperturaFormatted(): string {
         return this.cajaApertura ? this.formatFecha(this.cajaApertura) : '-';

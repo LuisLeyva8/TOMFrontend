@@ -4,6 +4,8 @@ import { environment } from '../../../environments/environment';
 import { Auth } from '../../auth/auth';
 import { NotificationService } from '../../shared/services/notification.service';
 import { ThemeService, Theme } from '../../shared/services/theme.service';
+import { NotificationSoundService, SoundEvent } from '../../shared/services/notification-sound.service';
+
 
 @Component({
     selector: 'app-settings',
@@ -12,7 +14,8 @@ import { ThemeService, Theme } from '../../shared/services/theme.service';
     styleUrls: ['./settings.scss']
 })
 export class Configuracion implements OnInit {
-    activeTab: 'negocio' | 'perfil' | 'mesas' = 'negocio';
+    activeTab: 'negocio' | 'perfil' | 'mesas' | 'sonido' = 'negocio';
+
     isLoading = false;
     isSaving = false;
 
@@ -63,13 +66,38 @@ export class Configuracion implements OnInit {
         tema: 'sistema'
     };
 
+    soundSettings: any;
+    
+    eventLabels: Record<SoundEvent, string> = {
+
+        'plato-listo': 'Platillo Listo (Cocina → Mesero)',
+        'nueva-orden': 'Nueva Orden (Mesero → Cocina)',
+        'llamado-mesero': 'Llamado de Mesero (Cliente → Mesero)',
+        'orden-cobrar': 'Orden Lista para Cobrar (Mesero → Cajero)',
+        'notificacion-general': 'Notificación General / Alertas'
+    };
+
+    availableSounds = [
+        { name: 'Campana Clásica', file: 'bell.mp3' },
+        { name: 'Alerta Cocina', file: 'kitchen.mp3' },
+        { name: 'Notificación Suave', file: 'notification.mp3' },
+        { name: 'Alerta Brillante', file: 'alert.mp3' },
+        { name: 'Digital', file: 'digital.mp3' }
+    ];
+
+
     constructor(
         private http: HttpClient,
         private auth: Auth,
         private cd: ChangeDetectorRef,
         private notify: NotificationService,
-        public themeService: ThemeService
-    ) { }
+        public themeService: ThemeService,
+        private soundService: NotificationSoundService
+    ) { 
+        this.soundSettings = this.soundService.settings;
+    }
+
+
 
     ngOnInit(): void {
         this.loadData();
@@ -177,9 +205,40 @@ export class Configuracion implements OnInit {
                 } else {
                     this.perfil.foto_perfil = e.target.result;
                 }
-                this.cd.detectChanges(); // Forzar actualización de la vista inmediatamente
+                this.cd.detectChanges();
             };
             reader.readAsDataURL(file);
         }
     }
+
+    async onSoundFileSelected(event: any, soundEvent: string) {
+        const file = event.target.files[0];
+        if (file) {
+            try {
+                await this.soundService.uploadCustomSound(soundEvent as SoundEvent, file);
+                this.notify.success('Sonido personalizado guardado correctamente');
+                this.updateSoundSetting('useSynthetic', false);
+            } catch (error) {
+                this.notify.error('Error al subir el archivo de sonido');
+            }
+        }
+    }
+
+    updateSoundSetting(key: string, value: any) {
+        this.soundService.saveSettings({ [key]: value });
+    }
+
+    updateEventSound(event: string, file: string) {
+        const current = this.soundSettings().eventSounds;
+        this.soundService.saveSettings({
+            eventSounds: { ...current, [event]: file }
+        });
+    }
+
+    testSound(event: string) {
+        this.soundService.playSound(event as SoundEvent);
+    }
 }
+
+
+

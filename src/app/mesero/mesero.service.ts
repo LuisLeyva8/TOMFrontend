@@ -106,6 +106,23 @@ export class MeseroService {
         return this.http.get<any>(`${this.meseroApi}/mis-ordenes`, { params, withCredentials: true });
     }
 
+    capturarPago(orden_id: number, data: {
+        propina_monto: number;
+        propina_porcentaje: string | null;
+        pagos_detalle: { metodo: string; monto: number }[];
+    }): Observable<{ error: boolean; message: string; total?: number; propina?: number }> {
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/capturar-pago`, data, { withCredentials: true });
+    }
+
+    getMetodosPago(): Observable<{ error: boolean; metodos: { id: number; nombre: string; icono: string }[] }> {
+        return this.http.get<any>(`${environment.apiUrl}/api/payment-methods`, { withCredentials: true });
+    }
+
+    getTicket(orden_id: number): Observable<{ error: boolean; ticket: any }> {
+        const token = localStorage.getItem('jwt_token') || '';
+        return this.http.get<any>(`${environment.apiUrl}/api/reporte_directo.php?id=${orden_id}&tipo=ticket&token=${token}`, { withCredentials: true });
+    }
+
     getDetalleOrden(orden_id: number): Observable<{ error: boolean; orden: DetalleOrden }> {
         return this.http.get<any>(`${this.ordenesApi}/${orden_id}`, { withCredentials: true });
     }
@@ -178,11 +195,4 @@ export class MeseroService {
         return this.http.get<any>(`${this.meseroApi}/mesas/disponibles`, { withCredentials: true });
     }
 
-    capturarPago(orden_id: number, data: {
-        propina_monto: number;
-        propina_porcentaje: string | null;
-        pagos_detalle: Record<string, number>;
-    }): Observable<{ error: boolean; message: string }> {
-        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/capturar-pago`, data, { withCredentials: true });
-    }
 }
