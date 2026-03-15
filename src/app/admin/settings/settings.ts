@@ -27,7 +27,7 @@ export class Configuracion implements OnInit {
         telefono: '',
         email: '',
         horario: '',
-        tipo_asignacion_mesas: 'estatica',
+        tipo_asignacion_mesas: 'dinamica',
         redes_sociales: {
             facebook: '',
             instagram: '',
