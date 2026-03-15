@@ -2,7 +2,7 @@
      AI ENGINE PANEL — ServiCore
      Panel de administración con las tres capacidades de IA
      ══════════════════════════════════════════════════════════════════ -->
-<div class="min-h-screen bg-slate-50 dark:bg-slate-950 p-6 space-y-6">
+<div class="min-h-screen p-6 space-y-6">
 
     <!-- Header ─────────────────────────────────────────────────────── -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -19,7 +19,7 @@
         <!-- Status badge ─────────────────────────────────────────────── -->
         <div class="flex items-center gap-3">
             <button (click)="checkStatus()"
-                class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-50 transition-all">
+                class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all">
                 <span class="material-symbols-outlined text-slate-400 text-[18px]">refresh</span>
             </button>
             <div class="flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest transition-all"
@@ -138,11 +138,11 @@
             </div>
 
             <div *ngIf="inventoryResult && !inventoryLoading"
-                class="bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-6 flex-1">
+                class="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 rounded-2xl p-6 flex-1">
                 <div class="flex items-start gap-3">
                     <span
                         class="material-symbols-outlined text-emerald-500 text-[28px] shrink-0 mt-0.5">check_circle</span>
-                    <p class="text-slate-700 dark:text-emerald-200 text-sm leading-relaxed font-medium min-h-[60px]"
+                    <p class="text-slate-700 dark:text-emerald-100 text-sm leading-relaxed font-medium min-h-[60px]"
                         [innerHTML]="typewriterText">
                     </p>
                 </div>
@@ -215,7 +215,7 @@
                 <!-- Urgency badge ──── -->
                 <div *ngIf="wasteResult.urgency"
                     class="px-5 py-3 rounded-2xl border text-xs font-black uppercase tracking-widest flex items-center gap-2 w-fit"
-                    [ngClass]="urgencyColors[wasteResult.urgency] || 'bg-slate-100 text-slate-500 border-slate-200'">
+                    [ngClass]="urgencyColors[wasteResult.urgency] || 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'">
                     <span class="material-symbols-outlined text-[16px]">
                         {{ wasteResult.urgency === 'alta' ? 'warning' : wasteResult.urgency === 'media' ? 'info' :
                         'check_circle' }}
@@ -225,7 +225,7 @@
 
                 <!-- Alert text ──── -->
                 <div
-                    class="bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 rounded-2xl p-6 flex-1">
+                    class="bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl p-6 flex-1">
                     <div class="flex items-start gap-3">
                         <span class="material-symbols-outlined text-emerald-500 text-[24px] shrink-0">compost</span>
                         <p class="text-slate-700 dark:text-slate-200 text-sm leading-relaxed font-medium">
@@ -241,10 +241,10 @@
                         <div class="flex justify-between items-start gap-2">
                             <h4 class="font-bold text-slate-800 dark:text-white">{{ s.nombre }}</h4>
                             <span *ngIf="s.precio_sugerido"
-                                class="shrink-0 bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-black">${{
+                                class="shrink-0 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 rounded-lg text-xs font-black">${{
                                 s.precio_sugerido }}</span>
                         </div>
-                        <p class="text-xs text-slate-500 my-3">{{ s.descripcion }}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 my-3">{{ s.descripcion }}</p>
                         <div class="flex flex-wrap gap-1.5">
                             <span *ngFor="let ing of s.ingredientes_clave"
                                 class="bg-slate-100 dark:bg-slate-700 text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-300 px-2 py-1 rounded">

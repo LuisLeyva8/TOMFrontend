@@ -20,16 +20,14 @@ module.exports = {
                     "orange-hover": "var(--brand-orange-hover)",
                 },
                 surface: {
-                    background: "var(--bg-light)",
-                    card: "var(--surface-card)",
-                    "background-dark": "var(--bg-dark)",
-                    "card-dark": "var(--surface-card-dark)",
+                    background: "var(--bg-main)",
+                    card: "var(--bg-card)",
                 },
                 // Mapeos antiguos para compatibilidad
                 "primary": "var(--brand-blue)",
                 "secondary": "var(--brand-orange)",
-                "background-light": "var(--bg-light)",
-                "background-dark": "var(--bg-dark)",
+                "background-light": "var(--bg-main)",
+                "background-dark": "var(--bg-main)",
             },
             fontFamily: {
                 "sans": ["Inter", "sans-serif"],
