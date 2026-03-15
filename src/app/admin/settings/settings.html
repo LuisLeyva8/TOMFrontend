@@ -129,7 +129,7 @@
                                     [class.bg-primary/5]="negocio.tipo_asignacion_mesas === 'estatica'"
                                     class="cursor-pointer border border-slate-200 dark:border-slate-700 rounded-2xl p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-900/50">
                                     <div class="flex items-center gap-3 mb-2">
-                                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
+                                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400"
                                             [class.bg-primary/20]="negocio.tipo_asignacion_mesas === 'estatica'"
                                             [class.text-primary]="negocio.tipo_asignacion_mesas === 'estatica'">
                                             <span class="material-symbols-outlined text-[20px]">patient_list</span>
@@ -149,7 +149,7 @@
                                     [class.bg-primary/5]="negocio.tipo_asignacion_mesas === 'dinamica'"
                                     class="cursor-pointer border border-slate-200 dark:border-slate-700 rounded-2xl p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-900/50">
                                     <div class="flex items-center gap-3 mb-2">
-                                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
+                                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400"
                                             [class.bg-primary/20]="negocio.tipo_asignacion_mesas === 'dinamica'"
                                             [class.text-primary]="negocio.tipo_asignacion_mesas === 'dinamica'">
                                             <span
@@ -253,6 +253,31 @@
                             <span class="material-symbols-outlined text-3xl text-slate-500 dark:text-slate-400">desktop_windows</span>
                             <span class="font-bold text-sm text-slate-800 dark:text-slate-200">Sistema</span>
                         </button>
+                    </div>
+
+                    <!-- Icon Preview Section (Added for visualization) -->
+                    <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-700">
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Vista Previa: Iconos de Asignación</h4>
+                        <div class="flex flex-wrap gap-4">
+                            <div class="flex-1 min-w-[200px] flex items-center gap-3 p-3 rounded-2xl border border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
+                                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-600 dark:text-slate-400">
+                                    <span class="material-symbols-outlined text-[24px]">patient_list</span>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Asignación Estática</span>
+                                    <span class="text-[10px] text-slate-400 font-medium">Modo {{ perfil.tema | titlecase }}</span>
+                                </div>
+                            </div>
+                            <div class="flex-1 min-w-[200px] flex items-center gap-3 p-3 rounded-2xl border border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
+                                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-600 dark:text-slate-400">
+                                    <span class="material-symbols-outlined text-[24px]">transfer_within_a_station</span>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Asignación Dinámica</span>
+                                    <span class="text-[10px] text-slate-400 font-medium">Modo {{ perfil.tema | titlecase }}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
