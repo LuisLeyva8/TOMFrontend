@@ -376,25 +376,31 @@ export class Caja implements OnInit, OnDestroy {
     precuentaData: any = null;
 
     generarPrecuenta(orden: any): void {
-        if (window.confirm(`¿Seguro que desea generar la precuenta para la mesa ${orden.mesa}?`)) {
-            this.generandoPrecuentaId = orden.id;
-            this.cajeroService.generarPrecuenta(orden.id).subscribe({
-                next: (res) => {
-                    this.generandoPrecuentaId = null;
-                    if (!res.error) {
-                        this.precuentaData = res.orden;
-                        this.showPrecuentaModal = true;
-                        this.loadOrdenesPendientes();
-                    } else {
-                        this.showModal('Error', res.message || 'Error al generar la precuenta', 'error');
+        this.showModal(
+            'Confirmar Precuenta',
+            `¿Seguro que desea generar la precuenta para la mesa ${orden.mesa}?`,
+            'warning',
+            true,
+            () => {
+                this.generandoPrecuentaId = orden.id;
+                this.cajeroService.generarPrecuenta(orden.id).subscribe({
+                    next: (res) => {
+                        this.generandoPrecuentaId = null;
+                        if (!res.error) {
+                            this.precuentaData = res.orden;
+                            this.showPrecuentaModal = true;
+                            this.loadOrdenesPendientes();
+                        } else {
+                            this.showModal('Error', res.message || 'Error al generar la precuenta', 'error');
+                        }
+                    },
+                    error: () => {
+                        this.generandoPrecuentaId = null;
+                        this.showModal('Error', 'Error de conexión al generar la precuenta', 'error');
                     }
-                },
-                error: () => {
-                    this.generandoPrecuentaId = null;
-                    this.showModal('Error', 'Error de conexión al generar la precuenta', 'error');
-                }
-            });
-        }
+                });
+            }
+        );
     }
 
     cerrarPrecuenta(): void {
