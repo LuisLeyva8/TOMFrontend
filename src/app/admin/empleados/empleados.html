@@ -1,7 +1,7 @@
 <!-- Header -->
 <header class="flex flex-col md:flex-row items-start md:items-center justify-between z-10 gap-4 mb-2">
     <div class="flex items-center gap-3">
-        <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+        <div class="w-12 h-12 bg-sky-500/10 dark:bg-sky-500/20 rounded-xl flex items-center justify-center text-sky-600 dark:text-sky-400">
             <span class="material-symbols-outlined text-[28px]">group</span>
         </div>
         <div>
@@ -88,7 +88,7 @@
                     </div>
                     <div class="flex items-center gap-1" *ngIf="empleado.categoria_id != 1">
                         <button (click)="openViewModal(empleado)"
-                            class="text-slate-400 hover:text-primary hover:bg-primary/10 rounded-md p-1 transition-colors"
+                            class="text-slate-400 hover:text-sky-600 hover:bg-sky-500/10 rounded-md p-1 transition-colors"
                             title="Ver empleado">
                             <span class="material-symbols-outlined text-[18px]">visibility</span>
                         </button>
