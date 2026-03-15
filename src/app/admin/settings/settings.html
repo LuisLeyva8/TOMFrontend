@@ -226,32 +226,47 @@
                     <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
                         Apariencia del Sistema
                     </h3>
-                    <div class="flex flex-wrap gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <button (click)="perfil.tema = 'claro'; themeService.setTheme('claro')"
-                            [class.ring-2]="perfil.tema === 'claro'"
-                            [class.ring-primary]="perfil.tema === 'claro'"
-                            [class.bg-primary/5]="perfil.tema === 'claro'"
-                            class="flex-1 min-w-[120px] flex flex-col items-center gap-2 p-4 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all">
-                            <span class="material-symbols-outlined text-3xl text-amber-500">light_mode</span>
-                            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">Claro</span>
+                            [class.active]="perfil.tema === 'claro'"
+                            class="theme-card flex flex-col items-center text-center p-8 border border-slate-200 dark:border-slate-700 rounded-3xl transition-all">
+                            <div class="icon-box light">
+                                <span class="material-symbols-outlined text-3xl">light_mode</span>
+                            </div>
+                            <span class="font-bold text-lg text-slate-900 dark:text-slate-100 mb-1">Modo Claro</span>
+                            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-400">Luminoso & Limpio</span>
+                            
+                            <div class="selection-indicator">
+                                <span class="material-symbols-outlined">check</span>
+                            </div>
                         </button>
                         
                         <button (click)="perfil.tema = 'oscuro'; themeService.setTheme('oscuro')"
-                            [class.ring-2]="perfil.tema === 'oscuro'"
-                            [class.ring-primary]="perfil.tema === 'oscuro'"
-                            [class.bg-primary/5]="perfil.tema === 'oscuro'"
-                            class="flex-1 min-w-[120px] flex flex-col items-center gap-2 p-4 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all">
-                            <span class="material-symbols-outlined text-3xl text-indigo-400">dark_mode</span>
-                            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">Oscuro</span>
+                            [class.active]="perfil.tema === 'oscuro'"
+                            class="theme-card flex flex-col items-center text-center p-8 border border-slate-200 dark:border-slate-700 rounded-3xl transition-all">
+                            <div class="icon-box dark">
+                                <span class="material-symbols-outlined text-3xl">dark_mode</span>
+                            </div>
+                            <span class="font-bold text-lg text-slate-900 dark:text-slate-100 mb-1">Modo Oscuro</span>
+                            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-400">Elegante & Suave</span>
+
+                            <div class="selection-indicator">
+                                <span class="material-symbols-outlined">check</span>
+                            </div>
                         </button>
 
                         <button (click)="perfil.tema = 'sistema'; themeService.setTheme('sistema')"
-                            [class.ring-2]="perfil.tema === 'sistema'"
-                            [class.ring-primary]="perfil.tema === 'sistema'"
-                            [class.bg-primary/5]="perfil.tema === 'sistema'"
-                            class="flex-1 min-w-[120px] flex flex-col items-center gap-2 p-4 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all">
-                            <span class="material-symbols-outlined text-3xl text-slate-500 dark:text-slate-400">desktop_windows</span>
-                            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">Sistema</span>
+                            [class.active]="perfil.tema === 'sistema'"
+                            class="theme-card flex flex-col items-center text-center p-8 border border-slate-200 dark:border-slate-700 rounded-3xl transition-all">
+                            <div class="icon-box system">
+                                <span class="material-symbols-outlined text-3xl">desktop_windows</span>
+                            </div>
+                            <span class="font-bold text-lg text-slate-900 dark:text-slate-100 mb-1">Sistema</span>
+                            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-400">Automático</span>
+
+                            <div class="selection-indicator">
+                                <span class="material-symbols-outlined">check</span>
+                            </div>
                         </button>
                     </div>
 
