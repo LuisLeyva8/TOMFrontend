@@ -5,13 +5,14 @@
         *ngIf="!viewDetail">
         <!-- Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div class="flex flex-col gap-1">
-                <h2 class="text-3xl font-display font-black text-brand-blue dark:text-white flex items-center gap-3">
-                    <span class="material-symbols-outlined text-brand-orange text-[32px]">receipt_long</span>
-                    Facturación Directa
-                </h2>
-                <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Busca y genera facturas para órdenes
-                    registradas</p>
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-cyan-500/10 dark:bg-cyan-500/20 rounded-xl flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+                    <span class="material-symbols-outlined text-[28px]">receipt_long</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-800 dark:text-slate-100">Facturación Directa</h2>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Busca y genera facturas para órdenes registradas</p>
+                </div>
             </div>
         </div>
 
@@ -116,7 +117,7 @@
                 <div
                     class="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col gap-8">
                     <h3 class="text-xl font-black text-brand-blue dark:text-white flex items-center gap-3">
-                        <span class="material-symbols-outlined text-brand-orange">person_search</span>
+                        <span class="material-symbols-outlined text-cyan-600">person_search</span>
                         Datos de Facturación
                     </h3>
 
@@ -292,8 +293,8 @@
         <div
             class="bg-white dark:bg-slate-800 rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl border border-slate-100 dark:border-slate-700 flex flex-col gap-6 animate-slide-up">
             <div class="flex flex-col items-center text-center gap-2">
-                <div class="w-16 h-16 rounded-2xl bg-brand-orange/10 flex items-center justify-center mb-2">
-                    <span class="material-symbols-outlined text-brand-orange text-3xl">lock_open</span>
+                <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 flex items-center justify-center mb-2">
+                    <span class="material-symbols-outlined text-cyan-500 text-3xl">lock_open</span>
                 </div>
                 <h3 class="text-xl font-black text-brand-blue dark:text-white">Autorización Requerida</h3>
                 <p class="text-xs text-slate-400 font-medium">Ingrese sus credenciales de administrador para habilitar
