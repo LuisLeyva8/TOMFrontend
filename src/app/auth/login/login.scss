@@ -1,0 +1,476 @@
+$primary: #F36C44;
+$bg-light: #f8f6f6;
+$bg-dark: #1a2540;
+$accent-dark: #2c3e66;
+$text-dark: #1a2540;
+$text-muted: #6c757d;
+$border-color: #dee2e6;
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+
+.login-wrapper {
+    font-family: 'Poppins', sans-serif;
+    background-color: var(--bg-main);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    color: var(--text-main);
+    width: 100vw;
+    transition: background-color 0.3s ease;
+}
+
+.login-card {
+    max-width: 64rem;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-card);
+    border-radius: 1.5rem;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    transition: background-color 0.3s ease;
+
+    @media (min-width: 1025px) {
+        flex-direction: row;
+    }
+}
+
+/* Theme Toggle Button */
+.theme-toggle-btn {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-main);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    z-index: 100;
+
+    &:hover {
+        background: var(--bg-card);
+        transform: rotate(15deg);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .material-icons {
+        font-size: 1.25rem;
+    }
+}
+
+/* Left Side: Branding */
+.brand-section {
+    width: 100%;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    background: linear-gradient(to bottom right, #1a2540, #2c3e66);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+
+    @media (min-width: 1025px) {
+        width: 50%;
+        padding: 2.5rem;
+    }
+
+    .wave-shape {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 8rem;
+        opacity: 0.2;
+        pointer-events: none;
+        background: linear-gradient(to top, rgba(243, 108, 68, 0.4), transparent);
+
+        svg {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            fill: $primary;
+        }
+    }
+
+    .brand-content {
+        z-index: 10;
+        position: relative;
+    }
+
+    .brand-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 3rem;
+
+        .brand-icon {
+            color: $primary;
+            font-size: 3rem;
+        }
+
+        .brand-logo-img {
+            width: 5rem;
+            height: 5rem;
+            object-fit: contain;
+            background: white;
+            padding: 10px;
+            border-radius: 20px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+
+            :host-context(.dark) & {
+                background: rgba(255, 255, 255, 0.08);
+                box-shadow: none;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                filter: none;
+            }
+        }
+
+        .brand-title {
+            color: white;
+            font-size: 2.25rem;
+            font-weight: 900;
+            letter-spacing: -0.025em;
+            margin: 0;
+        }
+    }
+
+    .brand-features {
+        display: none;
+        
+        @media (min-width: 768px) {
+            display: block;
+        }
+
+        .features-title {
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+
+            .feature-icon {
+                width: 2rem;
+                height: 2rem;
+                border-radius: 9999px;
+                background-color: rgba(243, 108, 68, 0.2);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: $primary;
+
+                span {
+                    font-size: 0.875rem;
+                }
+            }
+
+            .feature-text {
+                color: #cbd5e1;
+                font-size: 1.125rem;
+            }
+        }
+    }
+
+    .brand-footer {
+        margin-top: 4rem;
+        z-index: 10;
+        position: relative;
+
+        p {
+            color: #94a3b8;
+            font-size: 0.875rem;
+        }
+    }
+}
+
+/* Right Side: Form */
+.form-section {
+    width: 100%;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: var(--bg-card);
+    position: relative;
+    transition: background-color 0.3s ease;
+
+    @media (min-width: 1025px) {
+        width: 50%;
+        padding: 3rem;
+    }
+
+    .form-container {
+        max-width: 28rem;
+        width: 100%;
+        margin: 0 auto;
+    }
+
+    .form-header {
+        text-align: center;
+        margin-bottom: 2rem;
+
+        .user-avatar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 5rem;
+            height: 5rem;
+            border-radius: 9999px;
+            border: 4px solid $primary;
+            background-color: var(--bg-card);
+            margin-bottom: 1rem;
+            transition: background-color 0.3s ease;
+
+            span {
+                color: $primary;
+                font-size: 2.5rem;
+            }
+        }
+
+        h2 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            color: var(--text-muted);
+            margin: 0;
+        }
+    }
+
+    .error-box {
+        margin-bottom: 1.5rem;
+        background-color: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: 0.5rem;
+        padding: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+
+        .error-icon {
+            color: #ef4444;
+            flex-shrink: 0;
+        }
+
+        p {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin: 0;
+            padding-top: 0.1rem;
+        }
+    }
+
+    .login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+
+        .input-group {
+            position: relative;
+
+            .input-icon-left {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                padding-left: 1rem;
+                display: flex;
+                align-items: center;
+                pointer-events: none;
+
+                span {
+                    color: var(--text-muted);
+                }
+            }
+
+            .form-input {
+                display: block;
+                width: 100%;
+                padding: 1rem;
+                padding-left: 2.75rem;
+                padding-right: 1rem;
+                background-color: var(--bg-main);
+                border: 1px solid var(--border-main);
+                border-radius: 0.5rem;
+                color: var(--text-main);
+                font-size: 1rem;
+                font-family: inherit;
+                transition: all 0.2s;
+
+                &::placeholder {
+                    color: var(--text-muted);
+                    opacity: 0.7;
+                }
+
+                &:focus {
+                    outline: none;
+                    border-color: transparent;
+                    box-shadow: 0 0 0 2px $primary;
+                }
+            }
+
+            // Adjust right padding for password field to make room for toggle
+            input[type="password"],
+            input[type="text"]#password {
+                padding-right: 3rem;
+            }
+
+            .password-toggle {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                right: 0;
+                padding-right: 1rem;
+                display: flex;
+                align-items: center;
+                color: var(--text-muted);
+                background: none;
+                border: none;
+                cursor: pointer;
+                transition: color 0.2s;
+
+                &:hover {
+                    color: $primary;
+                }
+            }
+        }
+
+        .form-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 0.5rem;
+
+            .remember-label {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                cursor: pointer;
+
+                &:hover .remember-text {
+                    color: var(--text-main);
+                }
+
+                .custom-checkbox {
+                    position: relative;
+                    display: flex;
+                    align-items: center;
+
+                    input[type="checkbox"] {
+                        appearance: none;
+                        width: 1.25rem;
+                        height: 1.25rem;
+                        border: 2px solid var(--border-main);
+                        border-radius: 0.25rem;
+                        background-color: var(--bg-main);
+                        cursor: pointer;
+                        transition: all 0.2s;
+
+                        &:checked {
+                            background-color: $primary;
+                            border-color: $primary;
+                        }
+
+                        &:focus {
+                            outline: none;
+                            box-shadow: 0 0 0 2px rgba(243, 108, 68, 0.5);
+                        }
+                    }
+
+                    .check-icon {
+                        position: absolute;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        color: white;
+                        font-size: 1rem;
+                        pointer-events: none;
+                        opacity: 0;
+                        transition: opacity 0.2s;
+                    }
+
+                    input[type="checkbox"]:checked~.check-icon {
+                        opacity: 1;
+                    }
+                }
+
+                .remember-text {
+                    font-size: 0.875rem;
+                    color: var(--text-muted);
+                    transition: color 0.2s;
+                }
+            }
+
+            .forgot-link {
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: $primary;
+                text-decoration: none;
+                transition: color 0.2s;
+
+                &:hover {
+                    color: rgba(243, 108, 68, 0.8);
+                }
+            }
+        }
+
+        .submit-btn {
+            width: 100%;
+            margin-top: 1.5rem;
+            background-color: $primary;
+            color: white;
+            font-weight: 600;
+            padding: 1rem 1.5rem;
+            border-radius: 9999px;
+            border: none;
+            box-shadow: 0 10px 15px -3px rgba(243, 108, 68, 0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-family: inherit;
+            font-size: 1rem;
+
+            &:hover:not(:disabled) {
+                background-color: rgba(243, 108, 68, 0.9);
+                transform: translateY(-1px);
+                box-shadow: 0 12px 20px -5px rgba(243, 108, 68, 0.4);
+            }
+
+            &:active:not(:disabled) {
+                transform: scale(0.98);
+            }
+
+            &:disabled {
+                opacity: 0.7;
+                cursor: not-allowed;
+            }
+
+            .btn-icon {
+                font-size: 1.25rem;
+            }
+        }
+    }
+}

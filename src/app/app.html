@@ -1,0 +1,30 @@
+<router-outlet></router-outlet>
+<app-notification></app-notification>
+
+<!-- Global Inactivity Alert Modal -->
+<div *ngIf="auth.inactivityMessage()"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] flex justify-center items-center p-4">
+    <div
+        class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[24px] shadow-2xl animate-fade-in-up overflow-hidden border border-slate-100 dark:border-slate-700">
+        <div class="p-8 flex flex-col items-center text-center">
+            <!-- Icon with glow -->
+            <div class="relative mb-6">
+                <div class="absolute inset-0 bg-brand-orange/20 blur-xl rounded-full"></div>
+                <div
+                    class="relative w-16 h-16 bg-brand-orange/10 dark:bg-brand-orange/20 text-brand-orange rounded-full flex items-center justify-center">
+                    <span class="material-symbols-outlined text-4xl">timer_off</span>
+                </div>
+            </div>
+
+            <h3 class="font-bold text-xl text-slate-900 dark:text-slate-100 mb-3">Sesión Expirada</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-8 leading-relaxed px-2">
+                {{ auth.inactivityMessage() }}
+            </p>
+
+            <button (click)="auth.clearInactivityAlert()"
+                class="w-full py-4 px-6 bg-[#f97316] hover:bg-[#ea580c] text-white font-bold rounded-2xl shadow-lg shadow-orange-500/30 transition-all hover:-translate-y-0.5 active:scale-95 text-sm uppercase tracking-[0.15em]">
+                Aceptar
+            </button>
+        </div>
+    </div>
+</div>

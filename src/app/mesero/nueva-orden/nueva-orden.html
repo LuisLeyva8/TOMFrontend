@@ -1,0 +1,348 @@
+<div class="max-w-[1440px] mx-auto px-4 md:px-8 py-8 flex flex-col gap-8 animate-fade-in">
+
+    <!-- Header & Breadcrumb -->
+    <div class="flex flex-col gap-2">
+        <div class="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <button (click)="router.navigate(['/mesero/mesas'])"
+                class="flex items-center gap-1 hover:text-brand-blue transition-colors">
+                <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+                Mesas
+            </button>
+            <span class="opacity-30">/</span>
+            <span class="text-brand-blue dark:text-blue-400">Panel de Comanda</span>
+        </div>
+        <h2 class="text-3xl font-display font-black text-brand-blue dark:text-white">
+            {{ modoAgregar ? ('Agregar a Orden #' + ordenId) : ('Nueva Comanda: Mesa ' + mesa) }}
+        </h2>
+    </div>
+
+    <!-- Feedback Alerts -->
+    <div *ngIf="success"
+        class="bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-2xl px-6 py-4 flex items-center gap-3 shadow-sm animate-fade-in">
+        <span class="material-symbols-outlined text-emerald-500">check_circle</span>
+        <span class="font-bold text-sm">{{ success }}</span>
+    </div>
+
+    <div *ngIf="error"
+        class="bg-red-50 border border-red-100 text-red-700 rounded-2xl px-6 py-4 flex items-center gap-3 shadow-sm animate-fade-in">
+        <span class="material-symbols-outlined text-red-500">error</span>
+        <span class="font-bold text-sm">{{ error }}</span>
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+        <!-- ── Left Panel: Menu ───────────────────────── -->
+        <div class="flex-1 flex flex-col gap-6 min-w-0 w-full">
+
+            <!-- Search & Filter Bar -->
+            <div
+                class="bg-white dark:bg-slate-800 p-4 rounded-3xl shadow-premium border border-slate-100 dark:border-slate-700 flex flex-col gap-4">
+                <div class="relative">
+                    <span
+                        class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-brand-blue dark:text-slate-400">search</span>
+                    <input [(ngModel)]="busqueda" placeholder="¿Qué desea ordenar el cliente?"
+                        class="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border-none rounded-2xl text-slate-800 dark:text-white text-base font-medium
+                              focus:ring-2 focus:ring-brand-orange outline-none placeholder-slate-400 transition-all shadow-inner" />
+                </div>
+
+                <!-- Categories -->
+                <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none scroll-smooth">
+                    <button *ngFor="let cat of categorias" (click)="categoriaActiva = cat; busqueda = ''"
+                        class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex-shrink-0 border-2"
+                        [class.bg-brand-orange]="categoriaActiva === cat"
+                        [class.border-brand-orange]="categoriaActiva === cat"
+                        [class.text-white]="categoriaActiva === cat" [class.bg-transparent]="categoriaActiva !== cat"
+                        [class.border-slate-100]="categoriaActiva !== cat"
+                        [class.text-slate-400]="categoriaActiva !== cat"
+                        [class.dark:border-slate-700]="categoriaActiva !== cat">
+                        <span class="material-symbols-outlined text-[18px]">{{ getCategoriaIcon(cat) }}</span>
+                        {{ cat }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div *ngIf="isLoading" class="flex flex-col items-center justify-center py-20 gap-4">
+                <div class="relative w-12 h-12">
+                    <div class="absolute inset-0 border-4 border-slate-100 dark:border-slate-800 rounded-full"></div>
+                    <div
+                        class="absolute inset-0 border-4 border-brand-orange border-t-transparent rounded-full animate-spin">
+                    </div>
+                </div>
+                <p class="text-slate-400 text-xs font-bold uppercase tracking-widest">Cargando Menú...</p>
+            </div>
+
+            <!-- Products Grid -->
+            <div *ngIf="!isLoading"
+                class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+
+                <div *ngFor="let prod of productosFiltrados"
+                    [class]="'bg-white dark:bg-slate-800 rounded-[2rem] border overflow-hidden flex flex-col group transition-all duration-300 hover:shadow-elevated hover:-translate-y-1 ' + (isPromo(prod) ? 'border-violet-300 dark:border-violet-600' : 'border-slate-100 dark:border-slate-700')">
+
+                    <!-- Product Image/Icon -->
+                    <div
+                        class="h-32 bg-slate-50 dark:bg-slate-900 flex items-center justify-center relative overflow-hidden">
+                        <img *ngIf="prod.imagen_path" [src]="prod.imagen_path" [alt]="prod.nombre"
+                            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                        <div *ngIf="!prod.imagen_path"
+                            class="text-slate-200 dark:text-slate-800 group-hover:text-brand-orange/20 transition-colors">
+                            <span class="material-symbols-outlined text-[64px]">{{ getCategoriaIcon(prod.categoria)
+                                }}</span>
+                        </div>
+
+                        <!-- Category / PROMO badge -->
+                        <span *ngIf="!isPromo(prod)"
+                            class="absolute top-4 left-4 text-[9px] font-black uppercase tracking-widest bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2 py-1 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm">
+                            {{ prod.categoria }}
+                        </span>
+                        <span *ngIf="isPromo(prod)"
+                            class="absolute top-4 left-4 text-[9px] font-black uppercase tracking-widest bg-violet-600 text-white px-2 py-1 rounded-lg shadow-sm flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[11px]">local_offer</span> PROMO
+                        </span>
+                    </div>
+
+                    <!-- Info Area -->
+                    <div class="p-5 flex flex-col gap-4 flex-1">
+                        <div class="flex flex-col gap-1">
+                            <p
+                                class="text-slate-800 dark:text-white text-sm font-black leading-tight group-hover:text-brand-blue transition-colors">
+                                {{ prod.nombre }}</p>
+                            <p *ngIf="prod.descripcion"
+                                class="text-slate-400 dark:text-slate-500 text-[10px] line-clamp-2 leading-relaxed font-medium">
+                                {{ prod.descripcion }}</p>
+                        </div>
+
+                        <div
+                            class="mt-auto flex items-center justify-between gap-2 pt-2 border-t border-slate-50 dark:border-slate-700">
+                            <p class="text-brand-orange font-black text-lg">{{ formatMonto(prod.precio) }}</p>
+
+                            <!-- Add Button (when 0) -->
+                            <button *ngIf="getCantidad(prod) === 0" (click)="agregarAlCarrito(prod)"
+                                class="w-10 h-10 rounded-xl bg-brand-blue hover:bg-slate-800 text-white flex items-center justify-center transition-all shadow-lg shadow-brand-blue/10 active:scale-90">
+                                <span class="material-symbols-outlined text-[20px]">add</span>
+                            </button>
+
+                            <!-- Quantity Controls (when > 0) -->
+                            <div *ngIf="getCantidad(prod) > 0"
+                                class="flex items-center bg-slate-100 dark:bg-slate-900 rounded-xl p-1 gap-1">
+                                <button (click)="decrementar(prod)"
+                                    class="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 text-slate-400 hover:text-red-500 flex items-center justify-center transition-colors shadow-sm">
+                                    <span class="material-symbols-outlined text-[16px]">remove</span>
+                                </button>
+                                <span class="w-6 text-center text-slate-800 dark:text-white font-black text-xs">{{
+                                    getCantidad(prod) }}</span>
+                                <button (click)="agregarAlCarrito(prod)"
+                                    class="w-8 h-8 rounded-lg bg-brand-blue text-white flex items-center justify-center shadow-sm">
+                                    <span class="material-symbols-outlined text-[16px]">add</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!-- end product card -->
+
+                <div *ngIf="productosFiltrados.length === 0 && !isLoading"
+                    class="col-span-full flex flex-col items-center justify-center py-20 opacity-20">
+                    <span class="material-symbols-outlined text-[64px] mb-2 text-slate-400">inventory_2</span>
+                    <p class="font-black uppercase tracking-widest text-sm">Sin coincidencias</p>
+                </div>
+
+            </div><!-- end grid -->
+
+        </div><!-- end left panel -->
+
+        <!-- ── Right Panel: Cart Sidebar ─────────────── -->
+        <div class="lg:w-80 xl:w-96 flex-shrink-0 w-full lg:sticky lg:top-24">
+            <div
+                class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-elevated border border-slate-100 dark:border-slate-700 overflow-hidden">
+
+                <!-- Cart Header -->
+                <div
+                    class="px-8 py-8 bg-white dark:bg-slate-800 border-b border-slate-50 dark:border-slate-700 relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 opacity-5">
+                        <span class="material-symbols-outlined text-[80px] text-brand-blue">shopping_basket</span>
+                    </div>
+                    <div class="relative z-10 flex items-center justify-between">
+                        <div class="flex flex-col">
+                            <span class="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400 mb-1">Mi
+                                Comanda</span>
+                            <h3
+                                class="text-brand-blue dark:text-white font-display font-black text-xl flex items-center gap-3">
+                                <span class="material-symbols-outlined text-brand-orange">
+                                    {{ modoAgregar ? 'local_mall' : 'shopping_basket' }}
+                                </span>
+                                Detalle de Orden
+                            </h3>
+                        </div>
+                        <div *ngIf="totalItems > 0"
+                            class="bg-brand-orange text-white text-[10px] font-black w-8 h-8 rounded-full flex items-center justify-center shadow-lg shadow-brand-orange/30 animate-scale-in">
+                            {{ totalItems }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cart Items List -->
+                <div class="flex flex-col max-h-[40vh] overflow-y-auto">
+                    <div *ngFor="let item of carrito; let i = index"
+                        class="flex items-center gap-4 px-6 py-4 border-b border-slate-50 dark:border-slate-700 hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors group">
+
+                        <div class="flex-1 min-w-0">
+                            <p
+                                class="text-slate-800 dark:text-white text-sm font-black truncate group-hover:text-brand-blue transition-colors">
+                                {{ item.producto.nombre }}</p>
+                            <p class="text-slate-400 text-[10px] font-bold uppercase tracking-tighter">{{
+                                formatMonto(item.producto.precio) }} p/u</p>
+                        </div>
+
+                        <div class="flex flex-col items-end gap-1">
+                            <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 p-1 rounded-lg">
+                                <button (click)="decrementarItem(i)"
+                                    class="w-6 h-6 rounded-md bg-white dark:bg-slate-800 text-slate-400 hover:text-red-500 flex items-center justify-center shadow-sm">
+                                    <span class="material-symbols-outlined text-[14px]">remove</span>
+                                </button>
+                                <span class="w-4 text-center text-slate-800 dark:text-white text-xs font-black">{{
+                                    item.cantidad }}</span>
+                                <button (click)="incrementarItem(i)"
+                                    class="w-6 h-6 rounded-md bg-brand-blue text-white flex items-center justify-center shadow-sm">
+                                    <span class="material-symbols-outlined text-[14px]">add</span>
+                                </button>
+                            </div>
+                            <span class="text-brand-orange text-xs font-black">
+                                {{ formatMonto(item.producto.precio * item.cantidad) }}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-col gap-1">
+                            <button *ngIf="item.cantidad > 1" (click)="separarPlato(i)"
+                                title="Separar 1 unidad como plato independiente"
+                                class="text-slate-300 dark:text-slate-600 hover:text-brand-blue transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">call_split</span>
+                            </button>
+                            <button (click)="eliminarDelCarrito(i)"
+                                class="text-slate-200 dark:text-slate-700 hover:text-red-500 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">close</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div *ngIf="carrito.length === 0"
+                        class="flex flex-col items-center justify-center py-16 text-slate-300 dark:text-slate-600 gap-4">
+                        <div
+                            class="w-16 h-16 rounded-3xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-[32px]">production_quantity_limits</span>
+                        </div>
+                        <p class="text-[10px] font-black uppercase tracking-[0.2em]">El carrito está vacío</p>
+                    </div>
+                </div>
+
+                <!-- AI Recommendations ──────────────────────── -->
+                <div *ngIf="aiEnabled && carrito.length > 0"
+                    class="px-6 py-4 bg-orange-50/30 dark:bg-orange-900/10 border-t border-slate-50 dark:border-slate-700">
+
+                    <button *ngIf="!aiResult" (click)="pedirRecomendacionesAI()" [disabled]="aiLoading"
+                        class="w-full py-2.5 bg-white dark:bg-slate-800 border-2 border-brand-orange/20 text-brand-orange font-bold text-xs uppercase tracking-widest rounded-xl flex justify-center items-center gap-2 hover:border-brand-orange hover:bg-orange-50 dark:hover:bg-slate-700 transition-all active:scale-95">
+                        <div *ngIf="aiLoading"
+                            class="w-4 h-4 border-2 border-brand-orange/30 border-t-brand-orange rounded-full animate-spin">
+                        </div>
+                        <span *ngIf="!aiLoading" class="material-symbols-outlined text-[16px]">auto_awesome</span>
+                        {{ aiLoading ? 'Analizando...' : 'Conseguir Pitch de Ventas' }}
+                    </button>
+
+                    <div *ngIf="aiError" class="mt-2 text-[10px] text-red-500 font-bold px-2">{{ aiError }}</div>
+
+                    <div *ngIf="aiResult" class="flex flex-col gap-3 animate-fade-in text-left">
+                        <div class="flex justify-between items-center">
+                            <span
+                                class="text-[10px] font-black uppercase text-brand-orange flex items-center gap-1 tracking-widest">
+                                <span class="material-symbols-outlined text-[14px]">campaign</span> Pitch de Upsell
+                            </span>
+                            <button (click)="limpiarAI()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">close</span>
+                            </button>
+                        </div>
+
+                        <p
+                            class="text-[13px] text-slate-700 dark:text-slate-200 font-medium italic border-l-2 border-brand-orange pl-3 py-1">
+                            "{{ aiResult.pitch }}"
+                        </p>
+
+                        <div class="flex flex-col gap-2">
+                            <div *ngFor="let rec of aiResult.recommendations"
+                                class="flex items-center justify-between bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-orange-100 dark:border-orange-900/50 shadow-sm transition-all hover:border-brand-orange/40">
+                                <div class="flex-1 min-w-0 pr-2">
+                                    <p class="text-xs font-black text-slate-800 dark:text-white truncate">{{ rec.nombre
+                                        }}</p>
+                                    <p class="text-[10px] text-slate-500 font-medium leading-tight line-clamp-2 mt-0.5">
+                                        {{ rec.razon }}</p>
+                                </div>
+                                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                    <span *ngIf="rec.precio" class="text-brand-orange font-black text-xs">${{ rec.precio
+                                        }}</span>
+                                    <button (click)="agregarRecomendacion(rec.nombre)" title="Añadir a la orden"
+                                        class="h-6 px-2 bg-orange-50 hover:bg-brand-orange text-brand-orange hover:text-white border border-orange-200 hover:border-brand-orange rounded-md flex items-center justify-center gap-1 transition-colors active:scale-95">
+                                        <span class="material-symbols-outlined text-[14px]">add_shopping_cart</span>
+                                        <span class="text-[9px] font-black uppercase tracking-wider">Añadir</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comments Area -->
+                <div
+                    class="px-6 py-5 bg-slate-50/50 dark:bg-slate-900/20 border-t border-slate-50 dark:border-slate-700">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="material-symbols-outlined text-[16px] text-brand-blue">speaker_notes</span>
+                        <label
+                            class="text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest">Notas
+                            Especiales</label>
+                    </div>
+                    <textarea [(ngModel)]="comentarios" rows="3"
+                        placeholder="Ej: Término medio, sin cebolla, alergias..."
+                        class="w-full bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-4 py-3 text-sm font-medium
+                           focus:ring-2 focus:ring-brand-orange outline-none resize-none placeholder-slate-300 transition-all shadow-sm">
+                    </textarea>
+                </div>
+
+                <!-- Footer: Total & Actions -->
+                <div class="px-6 py-6 border-t border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
+                    <div class="flex flex-col gap-1 mb-6">
+                        <span class="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em]">Total a
+                            Pagar</span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-brand-blue dark:text-white font-black text-3xl font-display">{{ formatMonto(totalMonto)
+                                }}</span>
+                            <span class="text-slate-400 text-xs font-bold uppercase tracking-tighter">MXN</span>
+                        </div>
+                    </div>
+
+                    <button (click)="confirmarOrden()" [disabled]="carrito.length === 0 || enviando"
+                        class="w-full h-14 bg-brand-orange hover:bg-brand-orange-hover disabled:opacity-40 disabled:cursor-not-allowed
+                         text-white font-black rounded-2xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-orange/20 active:scale-95 group">
+
+                        <div *ngIf="enviando"
+                            class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+
+                        <ng-container *ngIf="!enviando">
+                            <span class="material-symbols-outlined transition-transform group-hover:translate-x-1">
+                                {{ modoAgregar ? 'library_add' : 'send_and_archive' }}
+                            </span>
+                            <span class="uppercase tracking-widest text-xs">
+                                {{ modoAgregar ? 'Actualizar Orden' : 'Confirmar Comanda' }}
+                            </span>
+                        </ng-container>
+
+                        <span *ngIf="enviando" class="uppercase tracking-widest text-xs">Procesando...</span>
+                    </button>
+
+                    <p
+                        class="text-center text-[9px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-4 opacity-50">
+                        Pulse para enviar a cocina</p>
+                </div>
+
+            </div>
+        </div><!-- fin carrito side -->
+
+    </div><!-- fin main grid -->
+</div>

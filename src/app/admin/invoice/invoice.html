@@ -1,0 +1,147 @@
+<div class="invoice-page-container">
+    <!-- Controls (Hidden in print) -->
+    <div class="max-w-[800px] mx-auto mb-8 flex justify-between items-center no-print p-4">
+        <button *ngIf="!isPublic" (click)="volver()"
+            class="text-slate-500 font-black uppercase text-[10px] flex items-center gap-2">
+            <span class="material-symbols-outlined">arrow_back</span> Regresar
+        </button>
+        <div *ngIf="isPublic"></div> <!-- Spacer for flex -->
+        <div class="flex gap-4">
+            <button (click)="imprimir()"
+                class="bg-brand-blue text-white px-6 py-2 rounded-xl font-black uppercase text-[10px] flex items-center gap-2 shadow-lg hover:bg-slate-800 transition-all">
+                <span class="material-symbols-outlined">print</span> Imprimir / PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="p-20 text-center flex flex-col items-center gap-4">
+        <div class="w-12 h-12 border-4 border-brand-blue/20 border-t-brand-blue rounded-full animate-spin"></div>
+        <span class="font-bold text-slate-400 italic">Generando documento...</span>
+    </div>
+
+    <!-- Invoice Content -->
+    <div class="official-invoice animate-fade-in" id="invoice-doc" *ngIf="!isLoading && detalleOrden">
+        <!-- Header -->
+        <div class="inv-header">
+            <div class="inv-logo">
+                <img src="/assets/logo.png" alt="Logo" class="inv-logo-img">
+            </div>
+            <div class="inv-company">
+                <h1 class="comp-name">ServiCore</h1>
+                <p>RFC: XXXX000000XXX</p>
+                <p>Calle Principal #123, Ciudad</p>
+                <p>Tel: (123) 456-7890</p>
+                <p>email: contacto@servicore.com</p>
+            </div>
+        </div>
+
+        <div class="inv-title">
+            <h2>FACTURA ELECTRÓNICA</h2>
+        </div>
+
+        <!-- Info Cards -->
+        <div class="inv-section-grid">
+            <div class="inv-card">
+                <h3>Datos del Cliente</h3>
+                <div class="inv-card-content">
+                    <p><strong>Nombre:</strong> {{ billingData.nombre_cliente }}</p>
+                    <p><strong>RFC:</strong> {{ billingData.rfc }}</p>
+                    <p><strong>Dirección:</strong> {{ billingData.direccion }}</p>
+                    <p><strong>Email:</strong> {{ billingData.email }}</p>
+                </div>
+            </div>
+            <div class="inv-card">
+                <h3>Detalles de Factura</h3>
+                <div class="inv-card-content">
+                    <p><strong>Folio:</strong> {{ invoiceNumber }}</p>
+                    <p><strong>Fecha Emisión:</strong> {{ currentDate | date:'dd/MM/yyyy' }}</p>
+                    <p><strong>Hora:</strong> {{ currentDate | date:'HH:mm:ss' }}</p>
+                    <p><strong>Orden:</strong> #{{ ordenId }}</p>
+                    <p><strong>Mesero:</strong> {{ detalleOrden.mesero_nombre }}</p>
+                    <p><strong>Mesa:</strong> {{ detalleOrden.mesa }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <table class="inv-table">
+            <thead>
+                <tr>
+                    <th width="10%">Cant</th>
+                    <th width="50%">Descripción</th>
+                    <th width="20%">P. Unitario</th>
+                    <th width="20%">Importe</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let item of detalleOrden.items">
+                    <td>{{ item.cantidad }}</td>
+                    <td>{{ item.nombre }}</td>
+                    <td>{{ formatMonto(item.precio) }}</td>
+                    <td>{{ formatMonto(item.subtotal) }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Totals & Payment -->
+        <div class="inv-bottom">
+            <div class="inv-pago-info">
+                <h3>Información de Pago</h3>
+                <p><strong>Forma de Pago:</strong> {{ billingData.metodo_pago }}</p>
+                <p><strong>Uso CFDI:</strong> {{ billingData.uso_cfdi }}</p>
+                <p><strong>Estatus:</strong> {{ detalleOrden.estado | uppercase }}</p>
+            </div>
+            <div class="inv-totals">
+                <div class="inv-tot-row"><span>Subtotal:</span><span>{{ formatMonto(subtotal) }}</span></div>
+                <div class="inv-tot-row"><span>IVA (16%):</span><span>{{ formatMonto(iva) }}</span></div>
+                <div class="inv-tot-row grand-total"><span>TOTAL:</span><span>{{ formatMonto(detalleOrden.total)
+                        }}</span></div>
+            </div>
+        </div>
+
+        <!-- QR & Legal -->
+        <div class="inv-footer">
+            <div class="inv-qr">
+                <img [src]="qrUrl" alt="QR">
+                <span>Verificar CFDI</span>
+            </div>
+            <div class="inv-legal">
+                <p>Este documento es una representación impresa de un CFDI</p>
+                <p>Sello digital: ZaHjUCaH5mUuRSaJyHx7mNNAVhIYLVxW+C/JcPryfP9W...</p>
+                <p>Certificado SAT: 00001000000504465028</p>
+                <p>¡Gracias por su consumo!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Message Modal (Replaces alert) -->
+    <div class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-fade-in no-print"
+        *ngIf="showDialog">
+        <div
+            class="bg-white dark:bg-slate-800 rounded-[2.5rem] w-full max-w-sm p-8 shadow-2xl border border-slate-100 dark:border-slate-700 flex flex-col gap-6 animate-slide-up">
+            <div class="flex flex-col items-center text-center gap-2">
+                <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-2"
+                    [class.bg-emerald-500/10]="dialogData.type === 'success'"
+                    [class.bg-rose-500/10]="dialogData.type === 'error'"
+                    [class.bg-brand-blue/10]="dialogData.type === 'info'">
+                    <span class="material-symbols-outlined text-3xl"
+                        [class.text-emerald-500]="dialogData.type === 'success'"
+                        [class.text-rose-500]="dialogData.type === 'error'"
+                        [class.text-brand-blue]="dialogData.type === 'info'">
+                        {{ dialogData.type === 'success' ? 'check_circle' : (dialogData.type === 'error' ? 'error' :
+                        'info') }}
+                    </span>
+                </div>
+                <h3 class="text-xl font-black text-brand-blue dark:text-white">{{ dialogData.title }}</h3>
+                <p class="text-xs text-slate-400 font-medium leading-relaxed">{{ dialogData.message }}</p>
+            </div>
+
+            <button (click)="closeDialog()" [class.bg-emerald-500]="dialogData.type === 'success'"
+                [class.bg-rose-500]="dialogData.type === 'error'" [class.bg-brand-blue]="dialogData.type === 'info'"
+                class="w-full text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg transition-all active:scale-95">
+                Aceptar
+            </button>
+        </div>
+    </div>
+</div>

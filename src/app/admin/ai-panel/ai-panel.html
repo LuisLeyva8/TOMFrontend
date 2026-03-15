@@ -1,0 +1,260 @@
+<!-- ══════════════════════════════════════════════════════════════════
+     AI ENGINE PANEL — ServiCore
+     Panel de administración con las tres capacidades de IA
+     ══════════════════════════════════════════════════════════════════ -->
+<div class="min-h-screen p-6 space-y-6">
+
+    <!-- Header ─────────────────────────────────────────────────────── -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <span class="material-symbols-outlined text-[28px]">auto_awesome</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+                <h1 class="text-3xl font-black text-slate-800 dark:text-white">AI Engine</h1>
+                <p class="text-slate-400 text-sm font-medium">Motor de Inteligencia Artificial — Potenciado por Google Gemini</p>
+            </div>
+        </div>
+    
+        <!-- Status badge ─────────────────────────────────────────────── -->
+        <div class="flex items-center gap-3">
+            <button (click)="checkStatus()"
+                class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all">
+                <span class="material-symbols-outlined text-slate-400 text-[18px]">refresh</span>
+            </button>
+            <div class="flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest transition-all"
+                [class.bg-emerald-50]="aiStatus === 'online'" [class.text-emerald-700]="aiStatus === 'online'"
+                [class.border]="true" [class.border-emerald-200]="aiStatus === 'online'"
+                [class.bg-red-50]="aiStatus === 'offline'" [class.text-red-700]="aiStatus === 'offline'"
+                [class.border-red-200]="aiStatus === 'offline'" [class.bg-slate-100]="aiStatus === 'unknown'"
+                [class.text-slate-500]="aiStatus === 'unknown'" [class.border-slate-200]="aiStatus === 'unknown'">
+                <span class="w-2 h-2 rounded-full animate-pulse" [class.bg-emerald-500]="aiStatus === 'online'"
+                    [class.bg-red-500]="aiStatus === 'offline'" [class.bg-slate-400]="aiStatus === 'unknown'"></span>
+                {{ aiStatus === 'online' ? 'AI Online' : aiStatus === 'offline' ? 'AI Sin conexión' : 'Verificando...'
+                }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Offline alert ──────────────────────────────────────────────── -->
+    <div *ngIf="aiStatus === 'offline'" class="bg-red-50 border border-red-200 rounded-2xl p-5 flex items-start gap-4">
+        <span class="material-symbols-outlined text-red-500 text-[28px] shrink-0">error</span>
+        <div>
+            <p class="font-black text-red-700 text-sm">Microservicio de IA sin conexión</p>
+            <p class="text-red-500 text-xs mt-1">
+                Asegúrate de que el servidor <code class="bg-red-100 px-1 rounded">ai-service</code>
+                esté corriendo en <strong>http://localhost:8001</strong>.
+                Ejecuta: <code class="bg-red-100 px-1 rounded">python -m app.main</code>
+            </p>
+        </div>
+    </div>
+
+    <!-- Tabs ──────────────────────────────────────────────────────── -->
+    <div
+        class="flex gap-2 bg-white dark:bg-slate-800 p-2 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 w-fit">
+        <button *ngIf="feat.ai_inventory" (click)="setTab('inventory')"
+            [class.bg-brand-blue]="activeTab === 'inventory'" [class.text-white]="activeTab === 'inventory'"
+            [class.text-slate-500]="activeTab !== 'inventory'"
+            class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all">
+            <span class="material-symbols-outlined text-[18px]">inventory_2</span>
+            Inventario
+        </button>
+        <button *ngIf="feat.ai_waste" (click)="setTab('waste')" [class.bg-brand-blue]="activeTab === 'waste'"
+            [class.text-white]="activeTab === 'waste'" [class.text-slate-500]="activeTab !== 'waste'"
+            class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all">
+            <span class="material-symbols-outlined text-[18px]">compost</span>
+            Desperdicios
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         TAB: INVENTARIO PREDICTIVO
+         ══════════════════════════════════════════ -->
+    <div *ngIf="activeTab === 'inventory' && feat.ai_inventory" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Input Form ──────────────────────────── -->
+        <div
+            class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-8 space-y-5">
+            <div class="flex items-center gap-3 mb-2">
+                <div
+                    class="w-12 h-12 bg-blue-50 dark:bg-blue-900/20 text-brand-blue rounded-2xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[24px]">inventory_2</span>
+                </div>
+                <div>
+                    <h2 class="font-black text-slate-800 dark:text-white text-lg">Predicción de Inventario</h2>
+                    <p class="text-slate-400 text-[11px] uppercase tracking-widest font-bold">IA Predictiva</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-slate-600 dark:text-slate-400 font-medium">
+                La predicción se generó automáticamente con los datos de tu inventario actual y
+                buscando eventos recientes en tu zona vía Google Search.
+            </p>
+
+            <div>
+                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Temas o
+                    eventos de interés (opcional)</label>
+                <div class="relative">
+                    <span
+                        class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-blue/50 text-[18px]">search</span>
+                    <input [(ngModel)]="customTheme" type="text"
+                        placeholder="Ej: partidos de fútbol, conciertos de rock, bodas..."
+                        class="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue/50 transition-all">
+                </div>
+            </div>
+
+            <button (click)="runInventoryPrediction(true)" [disabled]="inventoryLoading"
+                class="w-full h-14 bg-brand-blue hover:opacity-90 disabled:opacity-50 text-white font-black rounded-2xl transition-all flex items-center justify-center gap-3 active:scale-95">
+                <div *ngIf="inventoryLoading"
+                    class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                <span class="material-symbols-outlined" *ngIf="!inventoryLoading">refresh</span>
+                <span class="uppercase tracking-widest text-xs">{{ inventoryLoading ? 'Analizando...' : 'Actualizar
+                    Predicción' }}</span>
+            </button>
+        </div>
+
+        <!-- Result ───────────────────────────────── -->
+        <div
+            class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-8 flex flex-col">
+            <div class="flex items-center gap-2 mb-6">
+                <span class="material-symbols-outlined text-emerald-500 text-[22px]">psychology</span>
+                <h3 class="font-black text-slate-700 dark:text-white">Respuesta de Gemini</h3>
+            </div>
+
+            <div *ngIf="inventoryError" class="bg-red-50 border border-red-200 rounded-2xl p-5 text-red-700 text-sm">
+                {{ inventoryError }}
+            </div>
+
+            <div *ngIf="!inventoryResult && !inventoryError && !inventoryLoading"
+                class="flex-1 flex flex-col items-center justify-center text-slate-300 gap-3">
+                <span class="material-symbols-outlined text-[48px]">smart_toy</span>
+                <p class="text-sm font-bold">Inicia el análisis de inventario</p>
+            </div>
+
+            <div *ngIf="inventoryLoading" class="flex-1 flex flex-col items-center justify-center gap-4">
+                <div class="w-12 h-12 border-4 border-brand-blue/20 border-t-brand-blue rounded-full animate-spin">
+                </div>
+                <p class="text-slate-400 text-sm font-bold">Consultando a Gemini...</p>
+            </div>
+
+            <div *ngIf="inventoryResult && !inventoryLoading"
+                class="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 rounded-2xl p-6 flex-1">
+                <div class="flex items-start gap-3">
+                    <span
+                        class="material-symbols-outlined text-emerald-500 text-[28px] shrink-0 mt-0.5">check_circle</span>
+                    <p class="text-slate-700 dark:text-emerald-100 text-sm leading-relaxed font-medium min-h-[60px]"
+                        [innerHTML]="typewriterText">
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- ══════════════════════════════════════════
+         TAB: ALERTAS DE DESPERDICIO
+         ══════════════════════════════════════════ -->
+    <div *ngIf="activeTab === 'waste' && feat.ai_waste" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Input Form ──────────────────────────── -->
+        <div
+            class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-8 space-y-5">
+            <div class="flex items-center gap-3 mb-2">
+                <div
+                    class="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 rounded-2xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[24px]">compost</span>
+                </div>
+                <div>
+                    <h2 class="font-black text-slate-800 dark:text-white text-lg">Gestión de Desperdicios</h2>
+                    <p class="text-slate-400 text-[11px] uppercase tracking-widest font-bold">Alertas Proactivas</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-slate-600 dark:text-slate-400 font-medium">
+                La IA ha analizado automáticamente tu inventario para detectar ingredientes en stock crítico o
+                posiblemente a caducar,
+                y ha diseñado recetas para aprovecharlos.
+            </p>
+
+            <button (click)="runWasteAlerts(true)" [disabled]="wasteLoading"
+                class="w-full h-14 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-black rounded-2xl transition-all flex items-center justify-center gap-3 active:scale-95">
+                <div *ngIf="wasteLoading"
+                    class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                <span class="material-symbols-outlined" *ngIf="!wasteLoading">refresh</span>
+                <span class="uppercase tracking-widest text-xs">{{ wasteLoading ? 'Analizando...' : 'Actualizar Alertas'
+                    }}</span>
+            </button>
+        </div>
+
+        <!-- Result ───────────────────────────────── -->
+        <div
+            class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-8 flex flex-col">
+            <div class="flex items-center gap-2 mb-6">
+                <span class="material-symbols-outlined text-emerald-500 text-[22px]">psychology</span>
+                <h3 class="font-black text-slate-700 dark:text-white">Análisis de Riesgo</h3>
+            </div>
+
+            <div *ngIf="wasteError" class="bg-red-50 border border-red-200 rounded-2xl p-5 text-red-700 text-sm">{{
+                wasteError }}</div>
+
+            <div *ngIf="!wasteResult && !wasteError && !wasteLoading"
+                class="flex-1 flex flex-col items-center justify-center text-slate-300 gap-3">
+                <span class="material-symbols-outlined text-[48px]">smart_toy</span>
+                <p class="text-sm font-bold">Ingresa los ingredientes próximos a caducar</p>
+            </div>
+
+            <div *ngIf="wasteLoading" class="flex-1 flex flex-col items-center justify-center gap-4">
+                <div class="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin">
+                </div>
+                <p class="text-slate-400 text-sm font-bold">Consultando a Gemini...</p>
+            </div>
+
+            <div *ngIf="wasteResult && !wasteLoading" class="flex-1 flex flex-col gap-4">
+                <!-- Urgency badge ──── -->
+                <div *ngIf="wasteResult.urgency"
+                    class="px-5 py-3 rounded-2xl border text-xs font-black uppercase tracking-widest flex items-center gap-2 w-fit"
+                    [ngClass]="urgencyColors[wasteResult.urgency] || 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'">
+                    <span class="material-symbols-outlined text-[16px]">
+                        {{ wasteResult.urgency === 'alta' ? 'warning' : wasteResult.urgency === 'media' ? 'info' :
+                        'check_circle' }}
+                    </span>
+                    Urgencia {{ wasteResult.urgency }}
+                </div>
+
+                <!-- Alert text ──── -->
+                <div
+                    class="bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl p-6 flex-1">
+                    <div class="flex items-start gap-3">
+                        <span class="material-symbols-outlined text-emerald-500 text-[24px] shrink-0">compost</span>
+                        <p class="text-slate-700 dark:text-slate-200 text-sm leading-relaxed font-medium">
+                            {{ wasteResult.alert }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Recipes & Specials ──── -->
+                <div class="mt-4 gap-4 grid grid-cols-1" *ngIf="wasteResult.daily_specials.length">
+                    <div *ngFor="let s of wasteResult.daily_specials"
+                        class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm rounded-2xl p-5">
+                        <div class="flex justify-between items-start gap-2">
+                            <h4 class="font-bold text-slate-800 dark:text-white">{{ s.nombre }}</h4>
+                            <span *ngIf="s.precio_sugerido"
+                                class="shrink-0 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 rounded-lg text-xs font-black">${{
+                                s.precio_sugerido }}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 my-3">{{ s.descripcion }}</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <span *ngFor="let ing of s.ingredientes_clave"
+                                class="bg-slate-100 dark:bg-slate-700 text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-300 px-2 py-1 rounded">
+                                {{ ing }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

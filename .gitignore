@@ -1,0 +1,28 @@
+# Dependencias (Las "importaciones" de npm/yarn)
+node_modules/
+
+# Artefactos de construcción (Lo que genera el comando 'ng build')
+/dist/
+/tmp/
+/out-tsc/
+/bazel-out/
+
+# Cache de Angular
+/.angular/
+
+# Archivos de entorno (Contienen credenciales o APIs locales)
+src/environments/environment.prod.ts
+
+# Logs de error de NPM
+npm-debug.log
+yarn-error.log
+package-lock.json.log
+
+# Configuración de editores y SO
+.vscode/
+.idea/
+.DS_Store/
+Thumbs.db
+
+# Pruebas y cobertura
+/coverage/

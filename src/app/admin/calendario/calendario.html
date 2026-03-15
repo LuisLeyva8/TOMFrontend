@@ -1,0 +1,457 @@
+<div class="flex flex-col h-full overflow-hidden relative">
+
+    <!-- ── Toast Notificación ── -->
+    <div *ngIf="successMsg"
+        class="fixed top-6 right-6 z-[100] bg-green-600 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 animate-fade-in-up text-sm font-semibold">
+        <span class="material-symbols-outlined text-[18px]">check_circle</span>
+        {{ successMsg }}
+    </div>
+
+    <!-- ── Header ── -->
+    <div
+        class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 sticky top-0 bg-background-light dark:bg-background-dark z-10 pt-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-600">
+                <span class="material-symbols-outlined text-[28px]">calendar_month</span>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Calendario de Reservaciones</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Gestiona la disponibilidad de mesas por horario
+                </p>
+            </div>
+        </div>
+        <button *ngIf="!isPastDate" (click)="openModal()"
+            class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm whitespace-nowrap">
+            <span class="material-symbols-outlined text-[20px]">add</span>
+            Nueva Reservación
+        </button>
+    </div>
+
+    <!-- ── Error State ── -->
+    <div *ngIf="error"
+        class="bg-red-50 dark:bg-red-900/30 border-l-4 border-red-500 text-red-700 dark:text-red-400 p-4 rounded shadow-sm mb-6">
+        <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined">error</span>
+            <p class="font-medium">{{ error }}</p>
+        </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto pb-8">
+
+        <!-- ── Navegación Fecha ── -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <button (click)="prevDay()"
+                    class="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm">
+                    <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+                </button>
+                <div class="flex flex-col items-center">
+                    <input type="date" [(ngModel)]="selectedDate" (change)="onDateChange()"
+                        class="text-sm text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer" />
+                    <span class="text-xs text-slate-400 dark:text-slate-500 mt-1 capitalize">{{ dateDisplay }}</span>
+                </div>
+                <button (click)="nextDay()"
+                    class="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm">
+                    <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+                </button>
+            </div>
+
+            <!-- Stats del día -->
+            <div class="flex items-center gap-3">
+                <div
+                    class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 flex items-center gap-2 shadow-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">{{ pendientes }}
+                        pendiente(s)</span>
+                </div>
+                <div
+                    class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 flex items-center gap-2 shadow-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+                    <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">{{ completadas }}
+                        confirmada(s)</span>
+                </div>
+                <button (click)="loadReservaciones()" title="Actualizar"
+                    class="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors shadow-sm"
+                    [class.animate-spin]="isLoadingReservaciones">
+                    <span class="material-symbols-outlined text-[18px]">refresh</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ── Loading Spinner ── -->
+        <div *ngIf="isLoading" class="flex flex-col justify-center items-center h-48 gap-4">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <span class="text-slate-500 font-medium">Cargando calendario...</span>
+        </div>
+
+        <div *ngIf="!isLoading" class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+            <!-- ── Cuadrícula Disponibilidad (2/3 del ancho) ── -->
+            <div
+                class="xl:col-span-2 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+
+                <!-- Leyenda -->
+                <div
+                    class="flex items-center gap-6 px-4 py-3 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
+                    <span
+                        class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Leyenda:</span>
+                    <span class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                        <span class="w-4 h-4 rounded border-2 border-green-400 bg-green-100"></span> Disponible
+                    </span>
+                    <span class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                        <span class="w-4 h-4 rounded border-2 border-red-400 bg-red-100"></span> Reservada
+                    </span>
+                    <span class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                        <span class="w-4 h-4 rounded border-2 border-slate-400 bg-slate-200"></span> Ocupada
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse min-w-[500px]">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-900/60">
+                                <th
+                                    class="p-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-r border-slate-200 dark:border-slate-700 w-20 sticky left-0 bg-slate-50 dark:bg-slate-900/60 z-10">
+                                    Hora
+                                </th>
+                                <th *ngFor="let mesa of mesas"
+                                    class="p-2 text-center text-xs font-bold border-b border-r border-slate-200 dark:border-slate-700 last:border-r-0 min-w-[80px]">
+                                    <div class="flex flex-col items-center gap-1">
+                                        <span class="text-slate-700 dark:text-slate-200">Mesa {{ mesa.numero }}</span>
+                                        <span
+                                            [class]="'px-2 py-0.5 rounded-full text-[10px] border ' + getMesaEstadoClass(mesa)">
+                                            {{ mesa.capacidad }}p
+                                        </span>
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let hora of horasDisponibles"
+                                class="border-b border-slate-100 dark:border-slate-700 last:border-b-0 hover:bg-slate-50/50 dark:hover:bg-slate-700/20 transition-colors">
+                                <!-- Hora -->
+                                <td
+                                    class="p-3 text-xs font-bold text-slate-600 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700 sticky left-0 bg-white dark:bg-slate-800 z-10 whitespace-nowrap">
+                                    {{ hora }}
+                                </td>
+                                <!-- Celda por mesa -->
+                                <td *ngFor="let mesa of mesas"
+                                    class="p-1.5 text-center border-r border-slate-100 dark:border-slate-700 last:border-r-0 transition-all"
+                                    [ngClass]="{
+                                        'bg-green-50 hover:bg-green-100 cursor-pointer dark:bg-green-900/10 dark:hover:bg-green-900/20': !isPastDate && isCellAvailable(mesa.id, hora) && mesa.estado !== 'ocupada',
+                                        'bg-slate-50 dark:bg-slate-800/50 cursor-not-allowed': isPastDate && isCellAvailable(mesa.id, hora),
+                                        'bg-amber-50 dark:bg-amber-900/10 border-l-2 border-amber-400': !isCellAvailable(mesa.id, hora) && getReserva(mesa.id, hora)?.estado === 'pendiente',
+                                        'bg-slate-100 dark:bg-slate-700/40 border-l-2 border-slate-400': !isCellAvailable(mesa.id, hora) && getReserva(mesa.id, hora)?.estado === 'completada',
+                                        'bg-slate-100 dark:bg-slate-700/30 cursor-not-allowed': !isPastDate && mesa.estado === 'ocupada' && isCellAvailable(mesa.id, hora)
+                                    }"
+                                    (click)="!isPastDate && isCellAvailable(mesa.id, hora) && mesa.estado !== 'ocupada' && onCellClick(mesa, hora)">
+
+                                    <!-- Disponible -->
+                                    <ng-container
+                                        *ngIf="!isPastDate && isCellAvailable(mesa.id, hora) && mesa.estado !== 'ocupada'">
+                                        <span
+                                            class="material-symbols-outlined text-green-400 text-[18px] block">add_circle</span>
+                                    </ng-container>
+
+                                    <!-- Mesa Ocupada -->
+                                    <ng-container *ngIf="mesa.estado === 'ocupada' && isCellAvailable(mesa.id, hora)">
+                                        <span
+                                            class="material-symbols-outlined text-slate-400 text-[18px] block">block</span>
+                                    </ng-container>
+
+                                    <!-- Reservada (tooltip) -->
+                                    <ng-container *ngIf="!isCellAvailable(mesa.id, hora)">
+                                        <div class="group relative inline-block w-full">
+                                            <span *ngIf="getReserva(mesa.id, hora)?.estado === 'pendiente'"
+                                                class="material-symbols-outlined text-amber-500 text-[18px] block">event_upcoming</span>
+                                            <span *ngIf="getReserva(mesa.id, hora)?.estado === 'completada'"
+                                                class="material-symbols-outlined text-slate-400 text-[18px] block">sensor_occupied</span>
+
+                                            <!-- Tooltip hover -->
+                                            <div *ngIf="getReserva(mesa.id, hora) as r"
+                                                class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl shadow-xl p-3 z-50 min-w-[180px] text-left gap-1.5 pointer-events-none">
+                                                <p
+                                                    class="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1">
+                                                    <span
+                                                        class="material-symbols-outlined text-[14px] text-blue-500">person</span>
+                                                    {{ r.nombre_cliente }}
+                                                </p>
+                                                <p *ngIf="r.tipo !== 'walk_in'"
+                                                    class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                                                    <span class="material-symbols-outlined text-[14px]">group</span>
+                                                    {{ r.personas }} personas ({{ r.hora | slice:0:5 }} - {{ r.hora_fin
+                                                    | slice:0:5 }})
+                                                </p>
+                                                <p *ngIf="r.tipo === 'walk_in'"
+                                                    class="text-xs text-orange-600 dark:text-orange-400 font-semibold flex items-center gap-1">
+                                                    <span
+                                                        class="material-symbols-outlined text-[14px]">directions_walk</span>
+                                                    Walk-in
+                                                </p>
+                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full self-start"
+                                                    [ngClass]="{
+                                                        'bg-amber-100 text-amber-700': r.estado === 'pendiente',
+                                                        'bg-green-100 text-green-700': r.estado === 'completada'
+                                                    }">
+                                                    {{ r.estado }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </ng-container>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ── Panel Reservaciones del Día (1/3) ── -->
+            <div
+                class="flex flex-col bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                <div
+                    class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 flex-shrink-0">
+                    <h3 class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm">
+                        <span class="material-symbols-outlined text-blue-500 text-[20px]">calendar_check</span>
+                        Reservaciones del día
+                    </h3>
+                    <span
+                        class="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold px-2.5 py-1 rounded-full">
+                        {{ reservacionesHoy.length }}
+                    </span>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-3 space-y-3">
+                    <!-- Empty state -->
+                    <div *ngIf="reservacionesHoy.length === 0"
+                        class="flex flex-col items-center justify-center py-12 text-center">
+                        <span
+                            class="material-symbols-outlined text-4xl text-slate-300 dark:text-slate-600 mb-2">event_available</span>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">No hay reservaciones activas para este
+                            día.</p>
+                        <button (click)="openModal()"
+                            class="mt-4 text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px]">add</span> Agregar primera
+                        </button>
+                    </div>
+
+                    <!-- Reservation cards -->
+                    <div *ngFor="let res of reservaciones"
+                        class="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 rounded-xl p-3 flex flex-col gap-2 relative overflow-hidden"
+                        [ngClass]="{'opacity-50': res.estado === 'cancelada' || res.estado === 'no_show'}">
+
+                        <!-- Left accent bar -->
+                        <div class="absolute left-0 top-0 w-1 h-full rounded-l-xl" [ngClass]="{
+                                'bg-amber-400': res.estado === 'pendiente',
+                                'bg-green-500': res.estado === 'completada',
+                                'bg-red-400': res.estado === 'cancelada',
+                                'bg-slate-400': res.estado === 'no_show'
+                            }">
+                        </div>
+
+                        <div class="ml-3 flex justify-between items-start">
+                            <div>
+                                <p class="font-bold text-slate-800 dark:text-slate-100 text-sm">
+                                    {{ res.nombre_cliente }}
+                                    <span *ngIf="res.tipo === 'walk_in'"
+                                        class="ml-1 text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded-md self-center relative -top-0.5">Walk-in</span>
+                                </p>
+                                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                                    <span class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1"
+                                        title="Inicio / Fin">
+                                        <span class="material-symbols-outlined text-[14px]">schedule</span>
+                                        {{ res.hora | slice:0:5 }}{{ res.hora_fin ? ' - ' + (res.hora_fin | slice:0:5) :
+                                        '' }}
+                                    </span>
+                                    <span *ngIf="res.hora_llegada && res.hora_salida"
+                                        class="text-xs text-slate-500 flex items-center gap-1 font-medium bg-slate-100 dark:bg-slate-700/50 px-1.5 rounded">
+                                        <span class="material-symbols-outlined text-[14px]">timer</span> Completado
+                                    </span>
+                                    <span
+                                        class="text-xs text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[14px]">table_restaurant</span>
+                                        Mesa {{ res.numero_mesa }}
+                                    </span>
+                                    <span *ngIf="res.tipo !== 'walk_in'"
+                                        class="text-xs text-slate-500 flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[14px]">group</span>
+                                        {{ res.personas }}p
+                                    </span>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ml-2"
+                                [ngClass]="{
+                                'bg-amber-100 text-amber-700 border-amber-200': res.estado === 'pendiente',
+                                'bg-green-100 text-green-700 border-green-200': res.estado === 'completada',
+                                'bg-red-100 text-red-700 border-red-200': res.estado === 'cancelada',
+                                'bg-slate-100 text-slate-600 border-slate-200': res.estado === 'no_show'
+                            }">{{ res.estado }}</span>
+                        </div>
+
+                        <!-- Acciones para pendientes -->
+                        <div *ngIf="!isPastDate && res.estado === 'pendiente' && res.tipo !== 'walk_in'"
+                            class="ml-3 flex items-center gap-1.5 border-t border-slate-200 dark:border-slate-600 pt-2 mt-1">
+                            <button (click)="markArrived(res)"
+                                class="flex-1 bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-900/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1">
+                                <span class="material-symbols-outlined text-[14px]">how_to_reg</span>
+                                Llegó
+                            </button>
+                            <button (click)="openEditModal(res)"
+                                class="bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 p-1.5 rounded-lg transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">edit</span>
+                            </button>
+                            <button (click)="cancelReservation(res)"
+                                class="bg-red-50 hover:bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 p-1.5 rounded-lg transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">close</span>
+                            </button>
+                            <button (click)="deleteReservation(res)"
+                                class="text-slate-400 hover:text-red-500 dark:hover:text-red-400 p-1.5 rounded-lg transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">delete</span>
+                            </button>
+                        </div>
+
+                        <!-- Acciones para completadas (Liberar Mesa) -->
+                        <div *ngIf="!isPastDate && res.estado === 'completada'"
+                            class="ml-3 border-t border-slate-100 dark:border-slate-600 pt-2 mt-1">
+                            <button (click)="liberarMesa(res)"
+                                class="w-full bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-2">
+                                <span class="material-symbols-outlined text-[15px]">logout</span>
+                                Cliente se fue · Liberar Mesa
+                            </button>
+                        </div>
+
+                        <!-- Eliminar para no-pendientes -->
+                        <div *ngIf="!isPastDate && (res.estado !== 'pendiente' || res.tipo === 'walk_in')"
+                            class="ml-3 flex justify-end border-t border-slate-100 dark:border-slate-600 pt-2 mt-1">
+                            <button (click)="deleteReservation(res)"
+                                class="text-slate-400 hover:text-red-500 dark:hover:text-red-400 p-1 rounded transition-colors flex items-center gap-1 text-xs">
+                                <span class="material-symbols-outlined text-[14px]">delete</span> Eliminar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- Modal Nueva / Editar Reservación                              -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<div *ngIf="showModal"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex justify-center items-center p-4">
+    <div
+        class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in-up">
+
+        <!-- Header -->
+        <div
+            class="p-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-blue-50 dark:bg-blue-900/20">
+            <h3 class="font-bold text-lg text-blue-800 dark:text-blue-300 flex items-center gap-2">
+                <span class="material-symbols-outlined">{{ isEditing ? 'edit_calendar' : 'add_circle' }}</span>
+                {{ isEditing ? 'Editar Reservación' : 'Nueva Reservación' }}
+            </h3>
+            <button (click)="closeModal()"
+                class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-white dark:bg-slate-700 rounded-full p-1 border border-slate-200 dark:border-slate-600 transition-colors">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6 space-y-4">
+            <!-- Nombre -->
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Nombre del cliente <span class="text-red-500">*</span>
+                </label>
+                <input type="text" [(ngModel)]="form.nombre_cliente"
+                    class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                    placeholder="Nombre del cliente" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <!-- Fecha -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha <span
+                            class="text-red-500">*</span></label>
+                    <input type="date" [(ngModel)]="form.fecha" [min]="today"
+                        class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+                </div>
+                <!-- Hora -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Hora <span
+                            class="text-red-500">*</span></label>
+                    <select [(ngModel)]="form.hora"
+                        class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                        <option *ngFor="let h of horasDisponibles" [value]="h">{{ h }}</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <!-- Personas -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Personas <span
+                            class="text-red-500">*</span></label>
+                    <input type="number" min="1" max="20" [(ngModel)]="form.personas"
+                        class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
+                </div>
+                <!-- Mesa -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Mesa <span
+                            class="text-red-500">*</span></label>
+                    <select [(ngModel)]="form.mesa_id"
+                        class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                        <option [ngValue]="null">Seleccionar...</option>
+                        <option *ngFor="let m of mesas" [ngValue]="m.id">
+                            Mesa {{ m.numero }} (Cap. {{ m.capacidad }}) - {{ m.estado }}
+                        </option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div
+            class="bg-slate-50 dark:bg-slate-900/50 p-4 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-3">
+            <button (click)="closeModal()" [disabled]="isSaving"
+                class="px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50">
+                Cancelar
+            </button>
+            <button (click)="saveReservation()" [disabled]="isSaving || !form.nombre_cliente || !form.mesa_id"
+                class="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
+                <span *ngIf="isSaving"
+                    class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                {{ isSaving ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Confirmar Reserva') }}
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- Modal Confirmar                                               -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+<div *ngIf="showConfirm"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] flex justify-center items-center p-4">
+    <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-2xl shadow-2xl animate-fade-in-up overflow-hidden">
+        <div class="p-6 flex flex-col items-center text-center">
+            <div
+                class="w-16 h-16 bg-amber-100 dark:bg-amber-900/30 text-amber-600 rounded-full flex items-center justify-center mb-4">
+                <span class="material-symbols-outlined text-3xl">warning</span>
+            </div>
+            <h3 class="font-bold text-lg text-slate-900 dark:text-slate-100 mb-2">{{ confirmTitle }}</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-6">{{ confirmMsg }}</p>
+            <div class="flex gap-3 w-full">
+                <button (click)="closeConfirm()"
+                    class="flex-1 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
+                    Cancelar
+                </button>
+                <button (click)="executeConfirm()"
+                    class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-md transition-colors">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

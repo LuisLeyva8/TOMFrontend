@@ -1,0 +1,431 @@
+<div class="flex flex-col h-full overflow-hidden relative">
+
+    <!-- Top Header -->
+    <div
+        class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 sticky top-0 bg-background-light dark:bg-background-dark z-[5] pt-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-emerald-500/10 dark:bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                <span class="material-symbols-outlined text-[28px]">inventory_2</span>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Gestión de Productos</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Administra tu menú y catálogo</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="relative w-full md:w-64">
+                <span
+                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
+                <input [(ngModel)]="searchQuery" (input)="onSearchChange()"
+                    class="w-full pl-10 pr-4 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg text-sm focus:ring-2 focus:ring-primary dark:text-slate-200 placeholder-slate-400 outline-none transition-colors"
+                    placeholder="Buscar producto..." type="text" />
+            </div>
+            <button (click)="openAiSpecials()" *ngIf="aiEnabled"
+                class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors whitespace-nowrap shadow-sm">
+                <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+                <span class="hidden xl:inline">IA Especiales</span>
+            </button>
+            <button (click)="openAddModal()"
+                class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors whitespace-nowrap shadow-sm">
+                <span class="material-symbols-outlined text-[20px]">add</span>
+                <span class="hidden xl:inline">Nuevo Producto</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Error state -->
+    <div *ngIf="error"
+        class="bg-red-50 dark:bg-red-900/30 border-l-4 border-red-500 text-red-700 dark:text-red-400 p-4 rounded shadow-sm mb-6"
+        role="alert">
+        <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined">error</span>
+            <p class="font-medium">{{ error }}</p>
+        </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto pb-8">
+        <!-- Tabs -->
+        <div *ngIf="!isLoading"
+            class="flex items-center border-b border-slate-200 dark:border-slate-800 mb-6 overflow-x-auto no-scrollbar whitespace-nowrap scroll-smooth">
+            <button (click)="setActiveCategory('todos')"
+                [ngClass]="activeCategory === 'todos' ? 'text-primary border-primary' : 'text-slate-500 dark:text-slate-400 border-transparent hover:border-slate-300 dark:hover:border-slate-600'"
+                class="px-4 py-3 text-sm font-medium border-b-2 transition-colors">
+                Todos
+            </button>
+            <button *ngFor="let cat of categorias" (click)="setActiveCategory(cat)"
+                [ngClass]="activeCategory === cat ? 'text-primary border-primary' : 'text-slate-500 dark:text-slate-400 border-transparent hover:border-slate-300 dark:hover:border-slate-600'"
+                class="px-4 py-3 text-sm font-medium border-b-2 transition-colors capitalize">
+                {{ cat }}
+            </button>
+        </div>
+
+        <!-- Loading spinner -->
+        <div *ngIf="isLoading" class="flex flex-col justify-center items-center h-48 gap-4">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            <span class="text-slate-500 font-medium">Cargando catálogo...</span>
+        </div>
+
+        <!-- Product Grid -->
+        <div *ngIf="!isLoading && filteredProductos.length > 0"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div *ngFor="let prod of filteredProductos"
+                [ngClass]="prod.habilitado === 0 ? 'opacity-70 grayscale-[30%]' : ''"
+                class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden hover:shadow-md transition-all flex flex-col group">
+
+                <div
+                    class="relative h-48 bg-slate-100 dark:bg-slate-700 flex items-center justify-center flex-shrink-0">
+                    <img *ngIf="prod.imagen" [src]="prod.imagen" [alt]="prod.nombre"
+                        class="w-full h-full object-cover transition-transform group-hover:scale-105 duration-300" />
+                    <span *ngIf="!prod.imagen"
+                        class="material-symbols-outlined text-6xl text-slate-300 dark:text-slate-600 transition-transform group-hover:scale-110 duration-300">
+                        {{ getCategoryIcon(prod.categoria) }}
+                    </span>
+
+                    <div class="absolute top-3 left-3 flex flex-col gap-2">
+                        <span
+                            class="bg-white/90 dark:bg-slate-800/90 text-slate-800 dark:text-slate-200 text-xs font-semibold px-2 py-1.5 rounded backdrop-blur-sm shadow-sm capitalize border border-slate-200 dark:border-slate-700">
+                            {{ prod.categoria || 'General' }}
+                        </span>
+
+                        <span *ngIf="prod.habilitado === 0"
+                            class="bg-red-50 dark:bg-red-900/80 text-red-600 dark:text-red-200 border border-red-200 dark:border-red-900/50 text-xs font-semibold px-2 py-1 rounded shadow-sm flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">block</span> Inactivo
+                        </span>
+                    </div>
+
+                    <!-- Toggle Switches -->
+                    <div class="absolute top-3 right-3 flex flex-col gap-2 items-end">
+                        <label class="relative inline-flex items-center cursor-pointer"
+                            title="{{prod.habilitado === 1 ? 'Deshabilitar' : 'Habilitar'}} producto">
+                            <input [checked]="prod.habilitado === 1" (change)="toggleHabilitado(prod)"
+                                class="sr-only peer" type="checkbox" />
+                            <div
+                                class="w-10 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-green-500 shadow-sm">
+                            </div>
+                        </label>
+
+                        <label class="relative inline-flex items-center cursor-pointer"
+                            title="{{prod.show_in_menu === 1 ? 'Quitar del' : 'Mostrar en'}} Menú Público">
+                            <input [checked]="prod.show_in_menu === 1" (change)="toggleMenu(prod)"
+                                class="sr-only peer" type="checkbox" />
+                            <div
+                                class="w-10 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-primary shadow-sm">
+                            </div>
+                            <span class="sr-only">Menu</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="p-4 flex flex-col flex-1">
+                    <h3 class="font-semibold text-lg text-slate-900 dark:text-slate-100 mb-1 leading-tight flex-1"
+                        [title]="prod.nombre">
+                        {{ prod.nombre }}
+                    </h3>
+
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-2 min-h-[32px]">
+                        {{ prod.descripcion || 'Sin descripción' }}
+                    </p>
+
+                    <div
+                        class="flex items-center justify-between mt-4 border-t border-slate-100 dark:border-slate-700 pt-3">
+                        <span class="text-primary font-bold text-xl">{{ prod.precio | currency:'MXN' }}</span>
+
+                        <div class="flex items-center gap-1">
+                            <button (click)="openEditModal(prod)" title="Editar Producto"
+                                class="flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                            </button>
+                            <button (click)="deleteProduct(prod)" title="Eliminar Producto"
+                                class="flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/30 dark:hover:text-red-400 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading && filteredProductos.length === 0"
+            class="flex flex-col items-center justify-center py-16 px-4 text-center">
+            <div
+                class="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-400 mb-4">
+                <span class="material-symbols-outlined text-4xl">inventory_2</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-2">No se encontraron productos</h3>
+            <p class="text-slate-500 dark:text-slate-400 max-w-sm">No hay productos que coincidan con los filtros
+                seleccionados o tu inventario está vacío.</p>
+            <button *ngIf="searchQuery || activeCategory !== 'todos'"
+                (click)="searchQuery=''; setActiveCategory('todos')"
+                class="mt-4 text-primary font-medium hover:underline">
+                Limpiar filtros
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Product Modal Overlay -->
+<div *ngIf="showAddModal"
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex justify-center sm:justify-end items-end sm:items-stretch overflow-hidden">
+    <!-- Click outside to close -->
+    <div class="absolute inset-0 cursor-pointer hidden sm:block" (click)="closeAddModal()"></div>
+
+    <div
+        class="w-full sm:max-w-md h-[90vh] sm:h-full bg-white dark:bg-slate-800 shadow-2xl flex flex-col transform transition-transform rounded-t-2xl sm:rounded-none relative z-10 animate-slide-in-right">
+
+        <div
+            class="p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between flex-shrink-0">
+            <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">{{ isEditing ? 'edit' : 'add_circle' }}</span>
+                {{ isEditing ? 'Editar Producto' : 'Nuevo Producto' }}
+            </h2>
+            <button (click)="closeAddModal()"
+                class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-full p-2">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- Form Fields -->
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Nombre del
+                        producto <span class="text-red-500">*</span></label>
+                    <input [(ngModel)]="newProduct.nombre"
+                        class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all sm:text-sm"
+                        placeholder="Ej. Hamburguesa Doble con Queso" type="text" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Precio ($)
+                            <span class="text-red-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-medium">$</span>
+                            <input [(ngModel)]="newProduct.precio"
+                                class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 pl-8 pr-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all sm:text-sm"
+                                placeholder="0.00" step="0.01" min="0" type="number" />
+                        </div>
+                    </div>
+                    <div>
+                        <label
+                            class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Categoría</label>
+                        <select [(ngModel)]="newProduct.categoria"
+                            class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all sm:text-sm capitalize cursor-pointer">
+                            <option *ngFor="let cat of categorias" [value]="cat">{{ cat }}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Descripción
+                        (Opcional)</label>
+                    <textarea [(ngModel)]="newProduct.descripcion"
+                        class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all sm:text-sm resize-none"
+                        placeholder="Ingredientes detallados, tamaños..." rows="4"></textarea>
+                </div>
+
+                <!-- Selector de Imagen -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Imagen del
+                        Producto (Opcional)</label>
+
+                    <!-- Previsualización Grande y Click to Upload -->
+                    <div class="relative w-full h-48 sm:h-56 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900/50 overflow-hidden group flex flex-col items-center justify-center transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        (click)="fileInput.click()">
+
+                        <!-- Si hay imagen cargada (Blob o URL) -->
+                        <img *ngIf="imagePreviewUrl" [src]="imagePreviewUrl" class="w-full h-full object-cover" />
+
+                        <!-- Overlay al pasar el mouse por encima cuando ya hay imagen -->
+                        <div *ngIf="imagePreviewUrl"
+                            class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="flex flex-col items-center text-white">
+                                <span class="material-symbols-outlined text-3xl mb-1">flip_camera_ios</span>
+                                <span class="font-medium text-sm">Cambiar imagen</span>
+                            </div>
+                        </div>
+
+                        <!-- Estado Vacío (Sin Imagen) -->
+                        <div *ngIf="!imagePreviewUrl" class="text-center p-6 flex flex-col items-center">
+                            <div
+                                class="w-16 h-16 bg-white dark:bg-slate-800 rounded-full shadow-sm mb-4 flex items-center justify-center text-slate-400 dark:text-slate-500 group-hover:scale-110 group-hover:text-primary transition-all duration-300">
+                                <span class="material-symbols-outlined text-3xl">add_photo_alternate</span>
+                            </div>
+                            <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Haz clic para buscar
+                                imagen</span>
+                            <span class="text-xs text-slate-500 mt-1">Archivos soportados: PNG, JPG, WEBP. Max
+                                2MB</span>
+                        </div>
+
+                        <!-- Input File Oculto -->
+                        <input #fileInput (change)="onImageSelected($event)" type="file"
+                            accept="image/jpeg, image/png, image/webp" class="hidden" />
+                    </div>
+
+                    <!-- Botón para eliminar o remover la foto -->
+                    <div class="mt-3 flex justify-end" *ngIf="imagePreviewUrl">
+                        <button (click)="removeImage($event)"
+                            class="text-xs font-semibold text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 transition-colors flex items-center gap-1 bg-red-50 dark:bg-red-900/20 px-3 py-1.5 rounded-lg border border-red-100 dark:border-red-900/30 shadow-sm">
+                            <span class="material-symbols-outlined text-[16px]">delete</span> Eliminar foto
+                        </button>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 p-4 rounded-xl text-xs flex items-start gap-3 mt-4 border border-blue-100 dark:border-blue-900/30">
+                    <span class="material-symbols-outlined text-[18px] text-blue-500">info</span>
+                    <p class="leading-relaxed">Los productos se publican activados por defecto y aparecerán al instante
+                        en los dispositivos de los meseros.</p>
+                </div>
+            </div>
+        </div>
+
+        <div
+            class="p-6 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex justify-end gap-3 flex-shrink-0">
+            <button (click)="closeAddModal()" [disabled]="isSaving"
+                class="px-5 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50">
+                Cancelar
+            </button>
+            <button (click)="saveProduct()" [disabled]="isSaving || !newProduct.nombre || !newProduct.precio"
+                class="px-5 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-md shadow-primary/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                <span *ngIf="isSaving"
+                    class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                {{ isSaving ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Guardar Producto') }}
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal IA Generador de Especiales -->
+<div *ngIf="showAiSpecialsModal"
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex justify-center items-center overflow-hidden p-4">
+    <div class="absolute inset-0 cursor-pointer" (click)="closeAiSpecials()"></div>
+
+    <div
+        class="w-full max-w-5xl max-h-[90vh] bg-white dark:bg-slate-800 shadow-2xl flex flex-col rounded-2xl relative z-10 animate-fade-in overflow-hidden">
+
+        <div
+            class="p-6 border-b border-emerald-100 dark:border-slate-700 bg-emerald-50 dark:bg-slate-800 flex items-center justify-between flex-shrink-0">
+            <h2 class="text-xl font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                <span class="material-symbols-outlined">auto_awesome</span>
+                Generador de Especiales (IA)
+            </h2>
+            <div class="flex items-center gap-3">
+                <button (click)="fetchAiSpecials()" [disabled]="aiWasteLoading"
+                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-sm font-bold transition-all shadow-sm flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]"
+                        [class.animate-spin]="aiWasteLoading">refresh</span>
+                    <span class="hidden sm:inline">Generar Más Opciones</span>
+                </button>
+                <button (click)="closeAiSpecials()"
+                    class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 rounded-full p-2 shadow-sm">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 bg-slate-50/50 dark:bg-slate-900/20">
+
+            <div *ngIf="aiWasteLoading" class="flex flex-col items-center justify-center p-12 text-emerald-600">
+                <div
+                    class="w-12 h-12 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin mb-4">
+                </div>
+                <p class="font-bold">Analizando inventario y generando recetas...</p>
+                <p class="text-xs text-slate-500 mt-2">Usando Gemini para evitar desperdicios.</p>
+            </div>
+
+            <div *ngIf="aiWasteResult && !aiWasteLoading">
+                <div class="bg-orange-50 text-orange-800 border-l-4 border-orange-500 p-4 mb-6 rounded shadow-sm">
+                    <div class="flex items-center gap-2 font-bold mb-1">
+                        <span class="material-symbols-outlined text-[18px]">warning</span> Diagnóstico del Inventario
+                    </div>
+                    <p class="text-sm">{{ aiWasteResult.alert }}</p>
+                </div>
+
+                <h3 class="font-bold text-slate-800 dark:text-slate-200 mb-4 text-lg">💡 Recetas Sugeridas para salvar
+                    inventario:</h3>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div *ngFor="let rec of aiWasteResult.daily_specials; let idx = index"
+                        class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm transition-hover hover:border-emerald-300 dark:hover:border-emerald-700">
+                        <h4 class="font-black text-lg text-slate-900 dark:text-white mb-2">{{ rec.nombre }}</h4>
+                        <p class="text-slate-500 text-sm mb-4 leading-relaxed line-clamp-2" [title]="rec.descripcion">{{
+                            rec.descripcion }}</p>
+
+                        <div class="flex flex-wrap gap-1.5 mb-5">
+                            <span *ngFor="let ing of rec.ingredientes_clave"
+                                class="px-2 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold rounded border border-slate-200 dark:border-slate-600">
+                                {{ ing }}
+                            </span>
+                        </div>
+
+                        <div
+                            class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700 space-y-3">
+                            <div class="flex items-center justify-between gap-4">
+                                <label class="text-xs font-bold text-slate-500">Precio Sugerido ($)</label>
+                                <input [(ngModel)]="rec.precio_sugerido" type="number" step="0.5"
+                                    class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-sm font-bold text-right outline-none focus:border-emerald-500 text-emerald-600">
+                            </div>
+
+                            <div class="flex items-center justify-between gap-4">
+                                <label class="text-xs font-bold text-slate-500 flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">calendar_clock</span>
+                                    Tiempo Activo (días)
+                                </label>
+                                <input [(ngModel)]="recipeCustomTime[idx]" type="number" min="1" max="30"
+                                    class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-sm font-bold text-right outline-none focus:border-emerald-500">
+                            </div>
+
+                            <button (click)="addAiSpecialToMenu(rec, idx)" [disabled]="aiMenuAddingId === idx"
+                                class="w-full mt-2 bg-slate-900 dark:bg-slate-700 text-white hover:bg-slate-800 dark:hover:bg-slate-600 rounded-lg py-2.5 text-sm font-bold transition-all shadow-md active:scale-95 flex items-center justify-center gap-2">
+                                <span *ngIf="aiMenuAddingId === idx"
+                                    class="material-symbols-outlined text-[18px] animate-spin">refresh</span>
+                                <span *ngIf="aiMenuAddingId !== idx"
+                                    class="material-symbols-outlined text-[18px]">add_task</span>
+                                {{ aiMenuAddingId === idx ? 'Agregando...' : 'Añadir al Menú Activo' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div *ngIf="!aiWasteResult.daily_specials || aiWasteResult.daily_specials.length === 0"
+                    class="text-center py-10">
+                    <span class="material-symbols-outlined text-4xl text-slate-300 mb-2">sentiment_satisfied</span>
+                    <p class="font-medium text-slate-500">No hay recomendaciones urgentes.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div *ngIf="showConfirmModal"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] flex justify-center items-center p-4">
+    <div
+        class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in-up">
+        <div class="p-5 flex flex-col items-center text-center">
+            <div
+                class="w-16 h-16 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-500 rounded-full flex items-center justify-center mb-4">
+                <span class="material-symbols-outlined text-3xl">warning</span>
+            </div>
+            <h3 class="font-bold text-lg text-slate-900 dark:text-slate-100 mb-2">
+                {{ confirmModalTitle }}
+            </h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-6">
+                {{ confirmModalMessage }}
+            </p>
+            <div class="flex gap-3 w-full">
+                <button (click)="closeConfirmation()"
+                    class="flex-1 px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 dark:bg-slate-700 dark:text-slate-300 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
+                    Cancelar
+                </button>
+                <button (click)="executeConfirmation()"
+                    class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-md shadow-primary/20 transition-colors">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

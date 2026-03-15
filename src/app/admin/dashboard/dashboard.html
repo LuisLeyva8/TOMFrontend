@@ -1,0 +1,408 @@
+<!-- Loading State -->
+<div *ngIf="isLoading" class="flex justify-center items-center h-screen bg-slate-50 dark:bg-slate-900">
+    <div class="relative w-24 h-24">
+        <div class="absolute inset-0 border-4 border-primary/20 rounded-full"></div>
+        <div class="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary text-3xl animate-pulse">restaurant</span>
+        </div>
+    </div>
+</div>
+
+<!-- Soft loader indicador -->
+<div *ngIf="isBackgroundLoading && !isLoading"
+    class="fixed top-6 right-6 z-[100] bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-xs font-black px-4 py-2.5 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.1)] border border-slate-100 dark:border-slate-700 flex items-center gap-3 animate-slide-in-right">
+    <div class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></div>
+    Sincronizando datos...
+</div>
+
+<!-- Dashboard Content -->
+<div *ngIf="!isLoading && !error" class="px-6 py-8 max-w-[1600px] mx-auto space-y-10 animate-fade-in">
+    
+    <!-- Welcome Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+            <h1 class="text-3xl md:text-5xl font-black text-slate-800 dark:text-white tracking-tight">Panel de Control</h1>
+            <p class="text-slate-500 dark:text-slate-400 font-medium mt-1">Monitoreo en tiempo real de tu restaurante</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="px-5 py-2.5 bg-slate-100/50 dark:bg-slate-800/50 rounded-2xl border border-slate-200/50 dark:border-slate-700/50 shadow-sm flex items-center gap-3">
+                <span class="material-symbols-outlined text-slate-400 text-[20px]">calendar_today</span>
+                <span class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ stats?.timestamp | date:'d \'de\' MMMM \'de\' y' }}</span>
+            </div>
+            <button (click)="loadStats(true)" class="w-12 h-12 bg-slate-800 dark:bg-slate-800 text-white rounded-[1.25rem] shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center border border-slate-700/50">
+                <span class="material-symbols-outlined text-[20px]" [class.animate-spin]="isBackgroundLoading">refresh</span>
+            </button>
+        </div>
+    </div>
+
+
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Ventas Card -->
+        <div class="group bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-700 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden hover:-translate-y-1 transition-all">
+            <div class="absolute -right-8 -top-8 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-700"></div>
+            <div class="relative z-10 flex flex-col gap-4">
+                <div class="flex justify-between items-center">
+                    <span class="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                        <span class="material-symbols-outlined">payments</span>
+                    </span>
+                    <span class="text-[10px] font-black text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded-lg">
+                        {{ stats?.ventas?.total_ordenes || 0 }} Órdenes
+                    </span>
+                </div>
+                <div>
+                    <p class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Ingresos Totales</p>
+                    <h3 class="text-3xl font-black text-slate-800 dark:text-white mt-1">{{ stats?.ventas?.total_ventas || 0 | currency:'MXN' }}</h3>
+                </div>
+                <div class="flex flex-col gap-3 pt-4 border-t border-slate-50 dark:border-slate-700/50">
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-amber-500 dark:text-amber-400">credit_card</span>
+                            <span class="text-slate-500 dark:text-slate-400">Tarjeta</span>
+                        </div>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">{{ stats?.ventas?.total_tarjeta || 0 | currency:'MXN' }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-emerald-500 dark:text-emerald-400">payments</span>
+                            <span class="text-slate-500 dark:text-slate-400">Efectivo</span>
+                        </div>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">{{ stats?.ventas?.total_efectivo || 0 | currency:'MXN' }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-blue-500 dark:text-blue-400">account_balance</span>
+                            <span class="text-slate-500 dark:text-slate-400">Transferencias</span>
+                        </div>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">{{ stats?.ventas?.total_transferencia || 0 | currency:'MXN' }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] text-rose-500 dark:text-rose-400">confirmation_number</span>
+                            <span class="text-slate-500 dark:text-slate-400">Vales</span>
+                        </div>
+                        <span class="font-bold text-slate-700 dark:text-slate-200">{{ stats?.ventas?.total_vales || 0 | currency:'MXN' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pendientes Card -->
+        <div class="group bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-700 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden hover:-translate-y-1 transition-all">
+            <div class="absolute -right-8 -top-8 w-32 h-32 bg-orange-500/5 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-700"></div>
+            <div class="relative z-10 flex flex-col gap-4">
+                <div class="flex justify-between items-center">
+                    <span class="w-12 h-12 bg-orange-500/10 rounded-2xl flex items-center justify-center text-orange-500">
+                        <span class="material-symbols-outlined">pending_actions</span>
+                    </span>
+                    <span class="text-[10px] font-black text-orange-500 bg-orange-50 dark:bg-orange-950/40 px-2 py-1 rounded-lg">
+                        En Proceso
+                    </span>
+                </div>
+                <div>
+                    <p class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Órdenes Pendientes</p>
+                    <h3 class="text-3xl font-black text-slate-800 dark:text-white mt-1">{{ stats?.ordenes_pendientes?.length || 0 }}</h3>
+                </div>
+                <div class="mt-2 h-1 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-orange-500 animate-pulse" [style.width.%]="45"></div>
+                </div>
+                <p class="text-[10px] font-bold text-slate-400 italic">Actualizado hace un momento</p>
+            </div>
+        </div>
+
+        <!-- Meseros Card -->
+        <div class="group bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-700 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden hover:-translate-y-1 transition-all">
+            <div class="absolute -right-8 -top-8 w-32 h-32 bg-sky-500/5 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-700"></div>
+            <div class="relative z-10 flex flex-col gap-4">
+                <div class="flex justify-between items-center">
+                    <span class="w-12 h-12 bg-sky-500/10 rounded-2xl flex items-center justify-center text-sky-500">
+                        <span class="material-symbols-outlined">group</span>
+                    </span>
+                    <span class="text-[10px] font-black text-sky-500 bg-sky-50 dark:bg-sky-950/40 px-2 py-1 rounded-lg">
+                        Equipo
+                    </span>
+                </div>
+                <div>
+                    <p class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Meseros Activos</p>
+                    <h3 class="text-3xl font-black text-slate-800 dark:text-white mt-1">{{ meserosActivosCount }}</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="flex -space-x-2">
+                        <div *ngFor="let m of stats?.meseros?.slice(0,3)" 
+                            class="w-6 h-6 rounded-full border-2 border-white dark:border-slate-800 bg-slate-200 flex items-center justify-center text-[10px] font-black">
+                            {{ m.usuario.charAt(0) }}
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-400">De {{ stats?.meseros?.length || 0 }} en total</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ocupación Card -->
+        <div class="group bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-700 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden hover:-translate-y-1 transition-all">
+            <div class="absolute -right-8 -top-8 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-700"></div>
+            <div class="relative z-10 flex flex-col gap-4">
+                <div class="flex justify-between items-center">
+                    <span class="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center text-emerald-500">
+                        <span class="material-symbols-outlined">table_restaurant</span>
+                    </span>
+                    <span class="text-[10px] font-black text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded-lg">
+                        Local
+                    </span>
+                </div>
+                <div>
+                    <p class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Ocupación Mesas</p>
+                    <div class="flex items-center gap-4 mt-1">
+                        <h3 class="text-3xl font-black text-slate-800 dark:text-white">{{ stats?.mesas?.porcentaje_ocupacion || 0 }}%</h3>
+                        <div class="relative w-10 h-10">
+                            <svg class="w-full h-full transform -rotate-90">
+                                <circle cx="20" cy="20" r="18" fill="transparent" stroke="currentColor" stroke-width="4" class="text-slate-100 dark:text-slate-700"></circle>
+                                <circle cx="20" cy="20" r="18" fill="transparent" stroke="currentColor" stroke-width="4" stroke-linecap="round" 
+                                    class="text-emerald-500 transition-all duration-1000" 
+                                    [attr.stroke-dasharray]="113.1"
+                                    [attr.stroke-dashoffset]="113.1 - (113.1 * (stats?.mesas?.porcentaje_ocupacion || 0) / 100)"></circle>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-[10px] font-bold text-slate-400">
+                    {{ stats?.mesas?.mesas_ocupadas || 0 }} / {{ stats?.mesas?.total_mesas || 0 }} mesas en uso
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Popular Products -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-700 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h3 class="text-xl font-black text-slate-800 dark:text-white">Productos Estrella</h3>
+                    <p class="text-xs font-medium text-slate-500">Los más solicitados del día</p>
+                </div>
+                <span class="material-symbols-outlined text-slate-300">trending_up</span>
+            </div>
+
+            <div class="space-y-6">
+                <div *ngFor="let p of stats?.productos_populares?.slice(0, 5); let i = index">
+                    <div class="flex justify-between items-end mb-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xl font-black text-slate-200 dark:text-slate-700">0{{ i + 1 }}</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-200">{{ p.producto }}</span>
+                        </div>
+                        <span class="text-xs font-black text-slate-900 dark:text-white">{{ p.veces_ordenado }} pedidos</span>
+                    </div>
+                    <div class="h-3 w-full bg-slate-50 dark:bg-slate-900/50 rounded-full overflow-hidden border border-slate-50 dark:border-slate-700">
+                        <div class="h-full transition-all duration-1000 ease-out rounded-full"
+                            [ngClass]="getCategoryColor(i)"
+                            [style.width.%]="(p.veces_ordenado / getMaxPopular()) * 100">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales by Category -->
+        <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-700 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col">
+            <div class="mb-8">
+                <h3 class="text-xl font-black text-slate-800 dark:text-white">Distribución</h3>
+                <p class="text-xs font-medium text-slate-500">Ventas por categoría</p>
+            </div>
+            
+            <div class="flex-1 flex flex-col items-center justify-center gap-8">
+                <div class="relative w-48 h-48 rounded-full flex items-center justify-center shadow-lg"
+                    [style.background]="getDonutGradient()">
+                    <div class="w-32 h-32 bg-white dark:bg-slate-800 rounded-full flex flex-col items-center justify-center border border-slate-100 dark:border-slate-700 shadow-inner">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Total</span>
+                        <span class="text-2xl font-black text-slate-800 dark:text-white">100%</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 w-full">
+                    <div *ngFor="let cat of stats?.ventas_por_categoria?.slice(0, 4); let i = index" class="flex flex-col gap-1">
+                        <div class="flex items-center gap-2">
+                            <div class="w-2.5 h-2.5 rounded-full" [ngClass]="getCategoryColor(i)"></div>
+                            <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate">{{ cat.categoria }}</span>
+                        </div>
+                        <span class="pl-4 text-xs font-black text-slate-800 dark:text-white">
+                            {{ (cat.total_ventas / getTotalCategorySales() * 100) | number:'1.0-0' }}%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Chef Suggestions Section (NUEVO) -->
+    <div *ngIf="chefSuggestions.length > 0" class="col-span-full">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-1.5 h-8 bg-emerald-500 rounded-full shadow-[0_0_15px_rgba(16,185,129,0.4)]"></div>
+            <h2 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Propuestas del Chef</h2>
+            <span class="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-lg border border-emerald-200 dark:border-emerald-800/50">
+                {{ chefSuggestions.length }} Pendientes
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div *ngFor="let s of chefSuggestions" 
+                class="group bg-white dark:bg-slate-800 rounded-[2.5rem] p-6 border border-slate-100 dark:border-slate-700 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] transition-all relative overflow-hidden">
+                
+                <!-- Background Decoration -->
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-emerald-500/5 rounded-full blur-3xl group-hover:bg-emerald-500/10 transition-colors"></div>
+
+                <div class="flex flex-col h-full gap-5">
+                    <div class="flex justify-between items-start">
+                        <div class="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl flex items-center justify-center text-emerald-500 border border-emerald-100 dark:border-emerald-900/30">
+                            <span class="material-symbols-outlined text-3xl">auto_awesome</span>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sugerido</span>
+                            <span class="text-xl font-black text-emerald-600 dark:text-emerald-400">{{ s.precio | currency:'MXN' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <h3 class="text-lg font-black text-slate-800 dark:text-white mb-2 leading-tight">
+                            {{ s.nombre }}
+                        </h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 font-medium line-clamp-2 leading-relaxed italic">
+                            "{{ s.descripcion }}"
+                        </p>
+                    </div>
+
+                    <div class="mt-auto pt-4 flex gap-3">
+                        <button [disabled]="isProcessingSuggestion" (click)="aceptarSugerencia(s.id)"
+                            class="flex-1 h-12 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl text-[11px] font-black uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg shadow-slate-900/10 disabled:opacity-50">
+                            <span class="material-symbols-outlined text-lg">check_circle</span>
+                            Aceptar
+                        </button>
+                        <button [disabled]="isProcessingSuggestion" (click)="rechazarSugerencia(s.id)"
+                            class="w-12 h-12 bg-rose-50 dark:bg-rose-950/20 text-rose-500 rounded-2xl hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center border border-rose-100 dark:border-rose-900/30 disabled:opacity-50">
+                            <span class="material-symbols-outlined">delete</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Orders Table -->
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] border border-slate-100 dark:border-slate-700 shadow-[0_8px_30_rgb(0,0,0,0.04)] overflow-hidden">
+        <div class="p-8 border-b border-slate-50 dark:border-slate-700/50 flex justify-between items-center">
+            <div>
+                <h3 class="text-xl font-black text-slate-800 dark:text-white">Últimos Movimientos</h3>
+                <p class="text-xs font-medium text-slate-500">Actividad reciente de los comensales</p>
+            </div>
+            <a routerLink="/admin/orders" class="px-5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 hover:bg-slate-100 transition-all">
+                Ver Historial
+            </a>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 dark:bg-slate-900/50 text-slate-400 text-[10px] font-black uppercase tracking-widest">
+                        <th class="px-8 py-5">Orden ID</th>
+                        <th class="px-8 py-5">Ubicación</th>
+                        <th class="px-8 py-5">Responsable</th>
+                        <th class="px-8 py-5">Hora</th>
+                        <th class="px-8 py-5">Estatus</th>
+                        <th class="px-8 py-5 text-right">Detalle</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50 dark:divide-slate-700/50">
+                    <tr *ngFor="let o of stats?.ordenes_recientes" class="group hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-all">
+                        <td class="px-8 py-5 font-black text-slate-800 dark:text-white">#{{ o.id }}</td>
+                        <td class="px-8 py-5">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[18px] text-orange-500">table_bar</span>
+                                <span class="text-sm font-bold text-slate-600 dark:text-slate-300">Mesa {{ o.mesa }}</span>
+                            </div>
+                        </td>
+                        <td class="px-8 py-5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-indigo-500/10 dark:bg-indigo-500/20 flex items-center justify-center text-[10px] font-black text-indigo-600 dark:text-indigo-400">
+                                    {{ o.mesero_nombre?.charAt(0) || '?' }}
+                                </div>
+                                <span class="text-sm font-bold text-slate-600 dark:text-slate-300">{{ o.mesero_nombre || 'S/N' }}</span>
+                            </div>
+                        </td>
+                        <td class="px-8 py-5 text-xs font-medium text-slate-500">{{ o.fecha | date:'shortTime' }}</td>
+                        <td class="px-8 py-5">
+                            <span [ngClass]="getEstadoClasses(o.estado)" 
+                                class="inline-flex px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter shadow-sm">
+                                {{ o.estado }}
+                            </span>
+                        </td>
+                        <td class="px-8 py-5 text-right">
+                            <button (click)="verOrden(o.id)" 
+                                class="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-900 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:bg-indigo-500/10 dark:group-hover:bg-indigo-500/20 transition-all flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[20px]">visibility</span>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Order Detail Modal (Mantenido y adaptado) -->
+<div class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[110] flex items-center justify-center p-4 animate-fade-in"
+    *ngIf="showOrderModal">
+    <div class="bg-white dark:bg-slate-800 rounded-[3rem] w-full max-w-xl p-8 shadow-2xl border border-slate-100 dark:border-slate-700 animate-slide-up overflow-hidden">
+        
+        <div class="flex justify-between items-start mb-8">
+            <div class="flex flex-col gap-1">
+                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Comprobante Interno</span>
+                <h3 class="text-3xl font-black text-slate-900 dark:text-white">Orden #{{ selectedOrder?.id }}</h3>
+            </div>
+            <button (click)="cerrarModal()" class="p-3 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-400 hover:text-rose-500 transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <div *ngIf="selectedOrder" class="space-y-6">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Mesa</p>
+                    <p class="text-sm font-bold text-slate-800 dark:text-white">Mesa {{ selectedOrder.mesa }}</p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Mesero</p>
+                    <p class="text-sm font-bold text-slate-800 dark:text-white">{{ selectedOrder.mesero_nombre }}</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-2">Productos</p>
+                <div class="max-h-48 overflow-y-auto pr-2 custom-scrollbar space-y-2">
+                    <div *ngFor="let it of selectedOrder.items" class="flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/30 p-4 rounded-2xl border border-slate-50 dark:border-slate-800/50">
+                        <div class="flex items-center gap-4">
+                            <span class="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center text-xs font-black text-primary border border-slate-100 dark:border-slate-700">
+                                {{ it.cantidad }}
+                            </span>
+                            <span class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ it.nombre }}</span>
+                        </div>
+                        <span class="text-sm font-black text-primary">{{ formatMonto(it.precio * it.cantidad) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-slate-100 dark:border-slate-700 flex flex-col gap-4">
+                <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
+                    <span>Fecha de emisión:</span>
+                    <span>{{ selectedOrder.fecha | date:'medium' }}</span>
+                </div>
+                <div class="flex justify-between items-end bg-primary/5 p-6 rounded-[2rem] border border-primary/10">
+                    <span class="text-[11px] font-black text-primary uppercase tracking-widest leading-none mb-1">Total Pagado</span>
+                    <span class="text-4xl font-black text-primary">{{ formatMonto(selectedOrder.total) }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

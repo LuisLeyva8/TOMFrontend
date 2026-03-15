@@ -1,0 +1,509 @@
+<div class="flex flex-col relative">
+    <!-- Top Header -->
+    <div
+        class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 sticky top-0 bg-background-light dark:bg-background-dark z-10 pt-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-slate-500/10 dark:bg-slate-500/20 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-400">
+                <span class="material-symbols-outlined text-[28px]">settings</span>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Configuración</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Personaliza la información de tu negocio y perfil
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div
+        class="flex items-center gap-4 mb-6 border-b border-slate-200 dark:border-slate-800 overflow-x-auto whitespace-nowrap scrollbar-hide">
+        <button (click)="activeTab = 'negocio'" [class.text-primary]="activeTab === 'negocio'"
+            [class.border-b-2]="activeTab === 'negocio'" [class.border-primary]="activeTab === 'negocio'"
+            class="pb-2 px-4 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]">store</span>
+            Información del Negocio
+        </button>
+        <button (click)="activeTab = 'perfil'" [class.text-primary]="activeTab === 'perfil'"
+            [class.border-b-2]="activeTab === 'perfil'" [class.border-primary]="activeTab === 'perfil'"
+            class="pb-2 px-4 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]">person</span>
+            Perfil del Administrador
+        </button>
+
+        <button (click)="activeTab = 'sonido'" [class.text-primary]="activeTab === 'sonido'"
+            [class.border-b-2]="activeTab === 'sonido'" [class.border-primary]="activeTab === 'sonido'"
+            class="pb-2 px-4 text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px]">volume_up</span>
+            Sonidos y Alertas
+        </button>
+    </div>
+
+
+    <!-- Tab Content: Negocio -->
+    <div *ngIf="activeTab === 'negocio'" class="flex-1 pb-8 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Logo Upload Section -->
+            <div class="lg:col-span-1">
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4 uppercase tracking-wider">Logo
+                        del Negocio</h3>
+                    <div class="flex flex-col items-center gap-4">
+                        <div
+                            class="w-48 h-48 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center overflow-hidden relative group">
+                            <img *ngIf="negocio.logo" [src]="negocio.logo" class="w-full h-full object-contain"
+                                alt="Logo">
+                            <div *ngIf="!negocio.logo" class="text-slate-400 flex flex-col items-center">
+                                <span class="material-symbols-outlined text-4xl">image</span>
+                                <span class="text-xs mt-2">Sin logo</span>
+                            </div>
+                            <div (click)="fileInputLogo.click()"
+                                class="absolute inset-0 bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
+                                <span class="material-symbols-outlined">upload</span>
+                            </div>
+                        </div>
+                        <input #fileInputLogo type="file" (change)="onFileSelected($event, 'logo')" class="hidden"
+                            accept="image/*">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-2">El logo se usara para
+                            algunos reportes</label>
+                        <button (click)="fileInputLogo.click()"
+                            class="w-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 py-2 rounded-xl text-sm font-semibold transition-colors">
+                            Cambiar Logo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Basic Info Section -->
+            <div class="lg:col-span-2 space-y-6">
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Información Básica</h3>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Nombre
+                                Comercial</label>
+                            <input type="text" [(ngModel)]="negocio.nombre"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="Mi Negocio">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Teléfono de
+                                Contacto</label>
+                            <input type="text" [(ngModel)]="negocio.telefono"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="+52 123 456 7890">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Correo
+                                Electrónico</label>
+                            <input type="email" [(ngModel)]="negocio.email"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="contacto@negocio.com">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Horario de
+                                Atención</label>
+                            <input type="text" [(ngModel)]="negocio.horario"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="Lun-Vie 9:00 - 18:00">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Dirección
+                                Física</label>
+                            <input type="text" [(ngModel)]="negocio.direccion"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="Av. Principal #123, Colonia Centro">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-4 mt-2">Flujo de
+                                Asignación de Mesas</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div (click)="negocio.tipo_asignacion_mesas = 'estatica'"
+                                    [class.ring-2]="negocio.tipo_asignacion_mesas === 'estatica'"
+                                    [class.ring-primary]="negocio.tipo_asignacion_mesas === 'estatica'"
+                                    [class.bg-primary/5]="negocio.tipo_asignacion_mesas === 'estatica'"
+                                    class="cursor-pointer border border-slate-200 dark:border-slate-700 rounded-2xl p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-900/50">
+                                    <div class="flex items-center gap-3 mb-2">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400"
+                                            [class.bg-primary/20]="negocio.tipo_asignacion_mesas === 'estatica'"
+                                            [class.text-primary]="negocio.tipo_asignacion_mesas === 'estatica'">
+                                            <span class="material-symbols-outlined text-[20px]">patient_list</span>
+                                        </div>
+                                        <span class="font-bold text-sm text-slate-800 dark:text-slate-100">Asignación
+                                            Estática</span>
+                                        <span *ngIf="negocio.tipo_asignacion_mesas === 'estatica'"
+                                            class="material-symbols-outlined text-primary text-[20px] ml-auto">check_circle</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">El administrador asigna mesas
+                                        fijas a cada mesero desde el panel.</p>
+                                </div>
+
+                                <div (click)="negocio.tipo_asignacion_mesas = 'dinamica'"
+                                    [class.ring-2]="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                    [class.ring-primary]="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                    [class.bg-primary/5]="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                    class="cursor-pointer border border-slate-200 dark:border-slate-700 rounded-2xl p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-900/50">
+                                    <div class="flex items-center gap-3 mb-2">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400"
+                                            [class.bg-primary/20]="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                            [class.text-primary]="negocio.tipo_asignacion_mesas === 'dinamica'">
+                                            <span
+                                                class="material-symbols-outlined text-[20px]">transfer_within_a_station</span>
+                                        </div>
+                                        <span class="font-bold text-sm text-slate-800 dark:text-slate-100">Asignación
+                                            Dinámica</span>
+                                        <span *ngIf="negocio.tipo_asignacion_mesas === 'dinamica'"
+                                            class="material-symbols-outlined text-primary text-[20px] ml-auto">check_circle</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Los meseros seleccionan mesas
+                                        disponibles según lleguen los clientes.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2 flex items-center gap-2">
+                        Redes Sociales
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Facebook</label>
+                            <input type="text" [(ngModel)]="negocio.redes_sociales.facebook"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="facebook.com/minegocio">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Instagram</label>
+                            <input type="text" [(ngModel)]="negocio.redes_sociales.instagram"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="@minegocio">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Twitter / X</label>
+                            <input type="text" [(ngModel)]="negocio.redes_sociales.twitter"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="@minegocio_x">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">WhatsApp</label>
+                            <input type="text" [(ngModel)]="negocio.redes_sociales.whatsapp"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="+521234567890">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div
+            class="mt-8 flex justify-end sticky bottom-0 bg-background-light dark:bg-background-dark py-4 px-6 border-t border-slate-200 dark:border-slate-800 -mx-6">
+            <button (click)="saveNegocio()" [disabled]="isSaving"
+                class="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary/20 flex items-center gap-2">
+                <span *ngIf="isSaving"
+                    class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                {{ isSaving ? 'Guardando...' : 'Guardar Cambios' }}
+            </button>
+        </div>
+    </div>
+
+    <!-- Tab Content: Perfil -->
+    <div *ngIf="activeTab === 'perfil'" class="flex-1 pb-8 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Theme Selection -->
+            <div class="lg:col-span-3">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Apariencia del Sistema
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <button (click)="perfil.tema = 'claro'; themeService.setTheme('claro')"
+                            [class.active]="perfil.tema === 'claro'"
+                            class="theme-card flex flex-col items-center text-center p-8 border border-slate-200 dark:border-slate-700 rounded-3xl transition-all">
+                            <div class="icon-box light">
+                                <span class="material-symbols-outlined text-3xl">light_mode</span>
+                            </div>
+                            <span class="font-bold text-lg text-slate-900 dark:text-slate-100 mb-1">Modo Claro</span>
+                            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-400">Luminoso & Limpio</span>
+                            
+                            <div class="selection-indicator">
+                                <span class="material-symbols-outlined">check</span>
+                            </div>
+                        </button>
+                        
+                        <button (click)="perfil.tema = 'oscuro'; themeService.setTheme('oscuro')"
+                            [class.active]="perfil.tema === 'oscuro'"
+                            class="theme-card flex flex-col items-center text-center p-8 border border-slate-200 dark:border-slate-700 rounded-3xl transition-all">
+                            <div class="icon-box dark">
+                                <span class="material-symbols-outlined text-3xl">dark_mode</span>
+                            </div>
+                            <span class="font-bold text-lg text-slate-900 dark:text-slate-100 mb-1">Modo Oscuro</span>
+                            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-400">Elegante & Suave</span>
+
+                            <div class="selection-indicator">
+                                <span class="material-symbols-outlined">check</span>
+                            </div>
+                        </button>
+
+                        <button (click)="perfil.tema = 'sistema'; themeService.setTheme('sistema')"
+                            [class.active]="perfil.tema === 'sistema'"
+                            class="theme-card flex flex-col items-center text-center p-8 border border-slate-200 dark:border-slate-700 rounded-3xl transition-all">
+                            <div class="icon-box system">
+                                <span class="material-symbols-outlined text-3xl">desktop_windows</span>
+                            </div>
+                            <span class="font-bold text-lg text-slate-900 dark:text-slate-100 mb-1">Sistema</span>
+                            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-400">Automático</span>
+
+                            <div class="selection-indicator">
+                                <span class="material-symbols-outlined">check</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Icon Preview Section (Added for visualization) -->
+                    <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-700">
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Vista Previa: Iconos de Asignación</h4>
+                        <div class="flex flex-wrap gap-4">
+                            <div class="flex-1 min-w-[200px] flex items-center gap-3 p-3 rounded-2xl border border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
+                                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-600 dark:text-slate-400">
+                                    <span class="material-symbols-outlined text-[24px]">patient_list</span>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Asignación Estática</span>
+                                    <span class="text-[10px] text-slate-400 font-medium">Modo {{ perfil.tema | titlecase }}</span>
+                                </div>
+                            </div>
+                            <div class="flex-1 min-w-[200px] flex items-center gap-3 p-3 rounded-2xl border border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
+                                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-slate-600 dark:text-slate-400">
+                                    <span class="material-symbols-outlined text-[24px]">transfer_within_a_station</span>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Asignación Dinámica</span>
+                                    <span class="text-[10px] text-slate-400 font-medium">Modo {{ perfil.tema | titlecase }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Picture Upload -->
+            <div class="lg:col-span-1">
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 flex flex-col items-center">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider self-start">
+                        Foto de Perfil</h3>
+                    <div (click)="fileInputPerfil.click()"
+                        class="w-40 h-40 rounded-full bg-slate-50 dark:bg-slate-900 border-4 border-slate-100 dark:border-slate-700 shadow-xl overflow-hidden mb-4 relative group cursor-pointer">
+                        <img *ngIf="perfil.foto_perfil" [src]="perfil.foto_perfil" class="w-full h-full object-cover"
+                            alt="Perfil">
+                        <div *ngIf="!perfil.foto_perfil"
+                            class="w-full h-full flex items-center justify-center text-slate-400">
+                            <span class="material-symbols-outlined text-[64px]">account_circle</span>
+                        </div>
+                        <div
+                            class="absolute inset-0 bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center">
+                            <span class="material-symbols-outlined">camera_enhance</span>
+                            <span class="text-[10px] font-bold">Cambiar Foto</span>
+                        </div>
+                    </div>
+                    <input #fileInputPerfil type="file" (change)="onFileSelected($event, 'perfil')" class="hidden"
+                        accept="image/*">
+                    <p class="text-xs text-slate-500 text-center px-4">Haz clic para subir una foto nueva. Tamaño
+                        recomendado: 400x400px</p>
+                </div>
+            </div>
+
+            <!-- User Settings Form -->
+            <div class="lg:col-span-2 space-y-6">
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Datos del Usuario</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Nombre Completo</label>
+                            <input type="text" [(ngModel)]="perfil.nombre"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="Administrador Principal">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Correo
+                                Electrónico</label>
+                            <input type="email" [(ngModel)]="perfil.email"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="admin@sistema.com">
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3
+                        class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Seguridad (Opcional)</h3>
+                    <p class="text-xs text-slate-400 mb-6 font-medium">Completa estos campos solo si deseas cambiar tu
+                        contraseña actual.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Nueva
+                                Contraseña</label>
+                            <input type="password" [(ngModel)]="perfil.password"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="••••••••">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Confirmar
+                                Contraseña</label>
+                            <input type="password" [(ngModel)]="perfil.password_confirmation"
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 text-sm font-medium transition-all"
+                                placeholder="••••••••">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div
+            class="mt-8 flex justify-end sticky bottom-0 bg-background-light dark:bg-background-dark py-4 px-6 border-t border-slate-200 dark:border-slate-800 -mx-6">
+            <button (click)="savePerfil()" [disabled]="isSaving"
+                class="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-primary/20 flex items-center gap-2">
+                <span *ngIf="isSaving"
+                    class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                {{ isSaving ? 'Guardando...' : 'Actualizar Perfil' }}
+            </button>
+        </div>
+    </div>
+
+    <!-- Tab Content: Sonido -->
+    <div *ngIf="activeTab === 'sonido'" class="flex-1 pb-8 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Global Sound Settings -->
+            <div class="lg:col-span-1">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Configuración Global
+                    </h3>
+                    
+                    <div class="flex flex-col gap-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="text-sm font-bold text-slate-700 dark:text-slate-200">Activar Sonidos</span>
+                                <span class="text-xs text-slate-400">Habilitar efectos de audio</span>
+                            </div>
+                            <button (click)="updateSoundSetting('enabled', !soundSettings().enabled)" 
+                                [class.bg-orange-500]="soundSettings().enabled"
+                                [class.bg-slate-200]="!soundSettings().enabled"
+                                [class.dark:bg-slate-700]="!soundSettings().enabled"
+                                class="w-12 h-6 rounded-full relative transition-all duration-300 toggle-switch">
+                                <div [class.translate-x-6]="soundSettings().enabled"
+                                    [class.translate-x-1]="!soundSettings().enabled"
+                                    class="w-4 h-4 bg-white rounded-full absolute top-1 transition-transform toggle-dot"></div>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="text-sm font-bold text-slate-700 dark:text-slate-200">Usar Beeps (Sintético)</span>
+                                <span class="text-xs text-slate-400">Sin necesidad de archivos</span>
+                            </div>
+                            <button (click)="updateSoundSetting('useSynthetic', !soundSettings().useSynthetic)" 
+                                [class.bg-orange-500]="soundSettings().useSynthetic"
+                                [class.bg-slate-200]="!soundSettings().useSynthetic"
+                                [class.dark:bg-slate-700]="!soundSettings().useSynthetic"
+                                class="w-12 h-6 rounded-full relative transition-all duration-300 toggle-switch">
+                                <div [class.translate-x-6]="soundSettings().useSynthetic"
+                                    [class.translate-x-1]="!soundSettings().useSynthetic"
+                                    class="w-4 h-4 bg-white rounded-full absolute top-1 transition-transform toggle-dot"></div>
+                            </button>
+                        </div>
+
+
+                        <div class="flex flex-col gap-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-500 uppercase">Volumen General</span>
+                                <span class="text-xs font-bold text-orange-600 dark:text-orange-400">{{ (soundSettings().volume * 100).toFixed(0) }}%</span>
+                            </div>
+                            <input type="range" min="0" max="1" step="0.1" 
+                                [ngModel]="soundSettings().volume"
+                                (ngModelChange)="updateSoundSetting('volume', $event)"
+                                class="premium-range">
+                        </div>
+                        
+                        <div class="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800">
+                            <p class="text-[10px] text-blue-600 dark:text-blue-400 font-medium leading-relaxed">
+                                <span class="material-symbols-outlined text-[14px] align-middle mr-1">info</span>
+                                Los sonidos se reproducirán automáticamente cuando ocurran eventos importantes en el sistema.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Specific Settings -->
+            <div class="lg:col-span-2">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-6 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">
+                        Asignación de Sonidos por Evento
+                    </h3>
+                    
+                    <div class="flex flex-col divide-y divide-slate-100 dark:divide-slate-700">
+                        <div *ngFor="let item of eventLabels | keyvalue" class="py-4 first:pt-0 last:pb-0">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div class="flex flex-col">
+                                    <span class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ item.value }}</span>
+                                    <span class="text-[10px] text-slate-400 font-mono">{{ item.key }}</span>
+                                </div>
+                                
+                                <div class="flex items-center gap-3">
+                                    <span *ngIf="soundSettings().customSounds[item.key]" class="text-[10px] text-green-500 font-bold flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                                        Personalizado
+                                    </span>
+
+                                    <div class="relative group/upload">
+                                        <input #fileInput type="file" (change)="onSoundFileSelected($event, item.key)" accept="audio/*" class="hidden">
+                                        <button (click)="fileInput.click()" 
+                                            class="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-primary transition-colors text-slate-500 hover:text-primary">
+                                            <span class="material-symbols-outlined text-[18px]">upload</span>
+                                        </button>
+                                        <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-[10px] rounded opacity-0 group-hover/upload:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                                            Subir Sonido
+                                        </div>
+                                    </div>
+
+                                    <button (click)="testSound(item.key)"
+
+                                        class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-primary hover:text-white transition-all flex items-center justify-center group">
+                                        <span class="material-symbols-outlined text-[20px]">play_arrow</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Content: Mesas -->
+
+    <div *ngIf="activeTab === 'mesas'" class="flex-1 pb-8 animate-fade-in">
+        <!-- Placeholder for table management component or inline CRUD -->
+        <app-gestion-mesas></app-gestion-mesas>
+    </div>
+</div>
