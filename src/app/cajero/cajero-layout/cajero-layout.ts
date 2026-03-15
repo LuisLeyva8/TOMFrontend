@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
+import { Component, OnInit, HostListener, ElementRef, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../auth/auth';
 import { ThemeService, Theme } from '../../shared/services/theme.service';
@@ -14,7 +14,11 @@ export class CajeroLayout implements OnInit {
     userName = '';
     userInitials = 'C';
     isUserMenuOpen = false;
+    isNotificationsOpen = signal(false);
     imageError = false;
+
+    notifications: any;
+    history: any;
 
     get userPhoto(): string | null {
         return localStorage.getItem('user_photo');
@@ -32,7 +36,10 @@ export class CajeroLayout implements OnInit {
         private eRef: ElementRef,
         public themeService: ThemeService,
         private notificationService: NotificationService
-    ) { }
+    ) { 
+        this.notifications = this.notificationService.currentNotifications;
+        this.history = this.notificationService.notificationHistory;
+    }
 
     @HostListener('document:click', ['$event'])
     clickout(event: any) {
@@ -45,6 +52,19 @@ export class CajeroLayout implements OnInit {
         const name = localStorage.getItem('user_name') || 'Cajero';
         this.userName = name;
         this.userInitials = name.substring(0, 1).toUpperCase();
+    }
+
+    toggleNotifications() {
+        this.isNotificationsOpen.update(v => !v);
+    }
+
+    clearAll() {
+        this.notificationService.clearHistory();
+    }
+
+    deleteNotification(id: number, event: Event) {
+        event.stopPropagation();
+        this.notificationService.removeHistoryItem(id);
     }
 
     saveTheme(): void {
