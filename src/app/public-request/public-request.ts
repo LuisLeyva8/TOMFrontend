@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CustomerRequestService } from '../shared/services/customer-request.service';
 import { MenuService, BusinessInfo } from '../shared/services/menu.service';
+import { ThemeService, Theme } from '../shared/services/theme.service';
 
 @Component({
   selector: 'app-public-request',
@@ -30,13 +31,27 @@ export class PublicRequest implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private requestService: CustomerRequestService,
-    private menuService: MenuService
+    private menuService: MenuService,
+    public themeService: ThemeService
   ) { }
 
   ngOnInit(): void {
+    this.initTheme();
     this.token = this.route.snapshot.paramMap.get('token') || '';
     this.loadRestaurantInfo();
     this.loadTokenInfo();
+  }
+
+  initTheme() {
+    const savedTheme = localStorage.getItem('user_theme') as Theme;
+    if (!savedTheme) {
+      // Por defecto modo claro para clientes externos
+      this.themeService.setTheme('claro');
+    }
+  }
+
+  setTheme(theme: Theme) {
+    this.themeService.setTheme(theme);
   }
 
   loadRestaurantInfo() {

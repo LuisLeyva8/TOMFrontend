@@ -1,82 +1,147 @@
-<div class="public-request-container">
-  <div class="header" *ngIf="restaurantInfo">
-      <img [src]="restaurantInfo.logo || 'assets/images/logo.png'" alt="Logo" class="logo">
-      <h1>{{ restaurantInfo.name }}</h1>
-      <div class="info-badges">
-          <p class="waiter-badge">Mesero: <span>{{ waiterName }}</span></p>
-          <p class="table-badge" *ngIf="isTableToken">Mesa: <span>{{ tableNumber }}</span></p>
-      </div>
+<div class="public-request-container animate-fade-in">
+  <!-- Top Bar with Theme Toggle -->
+  <div class="top-bar">
+    <div class="theme-toggle-group">
+      <button (click)="setTheme('claro')" [class.active]="themeService.currentTheme() === 'claro'" title="Modo Claro">
+        <span class="material-symbols-outlined">light_mode</span>
+      </button>
+      <button (click)="setTheme('oscuro')" [class.active]="themeService.currentTheme() === 'oscuro'"
+        title="Modo Oscuro">
+        <span class="material-symbols-outlined">dark_mode</span>
+      </button>
+      <button (click)="setTheme('sistema')" [class.active]="themeService.currentTheme() === 'sistema'"
+        title="Modo Sistema">
+        <span class="material-symbols-outlined">desktop_windows</span>
+      </button>
+    </div>
   </div>
 
-  <div class="content">
-      <div class="welcome-card" *ngIf="!loadingInfo">
-          <h2>¡Hola! 👋</h2>
-          <p *ngIf="isTableToken">Estás en la <b>Mesa {{ tableNumber }}</b>. ¿En qué podemos ayudarte?</p>
-          <p *ngIf="!isTableToken">Bienvenido. Selecciona una opción para ser atendido.</p>
+  <div class="header-section" *ngIf="restaurantInfo">
+    <div class="logo-wrapper">
+      <img [src]="restaurantInfo.logo || 'assets/images/logo.png'" alt="Logo" class="logo animate-pulse-subtle">
+    </div>
+    <h1 class="font-display">{{ restaurantInfo.name }}</h1>
+    <div class="info-badges">
+      <div class="badge waiter">
+        <span class="material-symbols-outlined">person</span>
+        <span>{{ waiterName }}</span>
       </div>
-
-      <div class="loading-state" *ngIf="loadingInfo">
-          <div class="spinner"></div>
-          <p>Identificando mesa...</p>
+      <div class="badge table" *ngIf="isTableToken">
+        <span class="material-symbols-outlined">table_restaurant</span>
+        <span>Mesa {{ tableNumber }}</span>
       </div>
-
-      <!-- Table Selection (Only if not a fixed table QR) -->
-      <div class="table-selection-card" *ngIf="!isTableToken && !loadingInfo">
-          <label for="tableSelect">¿En qué mesa estás?</label>
-          <div class="select-wrapper">
-              <select id="tableSelect" [(ngModel)]="selectedTableId" class="custom-select">
-                  <option [ngValue]="null">Seleccionar mesa...</option>
-                  <option *ngFor="let table of tables" [ngValue]="table.id">Mesa {{ table.numero }}</option>
-              </select>
-              <div *ngIf="loadingTables" class="mini-spinner"></div>
-          </div>
-          <p class="hint">Es necesario para saber a dónde llevar tu solicitud.</p>
-      </div>
-
-      <div class="button-grid">
-          <button class="request-btn account" (click)="sendRequest('account', 'Pedir la cuenta', '🧾')">
-              <span class="icon">🧾</span>
-              <span class="label">Pedir la cuenta</span>
-          </button>
-          <button class="request-btn order" (click)="sendRequest('order', 'Tomar mi orden', '🍽')">
-              <span class="icon">🍽</span>
-              <span class="label">Tomar mi orden</span>
-          </button>
-          <button class="request-btn more" (click)="sendRequest('more', 'Pedir algo más', '🍹')">
-              <span class="icon">🍹</span>
-              <span class="label">Pedir algo más</span>
-          </button>
-          <button class="request-btn napkins" (click)="sendRequest('napkins', 'Pedir servilletas', '🧻')">
-              <span class="icon">🧻</span>
-              <span class="label">Pedir servilletas</span>
-          </button>
-          <button class="request-btn condiments" (click)="sendRequest('condiments', 'Pedir condimentos', '🧂')">
-              <span class="icon">🧂</span>
-              <span class="label">Pedir condimentos</span>
-          </button>
-          <button class="request-btn call" (click)="sendRequest('call', 'Llamar al mesero', '🔔')">
-              <span class="icon">🔔</span>
-              <span class="label">Llamar mesero</span>
-          </button>
-      </div>
-
-      <div class="custom-message-section">
-          <h3>Mensaje personalizado</h3>
-          <div class="input-group">
-            <textarea [(ngModel)]="customMessage" placeholder="Ej: ¿Me traen otra servilleta?" rows="3"></textarea>
-            <button class="send-custom-btn" [disabled]="!customMessage.trim() || sending" (click)="sendCustomRequest()">
-                <span *ngIf="!sending">Enviar mensaje</span>
-                <span *ngIf="sending" class="spinner"></span>
-            </button>
-          </div>
-      </div>
+    </div>
   </div>
 
-  <div class="footer">
-      <p>ServiCore POS &copy; 2024</p>
+  <div class="main-content">
+    <!-- Welcome Card -->
+    <div class="premium-card welcome-card" *ngIf="!loadingInfo">
+      <div class="welcome-icon">👋</div>
+      <div class="welcome-text">
+        <h2>¡Bienvenido!</h2>
+        <p *ngIf="isTableToken">Estás en la <b>Mesa {{ tableNumber }}</b>. ¿En qué podemos ayudarte hoy?</p>
+        <p *ngIf="!isTableToken">Por favor, selecciona una opción para recibir atención inmediata.</p>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div class="premium-card loading-card" *ngIf="loadingInfo">
+      <div class="premium-spinner"></div>
+      <p>Identificando mesa...</p>
+    </div>
+
+    <!-- Table Selection (Generic QR) -->
+    <div class="premium-card selection-card animate-slide-up" *ngIf="!isTableToken && !loadingInfo">
+      <label for="tableSelect">
+        <span class="material-symbols-outlined">pin_drop</span>
+        ¿En qué mesa te encuentras?
+      </label>
+      <div class="select-container">
+        <select id="tableSelect" [(ngModel)]="selectedTableId" class="premium-select">
+          <option [ngValue]="null">Selecciona tu mesa...</option>
+          <option *ngFor="let table of tables" [ngValue]="table.id">Mesa {{ table.numero }}</option>
+        </select>
+        <span class="material-symbols-outlined select-chevron">expand_more</span>
+        <div *ngIf="loadingTables" class="select-spinner"></div>
+      </div>
+      <p class="helper-text text-muted">Necesitamos saber tu mesa para atenderte correctamente.</p>
+    </div>
+
+    <!-- Main Actions Grid -->
+    <div class="actions-grid">
+      <button class="action-card account" (click)="sendRequest('account', 'Pedir la cuenta', '🧾')"
+        [disabled]="sending">
+        <div class="action-icon">
+          <span class="material-symbols-outlined icon-size">payments</span>
+        </div>
+        <span class="action-label">Pedir la cuenta</span>
+      </button>
+
+      <button class="action-card order" (click)="sendRequest('order', 'Tomar mi orden', '🍽')" [disabled]="sending">
+        <div class="action-icon">
+          <span class="material-symbols-outlined icon-size">restaurant</span>
+        </div>
+        <span class="action-label">Tomar mi orden</span>
+      </button>
+
+      <button class="action-card more" (click)="sendRequest('more', 'Pedir algo más', '🍹')" [disabled]="sending">
+        <div class="action-icon">
+          <span class="material-symbols-outlined icon-size">local_bar</span>
+        </div>
+        <span class="action-label">Pedir algo más</span>
+      </button>
+
+      <button class="action-card napkins" (click)="sendRequest('napkins', 'Pedir servilletas', '🧻')"
+        [disabled]="sending">
+        <div class="action-icon">
+          <span class="material-symbols-outlined icon-size">layers</span>
+        </div>
+        <span class="action-label">Servilletas</span>
+      </button>
+
+      <button class="action-card condiments" (click)="sendRequest('condiments', 'Pedir condimentos', '🧂')"
+        [disabled]="sending">
+        <div class="action-icon">
+          <span class="material-symbols-outlined icon-size">flatware</span>
+        </div>
+        <span class="action-label">Condimentos</span>
+      </button>
+
+      <button class="action-card call" (click)="sendRequest('call', 'Llamar al mesero', '🔔')" [disabled]="sending">
+        <div class="action-icon">
+          <span class="material-symbols-outlined icon-size">notifications_active</span>
+        </div>
+        <span class="action-label">Llamar mesero</span>
+      </button>
+    </div>
+
+    <!-- Custom Message Section -->
+    <div class="premium-card custom-message-card animate-slide-up">
+      <h3 class="font-display">
+        <span class="material-symbols-outlined">chat_bubble</span>
+        Mensaje personalizado
+      </h3>
+      <div class="textarea-wrapper">
+        <textarea [(ngModel)]="customMessage" placeholder="Ej: ¿Podrían traernos un vaso con hielo?"
+          rows="3"></textarea>
+      </div>
+      <button class="premium-send-btn" [disabled]="!customMessage.trim() || sending" (click)="sendCustomRequest()">
+        <span *ngIf="!sending">Enviar mensaje</span>
+        <span *ngIf="sending" class="material-symbols-outlined animate-spin">progress_activity</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="footer-section">
+    <p>ServiCore</p>
+    <p class="copyright">&copy; 2026</p>
   </div>
 </div>
 
-<div class="notification-toast" [class.show]="showToast" [class.error]="isError">
-    {{ toastMessage }}
+<!-- Premium Toast Notification -->
+<div class="premium-toast" [class.show]="showToast" [class.error]="isError">
+  <div class="toast-content">
+    <span class="material-symbols-outlined">{{ isError ? 'error' : 'check_circle' }}</span>
+    <p>{{ toastMessage }}</p>
+  </div>
 </div>
