@@ -341,12 +341,16 @@ export class Products implements OnInit {
                     return;
                 }
 
+                // Collect current recipe names to avoid repeating them
+                const currentRecipeNames = this.aiWasteResult?.daily_specials?.map(s => s.nombre) || [];
+
                 this.aiService.getWasteAlerts({
                     expiring_items,
                     all_inventory,
                     business_type: environment.business.type,
-                    restaurant_cuisine: environment.business.cuisine
-                }).subscribe({
+                    restaurant_cuisine: environment.business.cuisine,
+                    exclude_names: currentRecipeNames
+                }, true).subscribe({
                     next: (r) => {
                         this.aiWasteResult = r;
                         this.aiWasteLoading = false;

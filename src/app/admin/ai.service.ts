@@ -80,6 +80,7 @@ export interface WasteAlertRequest {
     all_inventory?: InventoryItem[];
     business_type?: string;
     restaurant_cuisine?: string;
+    exclude_names?: string[];
 }
 
 export interface WasteAlertResponse {
