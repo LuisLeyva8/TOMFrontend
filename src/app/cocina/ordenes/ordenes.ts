@@ -25,6 +25,7 @@ export class Ordenes implements OnInit, OnDestroy {
   aiWasteLoading = false;
   aiWasteResult: WasteAlertResponse | null = null;
   aiMenuAddingId: number | null = null;
+  shownRecipeNames: string[] = [];
 
   // Modals
   showRechazarModal = false;
@@ -71,8 +72,19 @@ export class Ordenes implements OnInit, OnDestroy {
     this.triggerAIWasteAlerts();
   }
 
-  triggerAIWasteAlerts() {
+  triggerAIWasteAlerts(force: boolean = false) {
     if (!this.aiService.wasteEnabled) return;
+
+    if (force && this.aiWasteResult) {
+      // Collect current names to avoid duplication in the next request
+      const currentNames = this.aiWasteResult.daily_specials.map(s => s.nombre);
+      currentNames.forEach(n => {
+        if (!this.shownRecipeNames.includes(n)) {
+          this.shownRecipeNames.push(n);
+        }
+      });
+    }
+
     this.aiWasteLoading = true;
 
     this.inventarioService.getItems().subscribe(res => {
@@ -86,23 +98,35 @@ export class Ordenes implements OnInit, OnDestroy {
 
         const expiring_items = res.items
           .filter(i => i.cantidad <= i.stock_minimo)
-          .slice(0, 3)
+          .slice(0, 10)
           .map(i => ({
             name: i.nombre,
             expiry_days: Math.floor(Math.random() * 5) + 1,
             quantity: `${i.cantidad} ${i.unidad_medida || 'unidades'}`
           }));
 
-        if (expiring_items.length === 0) return;
+        if (expiring_items.length === 0) {
+          this.aiWasteLoading = false;
+          return;
+        }
 
         this.aiService.getWasteAlerts({
           expiring_items,
           all_inventory,
           business_type: environment.business.type,
-          restaurant_cuisine: environment.business.cuisine
-        }).subscribe({
+          restaurant_cuisine: environment.business.cuisine,
+          exclude_names: this.shownRecipeNames
+        }, force).subscribe({
           next: (res) => {
-            this.aiWasteResult = res;
+            if (force && this.aiWasteResult) {
+              // Replace with new ones for better "variety" feel, but keep exclusion list growing
+              this.aiWasteResult = {
+                ...res,
+                daily_specials: res.daily_specials
+              };
+            } else {
+              this.aiWasteResult = res;
+            }
             this.aiWasteLoading = false;
             this.cdr.detectChanges();
           },
