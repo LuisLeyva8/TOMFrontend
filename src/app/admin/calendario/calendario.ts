@@ -39,12 +39,16 @@ export class Calendario implements OnInit, OnDestroy {
     isSaving = false;
     editingId: number | null = null;
 
+    // ── Filtros ──────────────────────────────────────────────────
+    searchQuery: string = '';
+
     form = {
         nombre_cliente: '',
         fecha: this.selectedDate,
         hora: '20:00',
         mesa_id: null as number | null,
-        personas: 2
+        personas: 2,
+        duration_hours: 2
     };
 
     // ── Confirm modal ─────────────────────────────────────────────
@@ -176,14 +180,15 @@ export class Calendario implements OnInit, OnDestroy {
 
             // Determinar el fin del bloqueo para esta reserva
             let bloqueaHasta = '23:59';
-            if (r.hora_salida) {
+            if (r.hora_fin) {
+                bloqueaHasta = r.hora_fin.slice(0, 5);
+            } else if (r.hora_salida) {
                 // Si ya se fue, solo bloqueamos hasta su hora de salida real
                 const parts = r.hora_salida.split(' ');
                 bloqueaHasta = (parts.length > 1) ? parts[1].slice(0, 5) : parts[0].slice(0, 5);
             } else {
-                // Si no se ha ido, bloqueamos hasta el final del día por defecto
-                // (aplica para 'pendiente' y 'completada' sin hora_salida)
-                bloqueaHasta = '23:59';
+                // Si no se ha ido y no tiene hora_fin, bloqueamos por 2 horas por defecto
+                bloqueaHasta = this.addHours(startHora, 2);
             }
 
             if (this.disponibilidad[r.mesa_id]) {
@@ -248,7 +253,8 @@ export class Calendario implements OnInit, OnDestroy {
             fecha: this.selectedDate,
             hora: hora || '20:00',
             mesa_id: mesaId || null,
-            personas: 2
+            personas: 2,
+            duration_hours: 2
         };
         this.showModal = true;
     }
@@ -261,7 +267,8 @@ export class Calendario implements OnInit, OnDestroy {
             fecha: res.fecha,
             hora: res.hora.slice(0, 5),
             mesa_id: res.mesa_id,
-            personas: res.personas
+            personas: res.personas,
+            duration_hours: this.getDurationHours(res)
         };
         this.showModal = true;
     }
@@ -286,10 +293,10 @@ export class Calendario implements OnInit, OnDestroy {
 
         this.isSaving = true;
 
-        // Regla: Bloquear hasta el final del día por defecto
+        // Regla: Bloquear por la duración seleccionada
         const payload = {
             ...this.form,
-            hora_fin: '23:59'
+            hora_fin: this.addHours(this.form.hora, this.form.duration_hours)
         };
 
         if (this.isEditing && this.editingId) {
@@ -407,7 +414,40 @@ export class Calendario implements OnInit, OnDestroy {
 
     // ── Stats del día ─────────────────────────────────────────────
     get reservacionesHoy(): Reservacion[] {
-        return this.reservaciones.filter(r => r.estado !== 'cancelada' && r.estado !== 'no_show');
+        let list = this.reservaciones.filter(r => r.estado !== 'cancelada' && r.estado !== 'no_show');
+        if (this.searchQuery) {
+            const q = this.searchQuery.toLowerCase();
+            list = list.filter(r => 
+                r.nombre_cliente.toLowerCase().includes(q) || 
+                r.numero_mesa.toString().includes(q)
+            );
+        }
+        return list;
+    }
+
+    getSlotType(mesaId: number, hora: string): string {
+        const r = this.getReserva(mesaId, hora);
+        if (!r) return '';
+
+        const start = r.hora.slice(0, 5);
+        
+        // Determinar fin (mismo que en buildDisponibilidad)
+        let end = '23:59';
+        if (r.hora_fin) end = r.hora_fin.slice(0, 5);
+        else if (r.hora_salida) {
+            const parts = r.hora_salida.split(' ');
+            end = (parts.length > 1) ? parts[1].slice(0, 5) : parts[0].slice(0, 5);
+        } else end = this.addHours(start, 2);
+
+        const slotEnd = this.add30Mins(hora);
+
+        const isStart = (start === hora);
+        const isEnd = (end === slotEnd) || (end > hora && end < slotEnd);
+
+        if (isStart && isEnd) return 'single';
+        if (isStart) return 'start';
+        if (isEnd) return 'end';
+        return 'middle';
     }
 
     get pendientes(): number {
@@ -443,5 +483,13 @@ export class Calendario implements OnInit, OnDestroy {
             this.successMsg = '';
             this.cdr.detectChanges();
         }, 3500);
+    }
+
+    getDurationHours(res: Reservacion): number {
+        if (!res.hora_fin) return 2;
+        const [h1, m1] = res.hora.split(':').map(Number);
+        const [h2, m2] = res.hora_fin.split(':').map(Number);
+        const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+        return Math.max(1, Math.round(diff / 60 * 2) / 2); // Redondear a .5
     }
 }

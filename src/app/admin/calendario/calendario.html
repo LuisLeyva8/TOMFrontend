@@ -92,18 +92,29 @@
 
                 <!-- Leyenda -->
                 <div
-                    class="flex items-center gap-6 px-4 py-3 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
+                    class="flex items-center gap-4 px-4 py-3 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 overflow-x-auto">
                     <span
-                        class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Leyenda:</span>
-                    <span class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                        <span class="w-4 h-4 rounded border-2 border-green-400 bg-green-100"></span> Disponible
-                    </span>
-                    <span class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                        <span class="w-4 h-4 rounded border-2 border-red-400 bg-red-100"></span> Reservada
-                    </span>
-                    <span class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                        <span class="w-4 h-4 rounded border-2 border-slate-400 bg-slate-200"></span> Ocupada
-                    </span>
+                        class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mr-2">Leyenda:</span>
+                    
+                    <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-green-500/10 border border-green-500/20">
+                        <span class="material-symbols-outlined text-green-500 text-[16px]">add</span>
+                        <span class="text-[11px] font-bold text-green-600 dark:text-green-400">Disponible</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                        <span class="material-symbols-outlined text-amber-500 text-[16px]">event_upcoming</span>
+                        <span class="text-[11px] font-bold text-amber-600 dark:text-amber-400">Reservada</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                        <span class="material-symbols-outlined text-blue-500 text-[16px]">sensor_occupied</span>
+                        <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">Confirmada</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-500/10 border border-red-500/20">
+                        <span class="material-symbols-outlined text-red-500 text-[16px]">radio_button_checked</span>
+                        <span class="text-[11px] font-bold text-red-600 dark:text-red-400">Ocupada</span>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -136,68 +147,100 @@
                                 </td>
                                 <!-- Celda por mesa -->
                                 <td *ngFor="let mesa of mesas"
-                                    class="p-1.5 text-center border-r border-slate-100 dark:border-slate-700 last:border-r-0 transition-all"
+                                    class="p-0 text-center border-r border-slate-100 dark:border-slate-700 last:border-r-0 transition-all h-[44px]"
                                     [ngClass]="{
-                                        'bg-green-50 hover:bg-green-100 cursor-pointer dark:bg-green-900/10 dark:hover:bg-green-900/20': !isPastDate && isCellAvailable(mesa.id, hora) && mesa.estado !== 'ocupada',
+                                        'bg-green-50/30 hover:bg-green-100/50 cursor-pointer dark:bg-green-900/5 dark:hover:bg-green-900/10': !isPastDate && isCellAvailable(mesa.id, hora) && mesa.estado !== 'ocupada',
                                         'bg-slate-50 dark:bg-slate-800/50 cursor-not-allowed': isPastDate && isCellAvailable(mesa.id, hora),
-                                        'bg-amber-50 dark:bg-amber-900/10 border-l-2 border-amber-400': !isCellAvailable(mesa.id, hora) && getReserva(mesa.id, hora)?.estado === 'pendiente',
-                                        'bg-slate-100 dark:bg-slate-700/40 border-l-2 border-slate-400': !isCellAvailable(mesa.id, hora) && getReserva(mesa.id, hora)?.estado === 'completada',
-                                        'bg-slate-100 dark:bg-slate-700/30 cursor-not-allowed': !isPastDate && mesa.estado === 'ocupada' && isCellAvailable(mesa.id, hora)
+                                        'bg-slate-100/30 dark:bg-slate-700/20 cursor-not-allowed': !isPastDate && mesa.estado === 'ocupada' && isCellAvailable(mesa.id, hora)
                                     }"
                                     (click)="!isPastDate && isCellAvailable(mesa.id, hora) && mesa.estado !== 'ocupada' && onCellClick(mesa, hora)">
 
-                                    <!-- Disponible -->
-                                    <ng-container
-                                        *ngIf="!isPastDate && isCellAvailable(mesa.id, hora) && mesa.estado !== 'ocupada'">
-                                        <span
-                                            class="material-symbols-outlined text-green-400 text-[18px] block">add_circle</span>
-                                    </ng-container>
+                                    <div class="relative w-full h-full flex items-center justify-center">
+                                        <!-- Disponible -->
+                                        <ng-container
+                                            *ngIf="!isPastDate && isCellAvailable(mesa.id, hora) && mesa.estado !== 'ocupada'">
+                                            <span
+                                                class="material-symbols-outlined text-green-500 text-[20px] opacity-60 group-hover:opacity-100 transition-all">add</span>
+                                        </ng-container>
 
-                                    <!-- Mesa Ocupada -->
-                                    <ng-container *ngIf="mesa.estado === 'ocupada' && isCellAvailable(mesa.id, hora)">
-                                        <span
-                                            class="material-symbols-outlined text-slate-400 text-[18px] block">block</span>
-                                    </ng-container>
+                                        <!-- Mesa Ocupada (Por estado de mesa, sin reserva) -->
+                                        <ng-container *ngIf="mesa.estado === 'ocupada' && isCellAvailable(mesa.id, hora)">
+                                            <span
+                                                class="material-symbols-outlined text-red-500 text-[18px] opacity-60">radio_button_checked</span>
+                                        </ng-container>
 
-                                    <!-- Reservada (tooltip) -->
-                                    <ng-container *ngIf="!isCellAvailable(mesa.id, hora)">
-                                        <div class="group relative inline-block w-full">
-                                            <span *ngIf="getReserva(mesa.id, hora)?.estado === 'pendiente'"
-                                                class="material-symbols-outlined text-amber-500 text-[18px] block">event_upcoming</span>
-                                            <span *ngIf="getReserva(mesa.id, hora)?.estado === 'completada'"
-                                                class="material-symbols-outlined text-slate-400 text-[18px] block">sensor_occupied</span>
-
-                                            <!-- Tooltip hover -->
-                                            <div *ngIf="getReserva(mesa.id, hora) as r"
-                                                class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl shadow-xl p-3 z-50 min-w-[180px] text-left gap-1.5 pointer-events-none">
-                                                <p
-                                                    class="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1">
-                                                    <span
-                                                        class="material-symbols-outlined text-[14px] text-blue-500">person</span>
-                                                    {{ r.nombre_cliente }}
-                                                </p>
-                                                <p *ngIf="r.tipo !== 'walk_in'"
-                                                    class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                                                    <span class="material-symbols-outlined text-[14px]">group</span>
-                                                    {{ r.personas }} personas ({{ r.hora | slice:0:5 }} - {{ r.hora_fin
-                                                    | slice:0:5 }})
-                                                </p>
-                                                <p *ngIf="r.tipo === 'walk_in'"
-                                                    class="text-xs text-orange-600 dark:text-orange-400 font-semibold flex items-center gap-1">
-                                                    <span
-                                                        class="material-symbols-outlined text-[14px]">directions_walk</span>
-                                                    Walk-in
-                                                </p>
-                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full self-start"
-                                                    [ngClass]="{
-                                                        'bg-amber-100 text-amber-700': r.estado === 'pendiente',
-                                                        'bg-green-100 text-green-700': r.estado === 'completada'
-                                                    }">
-                                                    {{ r.estado }}
+                                        <!-- Reservada (Block) -->
+                                        <ng-container *ngIf="!isCellAvailable(mesa.id, hora) && getReserva(mesa.id, hora) as r">
+                                            <div class="group absolute inset-0 transition-all z-20 flex items-center justify-center pt-1"
+                                                [ngClass]="{
+                                                    'bg-amber-400 dark:bg-amber-600/60 border-amber-500 text-white shadow-lg': r.estado === 'pendiente',
+                                                    'bg-blue-500 dark:bg-blue-600/60 border-blue-600 text-white shadow-lg': r.estado === 'completada',
+                                                    'rounded-t-xl border-t-2 border-x-2 top-0 mt-[1px] h-[calc(100%+2px)]': getSlotType(mesa.id, hora) === 'start',
+                                                    'rounded-b-xl border-b-2 border-x-2 bottom-0 mb-[1px] h-[calc(100%)]': getSlotType(mesa.id, hora) === 'end',
+                                                    'rounded-xl border-2 m-1 h-[calc(100%-8px)]': getSlotType(mesa.id, hora) === 'single',
+                                                    'border-x-2 top-0 h-[calc(100%+2px)]': getSlotType(mesa.id, hora) === 'middle'
+                                                }">
+                                                
+                                                <span *ngIf="getSlotType(mesa.id, hora) === 'start' || getSlotType(mesa.id, hora) === 'single'"
+                                                    class="material-symbols-outlined text-[20px] drop-shadow-md">
+                                                    {{ r.estado === 'pendiente' ? 'event_upcoming' : 'sensor_occupied' }}
                                                 </span>
+
+                                                <!-- Tooltip hover -->
+                                                <div
+                                                    class="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 hidden group-hover:flex flex-col bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-4 z-[100] min-w-[240px] text-left gap-3 animate-fade-in pointer-events-auto">
+                                                    <div class="flex justify-between items-start">
+                                                        <div class="flex-1">
+                                                            <p class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                                                <span class="material-symbols-outlined text-[18px] text-blue-500">person</span>
+                                                                {{ r.nombre_cliente }}
+                                                            </p>
+                                                            <div class="flex items-center gap-3 mt-2">
+                                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                                                                    <span class="material-symbols-outlined text-[14px]">group</span>
+                                                                    {{ r.personas }}p
+                                                                </p>
+                                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                                                                    <span class="material-symbols-outlined text-[14px]">table_restaurant</span>
+                                                                    Mesa {{ r.numero_mesa }}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <span class="text-[10px] font-bold px-2 py-1 rounded-lg uppercase tracking-wider"
+                                                            [ngClass]="{
+                                                                'bg-amber-100 text-amber-700': r.estado === 'pendiente',
+                                                                'bg-blue-100 text-blue-700': r.estado === 'completada'
+                                                            }">
+                                                            {{ r.estado }}
+                                                        </span>
+                                                    </div>
+                                                    
+                                                    <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 rounded-xl">
+                                                        <span class="material-symbols-outlined text-[16px] text-blue-500">schedule</span>
+                                                        <span class="font-bold">{{ r.hora | slice:0:5 }}</span>
+                                                        <span class="text-slate-400">→</span>
+                                                        <span class="font-bold">{{ (r.hora_fin || '...') | slice:0:5 }}</span>
+                                                    </div>
+
+                                                    <div class="flex items-center gap-2 border-t border-slate-100 dark:border-slate-700 pt-3">
+                                                        <button *ngIf="r.estado === 'pendiente'" (click)="markArrived(r); $event.stopPropagation()" 
+                                                            class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-xl text-[11px] font-bold transition-all shadow-sm flex items-center justify-center gap-1">
+                                                            <span class="material-symbols-outlined text-[14px]">check</span>
+                                                            Llegó
+                                                        </button>
+                                                        <button (click)="openEditModal(r); $event.stopPropagation()" 
+                                                            class="p-2 bg-slate-50 dark:bg-slate-700 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-slate-600 dark:text-slate-300 rounded-xl transition-all border border-slate-200 dark:border-slate-600">
+                                                            <span class="material-symbols-outlined text-[18px]">edit</span>
+                                                        </button>
+                                                        <button (click)="cancelReservation(r); $event.stopPropagation()" 
+                                                            class="p-2 bg-slate-50 dark:bg-slate-700 hover:bg-red-100 dark:hover:bg-red-900/40 text-slate-600 dark:text-slate-300 rounded-xl transition-all border border-slate-200 dark:border-slate-600">
+                                                            <span class="material-symbols-outlined text-[18px]">close</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </ng-container>
+                                        </ng-container>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -209,15 +252,25 @@
             <div
                 class="flex flex-col bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
                 <div
-                    class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 flex-shrink-0">
-                    <h3 class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm">
-                        <span class="material-symbols-outlined text-blue-500 text-[20px]">calendar_check</span>
-                        Reservaciones del día
-                    </h3>
-                    <span
-                        class="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold px-2.5 py-1 rounded-full">
-                        {{ reservacionesHoy.length }}
-                    </span>
+                    class="flex flex-col border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 flex-shrink-0">
+                    <div class="flex items-center justify-between px-5 py-4">
+                        <h3 class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm">
+                            <span class="material-symbols-outlined text-blue-500 text-[20px]">calendar_check</span>
+                            Reservaciones del día
+                        </h3>
+                        <span
+                            class="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold px-2.5 py-1 rounded-full">
+                            {{ reservacionesHoy.length }}
+                        </span>
+                    </div>
+                    <!-- Search Bar -->
+                    <div class="px-3 pb-3">
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+                            <input type="text" [(ngModel)]="searchQuery" placeholder="Buscar por cliente o mesa..."
+                                class="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                        </div>
+                    </div>
                 </div>
 
                 <div class="flex-1 overflow-y-auto p-3 space-y-3">
@@ -396,18 +449,26 @@
                     <input type="number" min="1" max="20" [(ngModel)]="form.personas"
                         class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
                 </div>
-                <!-- Mesa -->
+                <!-- Duración -->
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Mesa <span
+                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Duración (horas) <span
                             class="text-red-500">*</span></label>
-                    <select [(ngModel)]="form.mesa_id"
-                        class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-                        <option [ngValue]="null">Seleccionar...</option>
-                        <option *ngFor="let m of mesas" [ngValue]="m.id">
-                            Mesa {{ m.numero }} (Cap. {{ m.capacidad }}) - {{ m.estado }}
-                        </option>
-                    </select>
+                    <input type="number" min="0.5" max="8" step="0.5" [(ngModel)]="form.duration_hours"
+                        class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
                 </div>
+            </div>
+
+            <!-- Mesa -->
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Mesa <span
+                        class="text-red-500">*</span></label>
+                <select [(ngModel)]="form.mesa_id"
+                    class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2.5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                    <option [ngValue]="null">Seleccionar...</option>
+                    <option *ngFor="let m of mesas" [ngValue]="m.id">
+                        Mesa {{ m.numero }} (Cap. {{ m.capacidad }}) - {{ m.estado }}
+                    </option>
+                </select>
             </div>
         </div>
 
