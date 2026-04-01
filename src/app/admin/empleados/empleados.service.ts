@@ -17,6 +17,7 @@ export interface Empleado {
     ultimo_logout: string | null;
     total_logins: number;
     intentos_fallidos: number;
+    has_biometric?: boolean;
 }
 
 export interface LoginLog {

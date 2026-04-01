@@ -84,6 +84,12 @@
                                 class="inline-flex items-center px-2 py-0.5 mt-1 rounded text-xs font-medium {{ getRoleColor(empleado.categoria_nombre).badge }}">
                                 {{ empleado.categoria_nombre }}
                             </span>
+                            <span *ngIf="empleado.has_biometric" 
+                                class="inline-flex items-center ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50"
+                                title="Huella dactilar registrada">
+                                <span class="material-symbols-outlined text-[12px] mr-1">fingerprint</span>
+                                REGISTRADA
+                            </span>
                         </div>
                     </div>
                     <div class="flex items-center gap-1" *ngIf="empleado.categoria_id != 1">
@@ -367,6 +373,56 @@
                         opción Editar.</p>
                 </div>
 
+                <!-- Biometric Registration Section -->
+                <div *ngIf="(isEditing || isViewing) && newEmpleado.id" 
+                    class="mt-8 p-5 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30">
+                    <div *ngIf="isHuellaSupported; else noHuellaSupport">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                <span class="material-symbols-outlined">fingerprint</span>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 dark:text-slate-100">Seguridad Biométrica</h4>
+                                <p class="text-[11px] text-slate-500">Registro de huella para acceso rápido</p>
+                            </div>
+                        </div>
+                        <div *ngIf="newEmpleado.has_biometric" class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-1 rounded-lg">
+                            <span class="material-symbols-outlined text-sm">check_circle</span>
+                            <span class="text-[11px] font-bold uppercase tracking-wider">Activo</span>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+                        {{ newEmpleado.has_biometric ? 'Este empleado ya tiene una huella registrada. Puedes volver a registrarla si es necesario.' : 'Registra la huella dactilar del empleado para permitirle iniciar sesión de forma segura y rápida usando el lector de su dispositivo.' }}
+                    </p>
+
+                    <button (click)="registerHuella(newEmpleado.id)" [disabled]="isRegisteringHuella"
+                        class="w-full py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2"
+                        [ngClass]="newEmpleado.has_biometric ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200' : 'bg-primary text-white hover:bg-primary/90 shadow-md shadow-primary/20'">
+                        <span class="material-symbols-outlined text-[18px]">add_fingerprint</span>
+                        {{ newEmpleado.has_biometric ? 'Volver a Registrar Huella' : 'Registrar Nueva Huella' }}
+                    </button>
+                    
+                    <div *ngIf="huellaRegistrationError" class="mt-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 rounded-lg flex items-center gap-2 text-xs text-red-600 dark:text-red-400">
+                        <span class="material-symbols-outlined text-sm">error</span>
+                        {{ huellaRegistrationError }}
+                    </div>
+                </div>
+
+                <!-- WebAuthn Not Supported -->
+                <ng-template #noHuellaSupport>
+                    <div class="flex flex-col items-center text-center py-2">
+                        <div class="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-900/10 flex items-center justify-center text-amber-500 mb-3">
+                            <span class="material-symbols-outlined text-2xl">no_encryption</span>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-tight">Biometría no disponible</h4>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 max-w-[280px]">
+                            El registro de huellas requiere una conexión segura (<b>HTTPS</b>) o estar en <b>localhost</b>. 
+                            <br><span class="text-amber-600 dark:text-amber-400/80 font-bold">Tu conexión actual no es segura para biometría.</span>
+                        </p>
+                    </div>
+                </ng-template>
             </div>
         </div>
 
@@ -517,3 +573,31 @@
         </div>
     </div>
 </div>
+<!-- WebAuthn Scanning Overlay -->
+<div *ngIf="isRegisteringHuella" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[100] flex items-center justify-center p-6 transition-all duration-500">
+    <div class="max-w-sm w-full bg-white dark:bg-slate-800 rounded-3xl shadow-2xl p-8 flex flex-col items-center gap-8 animate-scale-in text-center">
+        <!-- Animated Scanner Effect -->
+        <div class="relative w-32 h-32 flex items-center justify-center">
+            <div class="absolute inset-0 bg-primary/20 rounded-full animate-ping opacity-75"></div>
+            <div class="absolute inset-0 bg-primary/10 rounded-full scale-110"></div>
+            <div class="relative w-24 h-24 bg-primary/10 rounded-2xl flex items-center justify-center text-primary border-2 border-primary/30 overflow-hidden">
+                <span class="material-symbols-outlined text-6xl animate-pulse">fingerprint</span>
+                <!-- Scanning Line -->
+                <div class="absolute top-0 left-0 w-full h-1 bg-primary shadow-[0_0_15px_rgba(var(--primary-rgb),0.8)] animate-scanner-scan"></div>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <h3 class="text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Escaneando...</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                Por favor, solicita al empleado que coloque su dedo en el lector cuando el sistema lo solicite.
+            </p>
+        </div>
+
+        <div class="w-full flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-700">
+            <div class="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Esperando respuesta del dispositivo</span>
+        </div>
+    </div>
+</div>
+

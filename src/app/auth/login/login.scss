@@ -421,16 +421,23 @@ $border-color: #dee2e6;
                 }
             }
 
-            .forgot-link {
-                font-size: 0.875rem;
-                font-weight: 500;
-                color: $primary;
-                text-decoration: none;
-                transition: color 0.2s;
+        .biometric-toggle {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: $primary;
+            text-decoration: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
 
-                &:hover {
-                    color: rgba(243, 108, 68, 0.8);
-                }
+            &:hover {
+                color: rgba(243, 108, 68, 0.8);
+                transform: translateX(2px);
+            }
+
+            .material-icons {
+                font-size: 1.1rem;
             }
         }
 
@@ -445,7 +452,7 @@ $border-color: #dee2e6;
             border: none;
             box-shadow: 0 10px 15px -3px rgba(243, 108, 68, 0.3);
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -453,9 +460,21 @@ $border-color: #dee2e6;
             font-family: inherit;
             font-size: 1rem;
 
+            &.biometric-action {
+                background-color: var(--bg-main);
+                border: 2px solid $primary;
+                color: $primary;
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+
+                &:hover:not(:disabled) {
+                    background-color: $primary;
+                    color: white;
+                }
+            }
+
             &:hover:not(:disabled) {
                 background-color: rgba(243, 108, 68, 0.9);
-                transform: translateY(-1px);
+                transform: translateY(-2px);
                 box-shadow: 0 12px 20px -5px rgba(243, 108, 68, 0.4);
             }
 
@@ -473,4 +492,24 @@ $border-color: #dee2e6;
             }
         }
     }
-}
+}
+}
+
+.slide-in {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+    display: inline-block;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}

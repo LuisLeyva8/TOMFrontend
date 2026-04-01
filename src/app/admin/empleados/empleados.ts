@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { EmpleadosService, Empleado, LoginLog } from './empleados.service';
+import { WebAuthnService } from '../../shared/services/webauthn.service';
 
 
 @Component({
@@ -40,6 +41,10 @@ export class Empleados implements OnInit {
   showLogsModal: boolean = false;
   deleteTarget: Empleado | null = null;
 
+  // Para Huella
+  isHuellaSupported: boolean = false;
+  isRegisteringHuella: boolean = false;
+  huellaRegistrationError: string | null = null;
   newEmpleado: any = {
     id: null,
     nombre: '',
@@ -49,13 +54,21 @@ export class Empleados implements OnInit {
     password: '',
     categoria_id: 2,
     estado: 'activo',
-    foto: null as string | null
+    foto: null as string | null,
+    has_biometric: false
   };
 
   constructor(
     private empleadosService: EmpleadosService,
+    private webAuthnService: WebAuthnService,
     private cdr: ChangeDetectorRef
-  ) { }
+  ) { 
+    this.isHuellaSupported = this.webAuthnService.isSupported();
+    console.log('Biometric Support Status:', this.isHuellaSupported);
+    if (!this.isHuellaSupported) {
+      console.warn('WebAuthn is not supported in this browser or context (HTTPS required).');
+    }
+  }
 
   ngOnInit(): void {
     this.fetchData();
@@ -109,7 +122,8 @@ export class Empleados implements OnInit {
       password: '', // vacío para no cambiarla si no se escribe
       categoria_id: empleado.categoria_id,
       estado: empleado.estado,
-      foto: empleado.foto || null
+      foto: empleado.foto || null,
+      has_biometric: empleado.has_biometric
     };
     this.showAddModal = true;
     this.stopCamera();
@@ -129,7 +143,8 @@ export class Empleados implements OnInit {
       password: '',
       categoria_id: empleado.categoria_id,
       estado: empleado.estado,
-      foto: empleado.foto || null
+      foto: empleado.foto || null,
+      has_biometric: empleado.has_biometric
     };
     this.showAddModal = true;
     this.stopCamera();
@@ -401,6 +416,50 @@ export class Empleados implements OnInit {
         this.stopCamera();
       }
     }
+  }
+
+  // --- WebAuthn: Huella ---
+  registerHuella(empleadoId: number) {
+    if (!this.isHuellaSupported) {
+      alert('Tu navegador o dispositivo no soporta el registro de huellas dactilares.');
+      return;
+    }
+
+    this.isRegisteringHuella = true;
+    this.huellaRegistrationError = null;
+    this.cdr.detectChanges();
+
+    this.webAuthnService.register(empleadoId).subscribe({
+      next: (res) => {
+        this.isRegisteringHuella = false;
+        if (res.success) {
+          this.showSuccess('Huella dactilar registrada correctamente');
+          // Actualizar el estado localmente
+          if (this.newEmpleado.id === empleadoId) {
+            this.newEmpleado.has_biometric = true;
+          }
+          this.fetchData();
+        } else {
+          this.huellaRegistrationError = res.message || 'Error al registrar la huella';
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.isRegisteringHuella = false;
+        console.error('Error in WebAuthn registration:', err);
+        
+        if (err.name === 'NotAllowedError') {
+          this.huellaRegistrationError = 'Operación cancelada o tiempo de espera agotado.';
+        } else if (err.name === 'SecurityError' || !window.isSecureContext) {
+          this.huellaRegistrationError = 'Error de seguridad: WebAuthn requiere HTTPS o localhost.';
+        } else if (err.status === 401 || err.status === 403) {
+          this.huellaRegistrationError = 'Sesión expirada o sin permisos. Por favor, recarga la página.';
+        } else {
+          this.huellaRegistrationError = `Error: ${err.message || 'No se pudo completar el registro biométrico.'}`;
+        }
+        this.cdr.detectChanges();
+      }
+    });
   }
 
 }

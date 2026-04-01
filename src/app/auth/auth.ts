@@ -148,7 +148,17 @@ export class Auth {
       headers: headers,
       withCredentials: true // Extremely important to maintain PHP Sessions
     }).pipe(
-      tap(response => {
+      tap(response => this.handleLoginResponse(response))
+    );
+  }
+
+  loginBiometric(usuario: string, webAuthnService: any): Observable<LoginResponse> {
+    return webAuthnService.login(usuario).pipe(
+      tap((response: LoginResponse) => this.handleLoginResponse(response))
+    );
+  }
+
+  private handleLoginResponse(response: LoginResponse): void {
         if (response.success && response.categoria_id) {
           localStorage.setItem('user_role', response.categoria_id.toString());
           localStorage.setItem('user_name', response.usuario || '');
@@ -184,11 +194,9 @@ export class Auth {
             tema: response.user?.tema || 'sistema'
           });
 
-          // Asegurar que el tema se inicialice para el nuevo rol inmediatamente
-          this.themeService.initTheme();
-        }
-      })
-    );
+        // Asegurar que el tema se inicialice para el nuevo rol inmediatamente
+        this.themeService.initTheme();
+      }
   }
 
   // Refresca el token si el usuario está activo y el token no ha expirado aún

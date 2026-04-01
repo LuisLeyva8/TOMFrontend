@@ -71,7 +71,7 @@
                             (input)="clearError()" placeholder="Usuario" class="form-input">
                     </div>
 
-                    <div class="input-group">
+                    <div *ngIf="!biometricMode" class="input-group slide-in">
                         <div class="input-icon-left">
                             <span class="material-icons">lock</span>
                         </div>
@@ -92,16 +92,32 @@
                             </div>
                             <span class="remember-text">Recordarme</span>
                         </label>
-                        <a href="#" class="forgot-link">¿Olvidaste tu contraseña?</a>
+                        <a href="javascript:void(0)" class="biometric-toggle" (click)="toggleBiometricMode()">
+                            <span class="material-icons">{{ biometricMode ? 'lock' : 'fingerprint' }}</span>
+                            {{ biometricMode ? 'Usar Contraseña' : 'Usar Huella' }}
+                        </a>
                     </div>
 
-                    <button type="submit" class="submit-btn" [disabled]="isLoading">
+                    <button *ngIf="!biometricMode" type="submit" class="submit-btn" [disabled]="isLoading">
                         <ng-container *ngIf="!isLoading">
                             Iniciar Sesión
                             <span class="material-icons btn-icon">arrow_forward</span>
                         </ng-container>
                         <ng-container *ngIf="isLoading">
-                            <i class="fas fa-circle-notch fa-spin"></i> Iniciando...
+                            <span class="material-icons animate-spin">progress_activity</span>
+                            Iniciando...
+                        </ng-container>
+                    </button>
+
+                    <button *ngIf="biometricMode" type="button" class="submit-btn biometric-action" 
+                            (click)="onBiometricLogin()" [disabled]="isLoading">
+                        <ng-container *ngIf="!isLoading">
+                            Entrar con Huella
+                            <span class="material-icons btn-icon">fingerprint</span>
+                        </ng-container>
+                        <ng-container *ngIf="isLoading">
+                            <span class="material-icons animate-spin">progress_activity</span>
+                            Verificando...
                         </ng-container>
                     </button>
 

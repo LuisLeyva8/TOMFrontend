@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../auth';
 import { ThemeService, Theme } from '../../shared/services/theme.service';
+import { WebAuthnService } from '../../shared/services/webauthn.service';
 
 @Component({
   selector: 'app-login',
@@ -14,6 +15,7 @@ export class Login implements OnInit {
   password = '';
   remember = false;
   showPassword = false;
+  biometricMode = false;
 
   errorMessage = '';
   isLoading = false;
@@ -21,7 +23,8 @@ export class Login implements OnInit {
   constructor(
     private authService: Auth, 
     private router: Router,
-    public themeService: ThemeService
+    public themeService: ThemeService,
+    private webAuthnService: WebAuthnService
   ) { }
 
   ngOnInit() {
@@ -41,6 +44,11 @@ export class Login implements OnInit {
 
   togglePassword() {
     this.showPassword = !this.showPassword;
+  }
+
+  toggleBiometricMode() {
+    this.biometricMode = !this.biometricMode;
+    this.errorMessage = '';
   }
 
   clearError() {
@@ -86,6 +94,51 @@ export class Login implements OnInit {
         this.isLoading = false;
         this.errorMessage = 'Error de conexión con el servidor.';
         console.error('Login error:', err);
+      }
+    });
+  }
+
+  onBiometricLogin() {
+    if (!this.usuario.trim()) {
+      this.errorMessage = 'Por favor, ingresa tu usuario para iniciar con huella.';
+      return;
+    }
+
+    if (!this.webAuthnService.isSupported()) {
+      this.errorMessage = 'Tu navegador no soporta biometría o requiere HTTPS.';
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.authService.loginBiometric(this.usuario, this.webAuthnService).subscribe({
+      next: (response) => {
+        this.isLoading = false;
+        if (response.success) {
+          switch (response.categoria_id) {
+            case 1: this.router.navigate(['/admin/dashboard']); break;
+            case 2: this.router.navigate(['/mesero']); break;
+            case 3: this.router.navigate(['/cocina']); break;
+            case 4: this.router.navigate(['/cajero']); break;
+            default: this.router.navigate(['/login']);
+          }
+        } else {
+          this.errorMessage = response.message || 'Error en la huella';
+        }
+      },
+      error: (err) => {
+        this.isLoading = false;
+        if (err.name === 'NotAllowedError') {
+          this.errorMessage = 'Operación cancelada.';
+        } else if (err.status === 404) {
+          this.errorMessage = 'Usuario no encontrado.';
+        } else if (err.status === 400) {
+          this.errorMessage = 'Este usuario no tiene huellas registradas.';
+        } else {
+          this.errorMessage = 'Error al verificar la huella.';
+        }
+        console.error('Biometric Login Error:', err);
       }
     });
   }
