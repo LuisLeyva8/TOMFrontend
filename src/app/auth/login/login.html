@@ -61,13 +61,24 @@
                     <p>{{ errorMessage }}</p>
                 </div>
 
+                <!-- Quick Biometric Access -->
+                <div class="quick-biometric-access" *ngIf="!biometricMode && !isLoading">
+                    <button type="button" class="quick-bio-btn" (click)="onBiometricLogin()">
+                        <span class="material-icons bio-icon">fingerprint</span>
+                        <span>Acceso Rápido con Huella</span>
+                    </button>
+                    <div class="separator">
+                        <span>o ingresa tus datos</span>
+                    </div>
+                </div>
+
                 <form (ngSubmit)="onSubmit()" #loginForm="ngForm" class="login-form">
 
                     <div class="input-group">
                         <div class="input-icon-left">
                             <span class="material-icons">person</span>
                         </div>
-                        <input type="text" id="usuario" name="usuario" [(ngModel)]="usuario" required
+                        <input type="text" id="usuario" name="usuario" [(ngModel)]="usuario" [required]="!biometricMode"
                             (input)="clearError()" placeholder="Usuario" class="form-input">
                     </div>
 

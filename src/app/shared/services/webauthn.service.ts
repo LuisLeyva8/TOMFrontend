@@ -61,21 +61,30 @@ export class WebAuthnService {
   /**
    * Login with an existing credential
    */
-  login(usuario: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/api/webauthn/login-options`, { usuario }).pipe(
+  login(usuario?: string, credentialId?: string): Observable<any> {
+    const payload: any = {};
+    if (usuario) payload.usuario = usuario;
+    if (credentialId) payload.credential_id = credentialId;
+
+    return this.http.post(`${this.apiUrl}/api/webauthn/login-options`, payload).pipe(
       switchMap((options: any) => {
         console.log('WebAuthn Login Options:', options);
-        const assertionOptions: any = {
-          publicKey: {
-            ...options,
-            challenge: this.base64ToBuffer(options.challenge),
-            allowCredentials: options.allowCredentials.map((cred: any) => ({
-              ...cred,
-              id: this.base64ToBuffer(cred.id)
-            })),
-            userVerification: 'preferred'
-          }
+        
+        const publicKey: any = {
+          ...options,
+          challenge: this.base64ToBuffer(options.challenge),
+          userVerification: 'preferred'
         };
+
+        // Solo añadir allowCredentials si vienen en la respuesta (flujo con usuario conocido)
+        if (options.allowCredentials && options.allowCredentials.length > 0) {
+          publicKey.allowCredentials = options.allowCredentials.map((cred: any) => ({
+            ...cred,
+            id: this.base64ToBuffer(cred.id)
+          }));
+        }
+
+        const assertionOptions: any = { publicKey };
 
         console.log('Requesting credentials.get with options:', assertionOptions);
         return from(navigator.credentials.get(assertionOptions)).pipe(
@@ -93,10 +102,10 @@ export class WebAuthnService {
               }
             };
 
-            return this.http.post(`${this.apiUrl}/api/webauthn/login-confirm`, {
-              usuario: usuario,
-              assertion: assertion
-            });
+            const confirmPayload: any = { assertion };
+            if (usuario) confirmPayload.usuario = usuario;
+
+            return this.http.post(`${this.apiUrl}/api/webauthn/login-confirm`, confirmPayload);
           })
         );
       }),

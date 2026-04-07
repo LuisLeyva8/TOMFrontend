@@ -12,6 +12,7 @@ export interface UserInfo {
   rol?: number;
   foto_perfil?: string;
   tema?: string;
+  last_credential_id?: string;
 }
 
 export interface LoginResponse {
@@ -152,8 +153,8 @@ export class Auth {
     );
   }
 
-  loginBiometric(usuario: string, webAuthnService: any): Observable<LoginResponse> {
-    return webAuthnService.login(usuario).pipe(
+  loginBiometric(usuario: string | null, webAuthnService: any, lastBioId?: string): Observable<LoginResponse> {
+    return webAuthnService.login(usuario || undefined, lastBioId).pipe(
       tap((response: LoginResponse) => this.handleLoginResponse(response))
     );
   }
@@ -182,6 +183,11 @@ export class Auth {
             const roleId = response.categoria_id.toString();
             localStorage.setItem(`user_theme_role_${roleId}`, response.user.tema);
             localStorage.setItem('user_theme', response.user.tema);
+          }
+
+          // Guardar ID de la huella para acceso directo futuro
+          if (response.user?.last_credential_id) {
+            localStorage.setItem('last_biometric_id', response.user.last_credential_id);
           }
 
           // Update active signal

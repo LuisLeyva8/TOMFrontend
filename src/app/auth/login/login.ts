@@ -99,11 +99,6 @@ export class Login implements OnInit {
   }
 
   onBiometricLogin() {
-    if (!this.usuario.trim()) {
-      this.errorMessage = 'Por favor, ingresa tu usuario para iniciar con huella.';
-      return;
-    }
-
     if (!this.webAuthnService.isSupported()) {
       this.errorMessage = 'Tu navegador no soporta biometría o requiere HTTPS.';
       return;
@@ -112,7 +107,10 @@ export class Login implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.authService.loginBiometric(this.usuario, this.webAuthnService).subscribe({
+    const usuarioParaLogin = this.usuario.trim() || null;
+    const lastBioId = localStorage.getItem('last_biometric_id') || undefined;
+
+    this.authService.loginBiometric(usuarioParaLogin, this.webAuthnService, lastBioId).subscribe({
       next: (response) => {
         this.isLoading = false;
         if (response.success) {
