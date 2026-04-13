@@ -53,6 +53,11 @@
         <div *ngFor="let orden of ordenes"
             class="bg-white dark:bg-slate-800 rounded-[2rem] border border-slate-100 dark:border-slate-700 p-6 flex flex-col gap-6 transition-all duration-300 hover:shadow-elevated hover:-translate-y-1 group relative overflow-hidden">
 
+            <!-- Decorative Background Icon -->
+            <div class="absolute -right-6 -bottom-6 opacity-[0.03] dark:opacity-[0.05] pointer-events-none group-hover:scale-110 transition-transform duration-700 text-brand-blue dark:text-white">
+                <span class="material-symbols-outlined text-[120px]">receipt_long</span>
+            </div>
+
             <!-- Status Badge -->
             <div class="absolute top-0 right-0">
                 <div class="px-6 py-2 rounded-bl-[1.5rem] text-[9px] font-black uppercase tracking-widest shadow-sm border-b border-l"
@@ -68,13 +73,19 @@
             </div>
 
             <div
-                class="flex items-center gap-4 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-50 dark:border-slate-700">
+                class="flex items-center gap-4 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-50 dark:border-slate-700 relative z-10">
                 <div class="flex flex-col flex-1">
-                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Total</span>
+                    <div class="flex items-center gap-1 mb-0.5">
+                        <span class="material-symbols-outlined text-[14px] text-slate-400">payments</span>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Total</span>
+                    </div>
                     <span class="text-brand-orange text-lg font-black">{{ formatMonto(orden.total) }}</span>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm">
-                    <span class="text-slate-800 dark:text-white font-black text-sm">{{ orden.items_count }}</span>
+                <div class="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 relative">
+                    <span class="material-symbols-outlined text-brand-blue dark:text-blue-400 text-[24px]">shopping_basket</span>
+                    <div class="absolute -top-2 -right-2 w-6 h-6 bg-brand-orange text-white text-[10px] font-black rounded-lg flex items-center justify-center shadow-md border-2 border-white dark:border-slate-800 ring-4 ring-transparent animate-scale-in">
+                        {{ orden.items_count }}
+                    </div>
                 </div>
             </div>
 
