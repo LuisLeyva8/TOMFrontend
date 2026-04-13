@@ -16,9 +16,7 @@ export class MesasMesero implements OnInit, OnDestroy {
     error = '';
     tipoAsignacion = 'estatica';
 
-    // Modal cancelar orden
-    showCancelarModal = false;
-    cancelOrdenId = 0;
+    // Modal cancelar orden (REMOVED - Admin only)
     cancelMotivoOpciones = [
         'Error en toma de pedido',
         'Cliente se retiró',
@@ -26,9 +24,6 @@ export class MesasMesero implements OnInit, OnDestroy {
         'Solicitud del cliente',
         'Otro'
     ];
-    cancelMotivo = '';
-    cancelComentarios = '';
-    cancelando = false;
     cerrandoCuenta = false;
 
     // Generic Confirm Modal
@@ -341,17 +336,6 @@ export class MesasMesero implements OnInit, OnDestroy {
     cerrarDetalle(): void {
         this.showDetalleModal = false;
         this.detalleOrden = null;
-    }
-
-    abrirCancelar(orden_id: number): void {
-        this.cancelOrdenId = orden_id;
-        this.cancelMotivo = '';
-        this.cancelComentarios = '';
-        this.showCancelarModal = true;
-    }
-
-    cerrarCancelar(): void {
-        this.showCancelarModal = false;
     }
 
     cerrarCuenta(orden_id: number): void {

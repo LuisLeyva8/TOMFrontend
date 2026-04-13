@@ -77,6 +77,13 @@ export class MisOrdenes implements OnInit {
     constructor(private meseroService: MeseroService, private cdr: ChangeDetectorRef) { }
 
     ngOnInit(): void {
+        // Inicializar con la fecha de hoy
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        this.filtroFecha = `${year}-${month}-${day}`;
+        
         this.loadOrdenes();
     }
 
@@ -96,20 +103,6 @@ export class MisOrdenes implements OnInit {
         });
     }
 
-    limpiarHistorial(): void {
-        if (!confirm('¿Deseas limpiar tu historial de órdenes?')) return;
-        this.limpiando = true;
-        this.meseroService.limpiarHistorial().subscribe({
-            next: (res) => {
-                this.limpiando = false;
-                if (!res.error) this.loadOrdenes();
-                else alert('Error al limpiar historial');
-                this.cdr.markForCheck();
-            },
-            error: () => { this.limpiando = false; alert('Error de conexión'); this.cdr.markForCheck(); }
-        });
-    }
-
     verDetalle(orden_id: number): void {
         this.cargandoDetalle = true;
         this.showDetalleModal = true;
@@ -121,24 +114,6 @@ export class MisOrdenes implements OnInit {
     }
 
     cerrarDetalle(): void { this.showDetalleModal = false; this.detalleOrden = null; }
-
-    abrirCancelar(orden_id: number): void {
-        this.cancelOrdenId = orden_id;
-        this.cancelMotivo = '';
-        this.cancelComentarios = '';
-        this.showCancelarModal = true;
-    }
-
-    cerrarCancelar(): void { this.showCancelarModal = false; }
-
-    confirmarCancelacion(): void {
-        if (!this.cancelMotivo) return;
-        this.cancelando = true;
-        this.meseroService.cancelarOrden(this.cancelOrdenId, this.cancelMotivo, this.cancelComentarios).subscribe({
-            next: () => { this.showCancelarModal = false; this.cancelando = false; this.loadOrdenes(); this.cdr.markForCheck(); },
-            error: () => { this.cancelando = false; alert('Error al cancelar la orden'); this.cdr.markForCheck(); }
-        });
-    }
 
     completarOrden(orden_id: number): void {
         if (!confirm('¿Completar esta orden y liberar la mesa?')) return;

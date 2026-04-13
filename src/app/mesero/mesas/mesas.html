@@ -164,10 +164,6 @@
                         <span class="material-symbols-outlined text-[14px]">move_up</span>
                         Cambiar Mesa
                     </button>
-                    <button (click)="abrirCancelar(mesa.orden_activa.orden_id)"
-                        class="col-span-2 text-slate-300 hover:text-red-500 py-1 text-[9px] font-black uppercase tracking-widest transition-colors mt-0.5 text-black">
-                        Anular Orden
-                    </button>
                 </div>
                 <!-- L-07: Si no puede operar, mostrar indicador de lectura -->
                 <div *ngIf="!puedoOperar(mesa)" class="text-center">
@@ -501,68 +497,6 @@
                     </div>
                 </div>
             </ng-container>
-        </div>
-    </div>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════
-     MODAL: Cancelar Orden
-     ═══════════════════════════════════════════════════ -->
-<div *ngIf="showCancelarModal"
-    class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
-    (click)="cerrarCancelar()">
-    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-md overflow-hidden animate-slide-up"
-        (click)="$event.stopPropagation()">
-
-        <!-- Header -->
-        <div
-            class="bg-white dark:bg-slate-800 px-8 py-8 flex flex-col items-center gap-4 relative overflow-hidden border-b border-slate-100 dark:border-slate-700">
-            <div class="absolute -right-4 -top-4 opacity-10">
-                <span class="material-symbols-outlined text-[80px] text-red-500">report</span>
-            </div>
-            <div
-                class="w-16 h-16 rounded-3xl bg-red-50 dark:bg-red-900/20 flex items-center justify-center border border-red-100 dark:border-red-900/30 shadow-sm">
-                <span class="material-symbols-outlined text-red-600 text-[32px]">warning</span>
-            </div>
-            <div class="flex flex-col items-center">
-                <h3 class="text-slate-800 dark:text-white font-display font-black text-2xl">Baja de Orden</h3>
-                <p class="text-red-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Confirmación de Seguridad
-                </p>
-            </div>
-            <button (click)="cerrarCancelar()"
-                class="absolute top-6 right-6 text-slate-300 hover:text-red-500 transition-colors">
-                <span class="material-symbols-outlined text-[20px]">close</span>
-            </button>
-        </div>
-
-        <div class="p-8 flex flex-col gap-6">
-            <div class="flex flex-col gap-2">
-                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Motivo de
-                    Anulación</label>
-                <select [(ngModel)]="cancelMotivo"
-                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-red-500 outline-none shadow-inner">
-                    <option value="">Selecciona una opción...</option>
-                    <option *ngFor="let m of cancelMotivoOpciones" [value]="m">{{ m }}</option>
-                </select>
-            </div>
-
-            <div class="flex flex-col gap-2">
-                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Notas de
-                    Auditoría</label>
-                <textarea [(ngModel)]="cancelComentarios" rows="3" placeholder="Describe brevemente por qué se anula..."
-                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-5 py-4 text-sm font-medium focus:ring-2 focus:ring-red-500 outline-none resize-none shadow-inner">
-                </textarea>
-            </div>
-
-            <button (click)="confirmarCancelacion()" [disabled]="!cancelMotivo || cancelando"
-                class="w-full h-14 bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white font-black rounded-2xl transition-all shadow-lg shadow-red-900/20 flex items-center justify-center gap-3 active:scale-95">
-                <div *ngIf="cancelando"
-                    class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                <span class="uppercase tracking-widest text-[10px] font-black">{{ cancelando ? 'Procesando...' :
-                    'Confirmar Anulación' }}</span>
-            </button>
-            <button (click)="cerrarCancelar()"
-                class="text-slate-300 hover:text-slate-500 text-[10px] font-black uppercase tracking-widest transition-all">Regresar</button>
         </div>
     </div>
 </div>
