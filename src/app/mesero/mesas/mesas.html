@@ -88,7 +88,7 @@
         <div *ngFor="let mesa of mesas"
             class="relative rounded-[1.5rem] sm:rounded-[2rem] border-2 p-4 sm:p-6 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-elevated hover:-translate-y-1 overflow-hidden"
             [ngClass]="getEstadoMesaClass(mesa.estado)"
-            (click)="(mesa.estado === 'libre' || (mesa.estado === 'ocupada' && !mesa.orden_activa)) ? irANuevaOrden(mesa) : null">
+            (click)="(mesa.estado === 'libre' || (mesa.estado === 'ocupada' && !mesa.orden_activa)) ? irANuevaOrden(mesa) : (mesa.orden_activa ? verDetalle(mesa.orden_activa.orden_id) : null)">
 
             <!-- Background Decoration -->
             <div class="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
@@ -155,12 +155,8 @@
 
                 <!-- L-07: Acciones rápidas — solo visibles para el mesero que opera la mesa -->
                 <div *ngIf="puedoOperar(mesa)" class="grid grid-cols-2 gap-2" (click)="$event.stopPropagation()">
-                    <button (click)="verDetalle(mesa.orden_activa.orden_id)"
-                        class="bg-slate-50 hover:bg-brand-blue hover:text-white dark:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-sm">
-                        Ver
-                    </button>
                     <button (click)="agregarProductos(mesa.orden_activa.orden_id)"
-                        class="bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20">
+                        class="col-span-2 bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20">
                         +Item
                     </button>
                     <button (click)="abrirCambiarMesa(mesa.id)"
