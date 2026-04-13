@@ -308,17 +308,17 @@ export class MisOrdenes implements OnInit {
     getEstadoClase(estado: string, comentarios?: string): string {
         if (this.tieneAgotado(comentarios || '')) return 'bg-red-600 text-white border-red-700 animate-pulse font-black';
         switch (estado?.toLowerCase()) {
-            case 'pendiente': return 'bg-amber-900/40 text-amber-300 border-amber-700/50';
+            case 'pendiente': return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700/50';
             case 'preparacion':
-            case 'preparando': return 'bg-blue-900/40 text-blue-300 border-blue-700/50';
-            case 'listo': return 'bg-emerald-900/40 text-emerald-300 border-emerald-700/50';
-            case 'precuenta': return 'bg-purple-900/40 text-purple-300 border-purple-700/50';
-            case 'pago_capturado': return 'bg-teal-900/40 text-teal-300 border-teal-700/50';
-            case 'por_pagar': return 'bg-indigo-900/40 text-indigo-300 border-indigo-700/50';
-            case 'entregado': return 'bg-indigo-900/40 text-indigo-300 border-indigo-700/50';
-            case 'completada': return 'bg-slate-700/40 text-slate-400 border-slate-600/50';
-            case 'cancelado': return 'bg-red-900/40 text-red-400 border-red-700/50';
-            default: return 'bg-slate-700/40 text-slate-400';
+            case 'preparando': return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700/50';
+            case 'listo': return 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700/50';
+            case 'precuenta': return 'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700/50';
+            case 'pago_capturado': return 'bg-teal-100 text-teal-700 border-teal-200 dark:bg-teal-900/40 dark:text-teal-300 dark:border-teal-700/50';
+            case 'por_pagar':
+            case 'entregado': return 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700/50';
+            case 'completada': return 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-700/40 dark:text-slate-400 dark:border-slate-600/50';
+            case 'cancelado': return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/40 dark:text-red-400 dark:border-red-700/50';
+            default: return 'bg-slate-100 text-slate-500 dark:bg-slate-700/40 dark:text-slate-400';
         }
     }
 

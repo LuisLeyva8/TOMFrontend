@@ -753,22 +753,22 @@ export class MesasMesero implements OnInit, OnDestroy {
 
     getEstadoMesaBadge(estado: string): string {
         switch (estado?.toLowerCase()) {
-            case 'libre': return 'bg-emerald-900/50 text-emerald-300 border border-emerald-700/50';
-            case 'ocupada': return 'bg-orange-900/50 text-orange-300 border border-orange-700/50';
-            case 'reservada': return 'bg-blue-900/50 text-blue-300 border border-blue-700/50';
-            case 'mantenimiento': return 'bg-slate-700/50 text-slate-400 border border-slate-600/50';
-            default: return 'bg-slate-700/50 text-slate-400';
+            case 'libre': return 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-700/50';
+            case 'ocupada': return 'bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-900/50 dark:text-orange-300 dark:border-orange-700/50';
+            case 'reservada': return 'bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700/50';
+            case 'mantenimiento': return 'bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-700/50 dark:text-slate-400 dark:border-slate-600/50';
+            default: return 'bg-slate-100 text-slate-500 dark:bg-slate-700/50 dark:text-slate-400';
         }
     }
 
     getEstadoOrdenClase(estado: string): string {
         switch (estado?.toLowerCase()) {
-            case 'pendiente': return 'text-amber-400 bg-amber-900/30';
+            case 'pendiente': return 'text-amber-700 bg-amber-100 dark:text-amber-400 dark:bg-amber-900/30';
             case 'preparacion':
-            case 'preparando': return 'text-blue-400 bg-blue-900/30';
-            case 'listo': return 'text-green-400 bg-green-900/30';
-            case 'entregado': return 'text-emerald-400 bg-emerald-900/30';
-            default: return 'text-slate-400 bg-slate-800/30';
+            case 'preparando': return 'text-blue-700 bg-blue-100 dark:text-blue-400 dark:bg-blue-900/30';
+            case 'listo': return 'text-green-700 bg-green-100 dark:text-green-400 dark:bg-green-900/30';
+            case 'entregado': return 'text-emerald-700 bg-emerald-100 dark:text-emerald-400 dark:bg-emerald-900/30';
+            default: return 'text-slate-600 bg-slate-100 dark:text-slate-400 dark:bg-slate-800/30';
         }
     }
 
