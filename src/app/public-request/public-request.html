@@ -68,23 +68,23 @@
     </div>
 
     <!-- Main Actions Grid -->
-    <div class="actions-grid">
+    <div class="actions-grid" [class.is-waiting]="isWaiting">
       <button class="action-card account" (click)="sendRequest('account', 'Pedir la cuenta', '🧾')"
-        [disabled]="sending">
+        [disabled]="sending || isWaiting">
         <div class="action-icon">
           <span class="material-symbols-outlined icon-size">payments</span>
         </div>
         <span class="action-label">Pedir la cuenta</span>
       </button>
 
-      <button class="action-card order" (click)="sendRequest('order', 'Tomar mi orden', '🍽')" [disabled]="sending">
+      <button class="action-card order" (click)="sendRequest('order', 'Tomar mi orden', '🍽')" [disabled]="sending || isWaiting">
         <div class="action-icon">
           <span class="material-symbols-outlined icon-size">restaurant</span>
         </div>
         <span class="action-label">Tomar mi orden</span>
       </button>
 
-      <button class="action-card more" (click)="sendRequest('more', 'Pedir algo más', '🍹')" [disabled]="sending">
+      <button class="action-card more" (click)="sendRequest('more', 'Pedir algo más', '🍹')" [disabled]="sending || isWaiting">
         <div class="action-icon">
           <span class="material-symbols-outlined icon-size">local_bar</span>
         </div>
@@ -92,7 +92,7 @@
       </button>
 
       <button class="action-card napkins" (click)="sendRequest('napkins', 'Pedir servilletas', '🧻')"
-        [disabled]="sending">
+        [disabled]="sending || isWaiting">
         <div class="action-icon">
           <span class="material-symbols-outlined icon-size">layers</span>
         </div>
@@ -100,19 +100,33 @@
       </button>
 
       <button class="action-card condiments" (click)="sendRequest('condiments', 'Pedir condimentos', '🧂')"
-        [disabled]="sending">
+        [disabled]="sending || isWaiting">
         <div class="action-icon">
           <span class="material-symbols-outlined icon-size">flatware</span>
         </div>
         <span class="action-label">Condimentos</span>
       </button>
 
-      <button class="action-card call" (click)="sendRequest('call', 'Llamar al mesero', '🔔')" [disabled]="sending">
+      <button class="action-card call" (click)="sendRequest('call', 'Llamar al mesero', '🔔')" [disabled]="sending || isWaiting">
         <div class="action-icon">
           <span class="material-symbols-outlined icon-size">notifications_active</span>
         </div>
         <span class="action-label">Llamar mesero</span>
       </button>
+    </div>
+
+    <!-- Timer/Waiting Banner -->
+    <div class="premium-card timer-card animate-fade-in" *ngIf="isWaiting">
+      <div class="timer-content">
+        <span class="material-symbols-outlined timer-icon animate-pulse-subtle">timer</span>
+        <div class="timer-text">
+          <p>Espera un momento para enviar otra solicitud</p>
+          <div class="countdown-bar">
+            <div class="progress" [style.width.%]="(remainingSeconds / 60) * 100"></div>
+          </div>
+          <span class="seconds-text">00:{{ remainingSeconds < 10 ? '0' : '' }}{{ remainingSeconds }}</span>
+        </div>
+      </div>
     </div>
 
     <!-- Custom Message Section -->
@@ -123,11 +137,12 @@
       </h3>
       <div class="textarea-wrapper">
         <textarea [(ngModel)]="customMessage" placeholder="Ej: ¿Podrían traernos un vaso con hielo?"
-          rows="3"></textarea>
+          rows="3" [disabled]="isWaiting"></textarea>
       </div>
-      <button class="premium-send-btn" [disabled]="!customMessage.trim() || sending" (click)="sendCustomRequest()">
-        <span *ngIf="!sending">Enviar mensaje</span>
+      <button class="premium-send-btn" [disabled]="!customMessage.trim() || sending || isWaiting" (click)="sendCustomRequest()">
+        <span *ngIf="!sending && !isWaiting">Enviar mensaje</span>
         <span *ngIf="sending" class="material-symbols-outlined animate-spin">progress_activity</span>
+        <span *ngIf="isWaiting">Espera ({{ remainingSeconds }}s)</span>
       </button>
     </div>
   </div>

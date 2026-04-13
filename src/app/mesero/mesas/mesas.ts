@@ -95,6 +95,11 @@ export class MesasMesero implements OnInit, OnDestroy {
     // Notificaciones
     notifications: any[] = [];
 
+    // Modal QR
+    showQrModal = false;
+    qrData: { image: string, mesa: string | number, token: string } | null = null;
+    cargandoQr = false;
+
     private autoRefreshInterval: any;
 
     constructor(
@@ -288,8 +293,8 @@ export class MesasMesero implements OnInit, OnDestroy {
     }
 
     puedoOperar(mesa: any): boolean {
-        // En modo estático o dinámico el backend ya aplica los filtros.
-        return true;
+        // Usar la bandera calculada por el backend que contempla modo estático/dinámico
+        return mesa.puedo_operar === true;
     }
 
     verDetalle(orden_id: number): void {
@@ -965,5 +970,127 @@ export class MesasMesero implements OnInit, OnDestroy {
                 });
             }
         });
+    }
+
+    // =========================================================================
+    // QR CODE LOGIC
+    // =========================================================================
+
+    verQr(mesaId: number): void {
+        this.cargandoQr = true;
+        this.showQrModal = true;
+        this.qrData = null;
+
+        const mesa = this.mesas.find(m => m.id === mesaId);
+        
+        if (mesa && !mesa.qr_token) {
+            // Si no tiene token, lo generamos primero
+            this.meseroService.generarMesaQr(mesaId).subscribe({
+                next: (res) => {
+                    if (!res.error) {
+                        mesa.qr_token = res.qr_token;
+                        this.cargarImagenQr(mesaId);
+                    } else {
+                        this.manejarErrorQr('No se pudo generar el token QR.');
+                    }
+                },
+                error: () => this.manejarErrorQr('Error al conectar con el servidor para generar QR.')
+            });
+        } else {
+            // Si ya tiene token, solo cargamos la imagen
+            this.cargarImagenQr(mesaId);
+        }
+    }
+
+    private cargarImagenQr(mesaId: number): void {
+        this.meseroService.getMesaQr(mesaId).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.qrData = res;
+                    this.cargandoQr = false;
+                    this.cdr.detectChanges();
+                });
+            },
+            error: (err) => {
+                this.ngZone.run(() => {
+                    this.cargandoQr = false;
+                    this.showQrModal = false;
+                    const msg = err.error?.message || 'No se pudo cargar el QR de esta mesa.';
+                    this.abrirAlert('Error de QR', msg, 'danger');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    private manejarErrorQr(mensaje: string): void {
+        this.ngZone.run(() => {
+            this.cargandoQr = false;
+            this.showQrModal = false;
+            this.abrirAlert('Error de QR', mensaje, 'danger');
+            this.cdr.detectChanges();
+        });
+    }
+
+    cerrarQr(): void {
+        this.showQrModal = false;
+        this.qrData = null;
+    }
+
+    descargarQr(): void {
+        if (!this.qrData) return;
+        const link = document.createElement('a');
+        link.href = this.qrData.image;
+        link.download = `QR_Mesa_${this.qrData.mesa}.png`;
+        link.click();
+    }
+
+    imprimirQr(): void {
+        if (!this.qrData) return;
+        const windowPrint = window.open('', '', 'width=600,height=600');
+        if (windowPrint) {
+            windowPrint.document.write(`
+                <html>
+                    <head>
+                        <title>Imprimir QR - Mesa ${this.qrData.mesa}</title>
+                        <style>
+                            body { 
+                                display: flex; 
+                                flex-direction: column; 
+                                align-items: center; 
+                                justify-content: center; 
+                                height: 100vh; 
+                                margin: 0; 
+                                font-family: sans-serif; 
+                                color: #333;
+                            }
+                            .container {
+                                border: 2px solid #eee;
+                                padding: 40px;
+                                border-radius: 20px;
+                                text-align: center;
+                            }
+                            img { width: 300px; height: 300px; }
+                            h1 { margin-top: 20px; font-size: 32px; }
+                            p { color: #666; margin-bottom: 20px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <p>Escanea para solicitar atención</p>
+                            <img src="${this.qrData.image}" />
+                            <h1>Mesa ${this.qrData.mesa}</h1>
+                        </div>
+                        <script>
+                            setTimeout(() => {
+                                window.print();
+                                window.close();
+                            }, 500);
+                        </script>
+                    </body>
+                </html>
+            `);
+            windowPrint.document.close();
+        }
     }
 }

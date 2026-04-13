@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { environment } from '../../../environments/environment';
 import { NotificationService } from '../../shared/services/notification.service';
+import { AppConfigService } from '../../app-config.service';
 
 @Component({
     selector: 'app-digital-menu',
@@ -23,15 +24,24 @@ export class DigitalMenu implements OnInit {
         private http: HttpClient,
         private cd: ChangeDetectorRef,
         private notify: NotificationService,
-        private sanitizer: DomSanitizer
+        private sanitizer: DomSanitizer,
+        private appConfig: AppConfigService
     ) { }
 
     ngOnInit(): void {
+        const preloaded = this.appConfig.negocio();
+        if (preloaded) {
+            this.negocio = {
+                ...preloaded,
+                slug: preloaded.slug || environment.business.name.toLowerCase().replace(/\s+/g, '-')
+            };
+            this.updatePreviewUrl();
+        }
         this.loadNegocio();
     }
 
     loadNegocio() {
-        this.isLoading = true;
+        this.isLoading = !this.appConfig.negocio();
         
         const timeoutId = setTimeout(() => {
             if (this.isLoading) {

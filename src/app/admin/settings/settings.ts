@@ -5,6 +5,7 @@ import { Auth } from '../../auth/auth';
 import { NotificationService } from '../../shared/services/notification.service';
 import { ThemeService, Theme } from '../../shared/services/theme.service';
 import { NotificationSoundService, SoundEvent } from '../../shared/services/notification-sound.service';
+import { AppConfigService } from '../../app-config.service';
 
 
 @Component({
@@ -92,19 +93,39 @@ export class Configuracion implements OnInit {
         private cd: ChangeDetectorRef,
         private notify: NotificationService,
         public themeService: ThemeService,
-        private soundService: NotificationSoundService
+        private soundService: NotificationSoundService,
+        private appConfig: AppConfigService
     ) { 
         this.soundSettings = this.soundService.settings;
     }
 
-
-
     ngOnInit(): void {
+        const preloadedNegocio = this.appConfig.negocio();
+        if (preloadedNegocio) {
+            this.negocio = {
+                ...preloadedNegocio,
+                logo: preloadedNegocio.logo ? (preloadedNegocio.logo.startsWith('http') || preloadedNegocio.logo.startsWith('data:') ? preloadedNegocio.logo : environment.apiUrl + preloadedNegocio.logo) : '',
+                redes_sociales: preloadedNegocio.redes_sociales || { facebook: '', instagram: '', twitter: '', whatsapp: '' }
+            };
+        }
+        
+        const currentUser = this.auth.usuarioActual();
+        if (currentUser) {
+            this.perfil = {
+                ...currentUser,
+                foto_perfil: currentUser.foto_perfil || '',
+                password: '',
+                password_confirmation: '',
+                tema: currentUser.tema || 'sistema'
+            };
+        }
+
         this.loadData();
     }
 
     loadData() {
-        this.isLoading = true;
+        this.isLoading = !this.appConfig.negocio();
+        // Carga silente en segundo plano si ya tenemos datos, o ruidosa si no
         this.http.get('/api/negocio').subscribe({
             next: (res: any) => {
                 if (!res.error && res.data) {

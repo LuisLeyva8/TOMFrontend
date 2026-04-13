@@ -177,6 +177,55 @@
       }
     }
 
+    &.timer-card {
+      background: linear-gradient(135deg, var(--bg-card) 0%, rgba(59, 130, 246, 0.05) 100%);
+      border-color: var(--brand-blue);
+      padding: 16px 20px;
+
+      .timer-content {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+
+        .timer-icon {
+          font-size: 32px;
+          color: var(--brand-blue);
+        }
+
+        .timer-text {
+          flex: 1;
+          p {
+            margin: 0 0 8px 0;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+          }
+
+          .countdown-bar {
+            height: 6px;
+            background: var(--bg-main);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-bottom: 4px;
+
+            .progress {
+              height: 100%;
+              background: var(--brand-blue);
+              border-radius: 99px;
+              transition: width 1s linear;
+            }
+          }
+
+          .seconds-text {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--brand-blue);
+            font-family: monospace;
+          }
+        }
+      }
+    }
+
     &.selection-card {
       label {
         display: flex;
@@ -251,6 +300,13 @@
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 16px;
+    transition: opacity 0.3s ease;
+
+    &.is-waiting {
+      opacity: 0.6;
+      pointer-events: none;
+      filter: grayscale(0.5);
+    }
 
     .action-card {
       background: var(--bg-card);

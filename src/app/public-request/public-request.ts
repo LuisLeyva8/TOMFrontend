@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CustomerRequestService } from '../shared/services/customer-request.service';
 import { MenuService, BusinessInfo } from '../shared/services/menu.service';
@@ -23,6 +23,11 @@ export class PublicRequest implements OnInit {
   loadingInfo: boolean = false;
   sending: boolean = false;
   
+  // Lógica de temporizador (Anti-spam)
+  isWaiting: boolean = false;
+  remainingSeconds: number = 0;
+  private timerInterval: any;
+
   // Toast notifications
   showToast: boolean = false;
   toastMessage: string = '';
@@ -32,7 +37,8 @@ export class PublicRequest implements OnInit {
     private route: ActivatedRoute,
     private requestService: CustomerRequestService,
     private menuService: MenuService,
-    public themeService: ThemeService
+    public themeService: ThemeService,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -40,12 +46,48 @@ export class PublicRequest implements OnInit {
     this.token = this.route.snapshot.paramMap.get('token') || '';
     this.loadRestaurantInfo();
     this.loadTokenInfo();
+    this.checkExistingTimer();
+  }
+
+  // Verificar si hay un temporizador activo en el almacenamiento local al recargar
+  checkExistingTimer() {
+    const endTime = localStorage.getItem(`request_timer_${this.token}`);
+    if (endTime) {
+      const now = new Date().getTime();
+      const diff = Math.floor((parseInt(endTime) - now) / 1000);
+      if (diff > 0) {
+        this.startCountdown(diff);
+      } else {
+        localStorage.removeItem(`request_timer_${this.token}`);
+      }
+    }
+  }
+
+  startCountdown(seconds: number) {
+    this.isWaiting = true;
+    this.remainingSeconds = seconds;
+    
+    // Guardar tiempo de finalización
+    const endTime = new Date().getTime() + (seconds * 1000);
+    localStorage.setItem(`request_timer_${this.token}`, endTime.toString());
+
+    if (this.timerInterval) clearInterval(this.timerInterval);
+
+    this.timerInterval = setInterval(() => {
+      this.remainingSeconds--;
+      if (this.remainingSeconds <= 0) {
+        this.isWaiting = false;
+        clearInterval(this.timerInterval);
+        localStorage.removeItem(`request_timer_${this.token}`);
+      }
+      this.cdr.detectChanges();
+    }, 1000);
+    this.cdr.detectChanges();
   }
 
   initTheme() {
     const savedTheme = localStorage.getItem('user_theme') as Theme;
     if (!savedTheme) {
-      // Por defecto modo claro para clientes externos
       this.themeService.setTheme('claro');
     }
   }
@@ -59,16 +101,16 @@ export class PublicRequest implements OnInit {
       next: (res: any) => {
         if (res && res.restaurant) {
           this.restaurantInfo = res.restaurant;
+          this.cdr.detectChanges();
         }
       },
       error: () => {
-        // Fallback or silent fail
       }
     });
   }
 
   sendRequest(type: string, label: string, icon: string) {
-    if (this.sending) return;
+    if (this.sending || this.isWaiting) return;
     
     this.sending = true;
     this.requestService.sendPublicRequest(this.token, {
@@ -79,16 +121,19 @@ export class PublicRequest implements OnInit {
       next: () => {
         this.showSuccess(`Solicitud "${label}" enviada`);
         this.sending = false;
+        this.startCountdown(60); // Iniciar espera de 1 minuto
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.showError(err.error?.message || 'Error al enviar la solicitud');
         this.sending = false;
+        this.cdr.detectChanges();
       }
     });
   }
 
   sendCustomRequest() {
-    if (!this.customMessage.trim() || this.sending) return;
+    if (!this.customMessage.trim() || this.sending || this.isWaiting) return;
 
     this.sending = true;
     this.requestService.sendPublicRequest(this.token, {
@@ -100,10 +145,13 @@ export class PublicRequest implements OnInit {
         this.showSuccess('Mensaje enviado al mesero');
         this.customMessage = '';
         this.sending = false;
+        this.startCountdown(60); // Iniciar espera de 1 minuto
+        this.cdr.detectChanges();
       },
       error: (err: any) => {
         this.showError(err.error?.message || 'Error al enviar el mensaje');
         this.sending = false;
+        this.cdr.detectChanges();
       }
     });
   }
@@ -112,18 +160,28 @@ export class PublicRequest implements OnInit {
     this.toastMessage = message;
     this.isError = false;
     this.showToast = true;
-    setTimeout(() => this.showToast = false, 3000);
+    this.cdr.detectChanges();
+    setTimeout(() => {
+      this.showToast = false;
+      this.cdr.detectChanges();
+    }, 3000);
   }
 
   showError(message: string) {
     this.toastMessage = message;
     this.isError = true;
     this.showToast = true;
-    setTimeout(() => this.showToast = false, 3000);
+    this.cdr.detectChanges();
+    setTimeout(() => {
+      this.showToast = false;
+      this.cdr.detectChanges();
+    }, 3000);
   }
 
   loadTokenInfo() {
     this.loadingInfo = true;
+    this.cdr.detectChanges();
+    
     this.requestService.getPublicInfo(this.token).subscribe({
       next: (res: any) => {
         if (res.type === 'table') {
@@ -136,23 +194,29 @@ export class PublicRequest implements OnInit {
           this.loadPublicTables(); // Only load list if it's a waiter QR (generic)
         }
         this.loadingInfo = false;
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.showError('Código QR no reconocido o inactivo');
         this.loadingInfo = false;
+        this.cdr.detectChanges();
       }
     });
   }
 
   loadPublicTables() {
     this.loadingTables = true;
+    this.cdr.detectChanges();
+    
     this.requestService.getPublicTables().subscribe({
       next: (res: any) => {
         this.tables = res.mesas || [];
         this.loadingTables = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loadingTables = false;
+        this.cdr.detectChanges();
       }
     });
   }

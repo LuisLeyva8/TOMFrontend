@@ -22,6 +22,7 @@ export interface Mesa {
     } | null;
     mesa_padre_id?: number | null;
     personas?: number | null;
+    qr_token?: string | null;
 }
 
 export interface Producto {
@@ -193,6 +194,14 @@ export class MeseroService {
 
     getDisponibles(): Observable<{ error: boolean; mesas: Mesa[] }> {
         return this.http.get<any>(`${this.meseroApi}/mesas/disponibles`, { withCredentials: true });
+    }
+
+    getMesaQr(mesaId: number): Observable<{ error: boolean; image: string; mesa: string | number; token: string }> {
+        return this.http.get<any>(`${this.meseroApi}/mesas/${mesaId}/qr`, { withCredentials: true });
+    }
+
+    generarMesaQr(mesaId: number): Observable<{ error: boolean; qr_token: string }> {
+        return this.http.post<any>(`${this.meseroApi}/mesas/${mesaId}/generar-qr`, {}, { withCredentials: true });
     }
 
 }

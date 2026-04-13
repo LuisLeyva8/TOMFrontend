@@ -549,35 +549,56 @@ export class Mesas implements OnInit, OnDestroy {
     }
 
     printQr() {
-        const printWindow = window.open('', '_blank');
-        if (printWindow) {
-            const qrUrl = this.getQrUrl();
-            const num = this.selectedMesaForQr?.numero;
-            printWindow.document.write(`
+        if (!this.currentQrToken || !this.selectedMesaForQr) return;
+        
+        const qrData = this.getQrUrl();
+        const qrImage = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrData)}`;
+        const num = this.selectedMesaForQr.numero;
+
+        const windowPrint = window.open('', '', 'width=600,height=600');
+        if (windowPrint) {
+            windowPrint.document.write(`
                 <html>
                     <head>
-                        <title>QR Mesa ${num}</title>
+                        <title>Imprimir QR - Mesa ${num}</title>
                         <style>
-                            body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-                            .card { border: 2px solid #000; padding: 40px; border-radius: 20px; text-align: center; }
-                            h1 { margin-bottom: 5px; font-size: 3rem; }
-                            p { color: #666; margin-bottom: 20px; font-size: 1.2rem; }
-                            .qr-placeholder { width: 300px; height: 300px; background: #eee; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+                            body { 
+                                display: flex; 
+                                flex-direction: column; 
+                                align-items: center; 
+                                justify-content: center; 
+                                height: 100vh; 
+                                margin: 0; 
+                                font-family: sans-serif; 
+                                color: #333;
+                            }
+                            .container {
+                                border: 2px solid #eee;
+                                padding: 40px;
+                                border-radius: 20px;
+                                text-align: center;
+                            }
+                            img { width: 300px; height: 300px; }
+                            h1 { margin-top: 20px; font-size: 32px; }
+                            p { color: #666; margin-bottom: 20px; }
                         </style>
                     </head>
-                    <body onload="window.print(); window.close();">
-                        <div class="card">
-                            <h1>Mesa ${num}</h1>
+                    <body>
+                        <div class="container">
                             <p>Escanea para solicitar atención</p>
-                            <div class="qr-placeholder">
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(qrUrl)}" />
-                            </div>
-                            <div style="font-size: 12px; color: #aaa;">ServiCore POS</div>
+                            <img src="${qrImage}" />
+                            <h1>Mesa ${num}</h1>
                         </div>
+                        <script>
+                            setTimeout(() => {
+                                window.print();
+                                window.close();
+                            }, 500);
+                        </script>
                     </body>
                 </html>
             `);
-            printWindow.document.close();
+            windowPrint.document.close();
         }
     }
 

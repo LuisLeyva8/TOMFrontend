@@ -95,6 +95,14 @@
                 <span class="material-symbols-outlined text-[100px]">{{ getMesaIcon(mesa.estado) }}</span>
             </div>
 
+            <!-- QR Button -->
+            <button (click)="verQr(mesa.id); $event.stopPropagation()"
+                class="absolute top-4 right-4 w-10 h-10 rounded-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-500 hover:text-brand-orange transition-all z-20 shadow-sm active:scale-90"
+                [class.opacity-40]="!mesa.qr_token"
+                [title]="mesa.qr_token ? 'Ver QR de mesa' : 'Generar QR de mesa'">
+                <span class="material-symbols-outlined text-[20px]">{{ mesa.qr_token ? 'qr_code_2' : 'add_reaction' }}</span>
+            </button>
+
             <!-- Mesa número e ícono -->
             <div class="relative z-10 flex flex-col items-center gap-1">
                 <span class="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">Mesa</span>
@@ -960,7 +968,7 @@
                 <span class="material-symbols-outlined text-[16px] inline-block align-middle mr-1">{{ conteoItemsNoAsignados() > 0 ? 'warning' : 'check_circle' }}</span>
                 {{ conteoItemsNoAsignados() > 0 ? 'Faltan productos por asignar' : 'Todos los productos han sido asignados' }}
             </p>
-            
+
             <button (click)="confirmarDivision()"
                 [disabled]="conteoItemsNoAsignados() > 0 || subcuentasObj.length < 2 || dividiendoCuenta"
                 class="w-full sm:w-auto px-8 py-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:hover:scale-100 text-white font-black rounded-2xl transition-all shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-3 hover:-translate-y-0.5 active:scale-95">
@@ -968,5 +976,71 @@
                 <span class="uppercase tracking-widest text-[11px]">{{ dividiendoCuenta ? 'Procesando...' : 'Dividir Cuenta' }}</span>
             </button>
         </div>
-    </div>
-</div>
+        </div>
+        </div>
+
+        <!-- ═══ MODAL: QR de Mesa ════════════════════════════════════════════ -->
+        <div *ngIf="showQrModal"
+        class="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+        (click)="cerrarQr()">
+        <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-sm overflow-hidden animate-slide-up"
+        (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div class="bg-brand-orange p-8 flex flex-col items-center gap-2 text-white text-center relative">
+            <div class="w-16 h-16 rounded-3xl bg-white/20 flex items-center justify-center border border-white/20 mb-2">
+                <span class="material-symbols-outlined text-[32px]">qr_code_2</span>
+            </div>
+            <h3 class="font-display font-black text-2xl uppercase italic">QR de Atención</h3>
+            <p class="text-[10px] font-black uppercase tracking-widest opacity-80">Mesa {{ qrData?.mesa }}</p>
+
+            <button (click)="cerrarQr()" class="absolute top-6 right-6 text-white/50 hover:text-white transition-colors">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-8 flex flex-col items-center gap-6">
+
+            <!-- Loading State -->
+            <div *ngIf="cargandoQr" class="flex flex-col items-center justify-center py-12 gap-4">
+                <div class="w-12 h-12 border-4 border-slate-100 border-t-brand-orange rounded-full animate-spin"></div>
+                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Generando código...</p>
+            </div>
+
+            <!-- QR Content -->
+            <ng-container *ngIf="!cargandoQr && qrData">
+                <div class="p-4 bg-white rounded-3xl border-4 border-slate-50 shadow-inner group relative">
+                    <img [src]="qrData.image" alt="QR Mesa" class="w-48 h-48 sm:w-56 sm:h-56">
+
+                    <!-- Overlay indicator -->
+                    <div class="absolute inset-0 flex items-center justify-center bg-white/0 group-hover:bg-white/10 transition-colors pointer-events-none"></div>
+                </div>
+
+                <div class="text-center space-y-1">
+                    <p class="text-slate-500 dark:text-slate-400 text-xs font-medium">Los clientes pueden escanear este código</p>
+                    <p class="text-slate-500 dark:text-slate-400 text-xs font-medium">para solicitar atención o ver el menú.</p>
+                </div>
+
+                <!-- Actions -->
+                <div class="grid grid-cols-2 gap-3 w-full mt-2">
+                    <button (click)="descargarQr()"
+                        class="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all active:scale-95 group">
+                        <span class="material-symbols-outlined text-slate-400 group-hover:text-brand-orange">download</span>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Descargar</span>
+                    </button>
+                    <button (click)="imprimirQr()"
+                        class="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all active:scale-95 group">
+                        <span class="material-symbols-outlined text-slate-400 group-hover:text-brand-blue">print</span>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Imprimir</span>
+                    </button>
+                </div>
+            </ng-container>
+
+            <button (click)="cerrarQr()"
+                class="mt-2 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 text-[10px] font-black uppercase tracking-widest transition-colors">
+                Cerrar Ventana
+            </button>
+        </div>
+        </div>
+        </div>
