@@ -85,121 +85,124 @@
     <div *ngIf="!isLoading"
         class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
         <ng-container *ngFor="let mesa of mesas">
-        <div *ngIf="mesa.estado !== 'libre'"
-            class="relative rounded-[1.5rem] sm:rounded-[2rem] border-2 p-4 sm:p-6 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-elevated hover:-translate-y-1 overflow-hidden"
-            [ngClass]="getEstadoMesaClass(mesa.estado)"
-            (click)="(mesa.estado === 'libre' || (mesa.estado === 'ocupada' && !mesa.orden_activa)) ? irANuevaOrden(mesa) : (mesa.orden_activa ? verDetalle(mesa.orden_activa.orden_id) : null)">
+            <div *ngIf="mesa.estado !== 'libre'"
+                class="relative rounded-[1.5rem] sm:rounded-[2rem] border-2 p-4 sm:p-6 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-elevated hover:-translate-y-1 overflow-hidden"
+                [ngClass]="getEstadoMesaClass(mesa.estado)"
+                (click)="(mesa.estado === 'libre' || (mesa.estado === 'ocupada' && !mesa.orden_activa)) ? irANuevaOrden(mesa) : (mesa.orden_activa ? verDetalle(mesa.orden_activa.orden_id) : null)">
 
-            <!-- Background Decoration -->
-            <div class="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
-                <span class="material-symbols-outlined text-[100px]">{{ getMesaIcon(mesa.estado) }}</span>
-            </div>
+                <!-- Background Decoration -->
+                <div
+                    class="absolute -right-6 -bottom-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
+                    <span class="material-symbols-outlined text-[100px]">{{ getMesaIcon(mesa.estado) }}</span>
+                </div>
 
-            <!-- QR Button -->
-            <button (click)="verQr(mesa.id); $event.stopPropagation()"
-                class="absolute top-4 right-4 w-10 h-10 rounded-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-500 hover:text-brand-orange transition-all z-20 shadow-sm active:scale-90"
-                [class.opacity-40]="!mesa.qr_token"
-                [title]="mesa.qr_token ? 'Ver QR de mesa' : 'Generar QR de mesa'">
-                <span class="material-symbols-outlined text-[20px]">{{ mesa.qr_token ? 'qr_code_2' : 'add_reaction' }}</span>
-            </button>
+                <!-- QR Button -->
+                <button (click)="verQr(mesa.id); $event.stopPropagation()"
+                    class="absolute top-4 right-4 w-10 h-10 rounded-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-500 hover:text-brand-orange transition-all z-20 shadow-sm active:scale-90"
+                    [class.opacity-40]="!mesa.qr_token"
+                    [title]="mesa.qr_token ? 'Ver QR de mesa' : 'Generar QR de mesa'">
+                    <span class="material-symbols-outlined text-[20px]">{{ mesa.qr_token ? 'qr_code_2' : 'add_reaction'
+                        }}</span>
+                </button>
 
-            <!-- Mesa número e ícono -->
-            <div class="relative z-10 flex flex-col items-center gap-1">
-                <span class="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">Mesa</span>
-                <span class="text-4xl font-display font-black leading-none">{{ mesa.numero }}</span>
-            </div>
+                <!-- Mesa número e ícono -->
+                <div class="relative z-10 flex flex-col items-center gap-1">
+                    <span class="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">Mesa</span>
+                    <span class="text-4xl font-display font-black leading-none">{{ mesa.numero }}</span>
+                </div>
 
-            <div class="relative z-10 w-14 h-14 rounded-2xl flex items-center justify-center shadow-inner"
-                [class.bg-emerald-500/10]="mesa.estado === 'libre'"
-                [class.bg-brand-orange/10]="mesa.estado === 'ocupada'"
-                [class.bg-blue-500/10]="mesa.estado === 'reservada'"
-                [class.bg-slate-100]="mesa.estado === 'mantenimiento'">
-                <span class="material-symbols-outlined text-[32px]" [class.text-emerald-500]="mesa.estado === 'libre'"
-                    [class.text-brand-orange]="mesa.estado === 'ocupada'"
-                    [class.text-blue-500]="mesa.estado === 'reservada'"
-                    [class.text-slate-400]="mesa.estado === 'mantenimiento'">
-                    {{ getMesaIcon(mesa.estado) }}
+                <div class="relative z-10 w-14 h-14 rounded-2xl flex items-center justify-center shadow-inner"
+                    [class.bg-emerald-500/10]="mesa.estado === 'libre'"
+                    [class.bg-brand-orange/10]="mesa.estado === 'ocupada'"
+                    [class.bg-blue-500/10]="mesa.estado === 'reservada'"
+                    [class.bg-slate-100]="mesa.estado === 'mantenimiento'">
+                    <span class="material-symbols-outlined text-[32px]"
+                        [class.text-emerald-500]="mesa.estado === 'libre'"
+                        [class.text-brand-orange]="mesa.estado === 'ocupada'"
+                        [class.text-blue-500]="mesa.estado === 'reservada'"
+                        [class.text-slate-400]="mesa.estado === 'mantenimiento'">
+                        {{ getMesaIcon(mesa.estado) }}
+                    </span>
+                </div>
+
+                <!-- Estado Badge -->
+                <span
+                    class="relative z-10 inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm"
+                    [ngClass]="getEstadoMesaBadge(mesa.estado)">
+                    {{ mesa.estado }}
                 </span>
+
+                <!-- Aviso de productos listos (Recordatorio persistente) -->
+                <div *ngIf="mesa.orden_activa && (mesa.orden_activa.items_listos || 0) > 0"
+                    class="relative z-10 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-900/20 animate-pulse border border-emerald-400/30">
+                    <span class="material-symbols-outlined text-[14px]">restaurant</span>
+                    <span class="text-[8px] font-black uppercase tracking-widest">{{ mesa.orden_activa.items_listos }}
+                        Listo{{ (mesa.orden_activa.items_listos || 0) > 1 ? 's' : '' }} para entregar</span>
+                </div>
+
+                <!-- Hora de reserva (si aplica) -->
+                <span *ngIf="mesa.estado === 'reservada' && mesa.proxima_reserva"
+                    class="relative z-10 flex items-center gap-1 text-[9px] font-black text-blue-500 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">
+                    <span class="material-symbols-outlined text-[12px]">schedule</span>
+                    {{ mesa.proxima_reserva }}
+                </span>
+
+                <!-- Info de orden activa -->
+                <div *ngIf="mesa.estado !== 'libre' && mesa.orden_activa"
+                    class="relative z-10 flex flex-col gap-3 mt-auto w-full pt-4 border-t border-slate-100 dark:border-slate-700">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Total</span>
+                        <span class="text-brand-blue dark:text-white font-black text-sm">{{
+                            formatMonto(mesa.orden_activa.total) }}</span>
+                    </div>
+
+                    <!-- L-07: Acciones rápidas — solo visibles para el mesero que opera la mesa -->
+                    <div *ngIf="puedoOperar(mesa)" class="grid grid-cols-2 gap-2" (click)="$event.stopPropagation()">
+                        <button (click)="agregarProductos(mesa.orden_activa.orden_id)"
+                            class="col-span-2 bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20 flex items-center justify-center gap-1.5">
+                            <span class="material-symbols-outlined text-[14px]">add_circle</span>
+                            + Item
+                        </button>
+
+                        <button (click)="abrirCambiarMesa(mesa.id)"
+                            class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-600 dark:text-slate-200 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">move_up</span>
+                            Cambio
+                        </button>
+
+                        <button (click)="abrirAnularOrden(mesa.orden_activa.orden_id)"
+                            class="bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 text-rose-600 dark:text-rose-400 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">cancel</span>
+                            Anular
+                        </button>
+                    </div>
+                    <!-- L-07: Si no puede operar, mostrar indicador de lectura -->
+                    <div *ngIf="!puedoOperar(mesa)" class="text-center">
+                        <span class="text-[9px] text-slate-400 font-medium uppercase tracking-widest">Otra mesa
+                            asignada</span>
+                    </div>
+                </div>
+
+                <!-- Mesa ocupada sin orden -->
+                <div *ngIf="mesa.estado === 'ocupada' && !mesa.orden_activa"
+                    class="relative z-10 flex flex-col gap-3 mt-auto w-full pt-4 border-t border-slate-100 dark:border-slate-700">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Estado</span>
+                        <span class="text-brand-orange dark:text-orange-400 font-black text-[10px] uppercase">Esperando
+                            Orden</span>
+                    </div>
+
+                    <!-- Acciones rápidas -->
+                    <div class="grid grid-cols-1 gap-2" (click)="$event.stopPropagation()">
+                        <button (click)="irANuevaOrden(mesa)"
+                            class="bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20 flex items-center justify-center gap-1">
+                            + Tomar Orden
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Overlay para mesas libres: hover (REMOVED: they won't show in the main grill anymore) -->
             </div>
-
-            <!-- Estado Badge -->
-            <span
-                class="relative z-10 inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm"
-                [ngClass]="getEstadoMesaBadge(mesa.estado)">
-                {{ mesa.estado }}
-            </span>
-
-            <!-- Aviso de productos listos (Recordatorio persistente) -->
-            <div *ngIf="mesa.orden_activa && (mesa.orden_activa.items_listos || 0) > 0"
-                class="relative z-10 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-900/20 animate-pulse border border-emerald-400/30">
-                <span class="material-symbols-outlined text-[14px]">restaurant</span>
-                <span class="text-[8px] font-black uppercase tracking-widest">{{ mesa.orden_activa.items_listos }}
-                    Listo{{ (mesa.orden_activa.items_listos || 0) > 1 ? 's' : '' }} para entregar</span>
-            </div>
-
-            <!-- Hora de reserva (si aplica) -->
-            <span *ngIf="mesa.estado === 'reservada' && mesa.proxima_reserva"
-                class="relative z-10 flex items-center gap-1 text-[9px] font-black text-blue-500 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">
-                <span class="material-symbols-outlined text-[12px]">schedule</span>
-                {{ mesa.proxima_reserva }}
-            </span>
-
-            <!-- Info de orden activa -->
-            <div *ngIf="mesa.estado !== 'libre' && mesa.orden_activa"
-                class="relative z-10 flex flex-col gap-3 mt-auto w-full pt-4 border-t border-slate-100 dark:border-slate-700">
-                <div class="flex items-center justify-between">
-                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Total</span>
-                    <span class="text-brand-blue dark:text-white font-black text-sm">{{
-                        formatMonto(mesa.orden_activa.total) }}</span>
-                </div>
-
-                <!-- L-07: Acciones rápidas — solo visibles para el mesero que opera la mesa -->
-                <div *ngIf="puedoOperar(mesa)" class="grid grid-cols-2 gap-2" (click)="$event.stopPropagation()">
-                    <button (click)="agregarProductos(mesa.orden_activa.orden_id)"
-                        class="col-span-2 bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20 flex items-center justify-center gap-1.5">
-                        <span class="material-symbols-outlined text-[14px]">add_circle</span>
-                        + Item
-                    </button>
-                    
-                    <button (click)="abrirCambiarMesa(mesa.id)"
-                        class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-600 dark:text-slate-200 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1">
-                        <span class="material-symbols-outlined text-[14px]">move_up</span>
-                        Cambio
-                    </button>
-
-                    <button (click)="abrirAnularOrden(mesa.orden_activa.orden_id)"
-                        class="bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 text-rose-600 dark:text-rose-400 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1">
-                        <span class="material-symbols-outlined text-[14px]">cancel</span>
-                        Anular
-                    </button>
-                </div>
-                <!-- L-07: Si no puede operar, mostrar indicador de lectura -->
-                <div *ngIf="!puedoOperar(mesa)" class="text-center">
-                    <span class="text-[9px] text-slate-400 font-medium uppercase tracking-widest">Otra mesa
-                        asignada</span>
-                </div>
-            </div>
-
-            <!-- Mesa ocupada sin orden -->
-            <div *ngIf="mesa.estado === 'ocupada' && !mesa.orden_activa"
-                class="relative z-10 flex flex-col gap-3 mt-auto w-full pt-4 border-t border-slate-100 dark:border-slate-700">
-                <div class="flex items-center justify-between">
-                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-400">Estado</span>
-                    <span class="text-brand-orange dark:text-orange-400 font-black text-[10px] uppercase">Esperando
-                        Orden</span>
-                </div>
-
-                <!-- Acciones rápidas -->
-                <div class="grid grid-cols-1 gap-2" (click)="$event.stopPropagation()">
-                    <button (click)="irANuevaOrden(mesa)"
-                        class="bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20 flex items-center justify-center gap-1">
-                        + Tomar Orden
-                    </button>
-                </div>
-            </div>
-
-            <!-- Overlay para mesas libres: hover (REMOVED: they won't show in the main grill anymore) -->
-        </div>
         </ng-container>
     </div>
 </div>
@@ -218,7 +221,7 @@
                 <span class="material-symbols-outlined text-[80px] text-brand-blue">receipt_long</span>
             </div>
 
-            <div class="relative z-10 flex items-center justify-between">
+            <div class="relative z-10 flex items-center justify-between pr-12">
                 <div class="flex flex-col">
                     <div class="flex items-center gap-2 mb-1">
                         <span class="w-2 h-2 rounded-full bg-brand-orange"></span>
@@ -235,8 +238,8 @@
             </div>
 
             <button (click)="cerrarDetalle()"
-                class="absolute top-6 right-6 text-slate-300 hover:text-brand-orange transition-colors">
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                class="absolute top-4 right-4 text-slate-300 hover:text-brand-orange transition-all hover:rotate-90 z-20">
+                <span class="material-symbols-outlined text-[32px]">close</span>
             </button>
         </div>
 
@@ -335,7 +338,8 @@
                         </div>
                     </div>
 
-                    <div *ngIf="detalleOrden.estado !== 'por_pagar' && detalleOrden.estado !== 'precuenta' && detalleOrden.estado !== 'pago_capturado'" class="flex flex-col gap-3">
+                    <div *ngIf="detalleOrden.estado !== 'por_pagar' && detalleOrden.estado !== 'precuenta' && detalleOrden.estado !== 'pago_capturado'"
+                        class="flex flex-col gap-3">
                         <button *ngIf="hayItemsListos()" (click)="entregarTodo()"
                             class="w-full h-12 bg-slate-50 hover:bg-slate-100 text-brand-blue font-black rounded-xl text-[10px] uppercase tracking-widest border border-slate-100 transition-all flex items-center justify-center gap-2">
                             <span class="material-symbols-outlined text-[18px]">done_all</span>
@@ -362,7 +366,8 @@
                                 <div *ngIf="cerrandoCuenta"
                                     class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin">
                                 </div>
-                                <span class="uppercase tracking-widest text-xs hidden sm:inline">{{ cerrandoCuenta ? '...' :
+                                <span class="uppercase tracking-widest text-xs hidden sm:inline">{{ cerrandoCuenta ?
+                                    '...' :
                                     'Pagar Todo' }}</span>
                             </button>
 
@@ -382,7 +387,8 @@
 
                     <!-- Sección Precuenta: el cajero ya generó la precuenta, el mesero captura pago y propina -->
                     <div *ngIf="detalleOrden.estado === 'precuenta'" class="flex flex-col gap-4">
-                        <div class="bg-blue-50 dark:bg-blue-900/20 text-brand-blue dark:text-blue-400 p-4 rounded-2xl flex items-center gap-3 border border-blue-100 dark:border-blue-800">
+                        <div
+                            class="bg-blue-50 dark:bg-blue-900/20 text-brand-blue dark:text-blue-400 p-4 rounded-2xl flex items-center gap-3 border border-blue-100 dark:border-blue-800">
                             <span class="material-symbols-outlined text-[24px]">receipt_long</span>
                             <div class="flex flex-col">
                                 <span class="text-[10px] font-black uppercase tracking-widest">Precuenta Generada</span>
@@ -392,10 +398,10 @@
 
                         <!-- Formas de pago -->
                         <div class="flex flex-col gap-2">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-500 pl-1">Forma(s) de Pago</label>
+                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-500 pl-1">Forma(s)
+                                de Pago</label>
                             <div class="grid grid-cols-2 gap-2">
-                                <button *ngFor="let mp of metodosDisponibles"
-                                    (click)="toggleMetodoPago(mp.key)"
+                                <button *ngFor="let mp of metodosDisponibles" (click)="toggleMetodoPago(mp.key)"
                                     class="flex items-center gap-2 px-3 py-3 rounded-xl border-2 transition-all text-xs font-bold"
                                     [class.border-brand-blue]="pagoMetodos.includes(mp.key)"
                                     [class.bg-brand-blue]="pagoMetodos.includes(mp.key)"
@@ -412,10 +418,10 @@
 
                         <!-- Propina opcional -->
                         <div class="flex flex-col gap-2">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-500 pl-1">Propina (opcional)</label>
+                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-500 pl-1">Propina
+                                (opcional)</label>
                             <div class="flex flex-wrap gap-2">
-                                <button *ngFor="let pct of [5, 10, 15, 20, 30]"
-                                    (click)="setPropinaPorcentaje(pct)"
+                                <button *ngFor="let pct of [5, 10, 15, 20, 30]" (click)="setPropinaPorcentaje(pct)"
                                     class="px-3 py-2 rounded-xl border text-xs font-bold transition-all"
                                     [class.bg-brand-orange]="propinaPorcentaje === pct"
                                     [class.text-white]="propinaPorcentaje === pct"
@@ -436,10 +442,8 @@
                                     Otra
                                 </button>
                             </div>
-                            <input *ngIf="propinaPorcentaje === 0 && propinaPersonalizada"
-                                type="number" min="0" step="0.01"
-                                [(ngModel)]="propinaImporte"
-                                placeholder="Importe de propina"
+                            <input *ngIf="propinaPorcentaje === 0 && propinaPersonalizada" type="number" min="0"
+                                step="0.01" [(ngModel)]="propinaImporte" placeholder="Importe de propina"
                                 class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-brand-orange">
                             <div *ngIf="propinaPorcentaje > 0" class="text-xs font-medium text-brand-orange pl-1">
                                 Propina calculada: {{ formatMonto(calcularPropina()) }}
@@ -449,7 +453,8 @@
                         <!-- Guardar -->
                         <button (click)="guardarCapturaPago()" [disabled]="pagoMetodos.length === 0 || guardandoPago"
                             class="w-full h-14 bg-brand-orange hover:bg-brand-orange-hover text-white font-black rounded-2xl transition-all shadow-lg flex items-center justify-center gap-3 active:scale-95 disabled:opacity-40">
-                            <div *ngIf="guardandoPago" class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                            <div *ngIf="guardandoPago"
+                                class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                             <span *ngIf="!guardandoPago" class="material-symbols-outlined text-[20px]">save</span>
                             {{ guardandoPago ? 'Guardando...' : 'Enviar Datos a Caja' }}
                         </button>
@@ -461,7 +466,8 @@
                         <span class="material-symbols-outlined text-[32px] animate-pulse">pending_actions</span>
                         <div class="flex flex-col">
                             <span class="text-[10px] font-black uppercase tracking-widest">Datos Enviados a Caja</span>
-                            <span class="text-sm font-bold">El cajero confirmará el pago y generará el ticket final.</span>
+                            <span class="text-sm font-bold">El cajero confirmará el pago y generará el ticket
+                                final.</span>
                         </div>
                     </div>
 
@@ -526,8 +532,8 @@
                     cancelItemData.productoNombre }}</p>
             </div>
             <button (click)="cerrarCancelarItem()"
-                class="absolute top-6 right-6 text-slate-300 hover:text-orange-500 transition-colors">
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                class="absolute top-4 right-4 text-slate-300 hover:text-orange-500 transition-all hover:rotate-90 z-20">
+                <span class="material-symbols-outlined text-[32px]">close</span>
             </button>
         </div>
 
@@ -777,22 +783,24 @@
 <div *ngIf="showDividirModal"
     class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
     (click)="cerrarDividirCuenta()">
-    <div
-        class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
         (click)="$event.stopPropagation()">
-        
+
         <!-- Header -->
-        <div class="bg-indigo-600 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-4 text-white flex-shrink-0">
+        <div
+            class="bg-indigo-600 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-4 text-white flex-shrink-0">
             <div class="flex items-center gap-4">
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20">
+                <div
+                    class="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20">
                     <span class="material-symbols-outlined text-[28px] sm:text-[32px]">call_split</span>
                 </div>
                 <div class="flex flex-col">
-                    <h3 class="font-display font-black text-xl sm:text-2xl uppercase italic leading-tight">Dividir Cuenta</h3>
+                    <h3 class="font-display font-black text-xl sm:text-2xl uppercase italic leading-tight">Dividir
+                        Cuenta</h3>
                     <span class="text-xs sm:text-sm font-medium text-indigo-200">Orden original a separar</span>
                 </div>
             </div>
-            
+
             <div class="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
                 <button (click)="agregarSubcuenta()"
                     class="flex-1 md:flex-none px-4 py-2.5 sm:px-5 sm:py-3 bg-white text-indigo-700 font-black rounded-2xl transition-all shadow-md flex items-center justify-center gap-2 hover:-translate-y-0.5 active:scale-95">
@@ -800,8 +808,8 @@
                     Nueva Cuenta
                 </button>
                 <button (click)="cerrarDividirCuenta()"
-                    class="p-2 sm:p-3 bg-indigo-500/50 hover:bg-indigo-500 rounded-2xl transition-colors">
-                    <span class="material-symbols-outlined">close</span>
+                    class="w-12 h-12 flex items-center justify-center bg-indigo-500/50 hover:bg-indigo-500 rounded-2xl transition-all hover:rotate-90">
+                    <span class="material-symbols-outlined text-[32px]">close</span>
                 </button>
             </div>
         </div>
@@ -812,8 +820,10 @@
             <div class="mb-8">
                 <div class="flex items-center gap-2 mb-4">
                     <div class="w-2 h-6 rounded-full bg-slate-400"></div>
-                    <h4 class="text-lg font-black text-slate-800 dark:text-white tracking-tight">Productos Sin Asignar</h4>
-                    <span class="ml-2 px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-black rounded-lg">
+                    <h4 class="text-lg font-black text-slate-800 dark:text-white tracking-tight">Productos Sin Asignar
+                    </h4>
+                    <span
+                        class="ml-2 px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-black rounded-lg">
                         {{ conteoItemsNoAsignados() }} item(s)
                     </span>
                 </div>
@@ -821,13 +831,15 @@
                 <div class="flex flex-wrap gap-3">
                     <div *ngFor="let it of itemsPorAsignar"
                         class="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col gap-2 min-w-[200px] hover:border-indigo-300 transition-colors">
-                        
+
                         <div class="flex justify-between items-start gap-3">
-                            <span class="font-bold text-slate-800 dark:text-white text-sm leading-tight flex-1">{{ it.nombre }}</span>
+                            <span class="font-bold text-slate-800 dark:text-white text-sm leading-tight flex-1">{{
+                                it.nombre }}</span>
                         </div>
-                        
+
                         <div class="flex items-center justify-between mt-1">
-                            <div class="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-lg text-sm font-black flex items-center gap-2">
+                            <div
+                                class="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-lg text-sm font-black flex items-center gap-2">
                                 <span class="text-[10px] uppercase text-indigo-400">Quedan:</span>
                                 {{ it.cantidadRestante }}
                             </div>
@@ -849,10 +861,11 @@
                 <!-- Tarjeta de Subcuenta -->
                 <div *ngFor="let sc of subcuentasObj; let i = index"
                     class="bg-white dark:bg-slate-800 rounded-3xl p-5 border shadow-sm border-indigo-100 flex flex-col">
-                    
+
                     <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
                         <div class="flex items-center gap-2">
-                            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg">
+                            <div
+                                class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg">
                                 {{ sc.sufijo }}
                             </div>
                             <h4 class="font-black text-slate-800 text-lg tracking-tight">Cuenta {{ sc.sufijo }}</h4>
@@ -864,28 +877,36 @@
                     </div>
 
                     <div class="flex-1 space-y-2 mb-4">
-                        <div *ngIf="sc.items.length === 0" class="text-center py-6 text-slate-400 font-medium text-xs italic">
+                        <div *ngIf="sc.items.length === 0"
+                            class="text-center py-6 text-slate-400 font-medium text-xs italic">
                             Cuenta vacía. Agrega productos.
                         </div>
 
-                        <div *ngFor="let si of sc.items" class="flex items-center justify-between gap-2 p-2 sm:p-3 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100">
+                        <div *ngFor="let si of sc.items"
+                            class="flex items-center justify-between gap-2 p-2 sm:p-3 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100">
                             <div class="flex-1 min-w-0">
-                                <p class="text-xs font-bold text-slate-700 leading-tight truncate mr-2">{{ si.nombre }}</p>
+                                <p class="text-xs font-bold text-slate-700 leading-tight truncate mr-2">{{ si.nombre }}
+                                </p>
                             </div>
-                            
+
                             <div class="flex items-center gap-2">
-                                <button (click)="devolverItem(si, sc, 1)" class="w-6 h-6 rounded-md bg-slate-200 text-slate-600 flex items-center justify-center hover:bg-red-400 hover:text-white transition-colors">-</button>
-                                <span class="font-black text-slate-800 text-sm w-4 text-center">{{ si.cantidadAsignada }}</span>
-                                <button (click)="moverItemASubcuenta(obtenerRefNoAsignado(si.item_id), sc, 1)" 
+                                <button (click)="devolverItem(si, sc, 1)"
+                                    class="w-6 h-6 rounded-md bg-slate-200 text-slate-600 flex items-center justify-center hover:bg-red-400 hover:text-white transition-colors">-</button>
+                                <span class="font-black text-slate-800 text-sm w-4 text-center">{{ si.cantidadAsignada
+                                    }}</span>
+                                <button (click)="moverItemASubcuenta(obtenerRefNoAsignado(si.item_id), sc, 1)"
                                     [disabled]="!obtenerRefNoAsignado(si.item_id) || obtenerRefNoAsignado(si.item_id)?.cantidadRestante === 0"
                                     class="w-6 h-6 rounded-md bg-slate-200 text-slate-600 flex items-center justify-center hover:bg-emerald-400 hover:text-white disabled:opacity-30 transition-colors">+</button>
                             </div>
                         </div>
                     </div>
 
-                    <div class="mt-auto pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center bg-indigo-50/50 p-4 rounded-2xl">
-                        <span class="text-[10px] font-black uppercase text-indigo-400 tracking-widest">Subtotal Aprox.</span>
-                        <span class="text-xl font-black text-indigo-700">{{ formatMonto(calcularTotalSubcuenta(sc)) }}</span>
+                    <div
+                        class="mt-auto pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center bg-indigo-50/50 p-4 rounded-2xl">
+                        <span class="text-[10px] font-black uppercase text-indigo-400 tracking-widest">Subtotal
+                            Aprox.</span>
+                        <span class="text-xl font-black text-indigo-700">{{ formatMonto(calcularTotalSubcuenta(sc))
+                            }}</span>
                     </div>
 
                 </div>
@@ -893,27 +914,33 @@
         </div>
 
         <!-- Footer -->
-        <div class="p-6 bg-white dark:bg-slate-800 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <p class="text-xs font-medium" [ngClass]="conteoItemsNoAsignados() > 0 ? 'text-orange-500' : 'text-emerald-500'">
-                <span class="material-symbols-outlined text-[16px] inline-block align-middle mr-1">{{ conteoItemsNoAsignados() > 0 ? 'warning' : 'check_circle' }}</span>
-                {{ conteoItemsNoAsignados() > 0 ? 'Faltan productos por asignar' : 'Todos los productos han sido asignados' }}
+        <div
+            class="p-6 bg-white dark:bg-slate-800 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <p class="text-xs font-medium"
+                [ngClass]="conteoItemsNoAsignados() > 0 ? 'text-orange-500' : 'text-emerald-500'">
+                <span class="material-symbols-outlined text-[16px] inline-block align-middle mr-1">{{
+                    conteoItemsNoAsignados() > 0 ? 'warning' : 'check_circle' }}</span>
+                {{ conteoItemsNoAsignados() > 0 ? 'Faltan productos por asignar' : 'Todos los productos han sido
+                asignados' }}
             </p>
 
             <button (click)="confirmarDivision()"
                 [disabled]="conteoItemsNoAsignados() > 0 || subcuentasObj.length < 2 || dividiendoCuenta"
                 class="w-full sm:w-auto px-8 py-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:hover:scale-100 text-white font-black rounded-2xl transition-all shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-3 hover:-translate-y-0.5 active:scale-95">
-                <span *ngIf="dividiendoCuenta" class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
-                <span class="uppercase tracking-widest text-[11px]">{{ dividiendoCuenta ? 'Procesando...' : 'Dividir Cuenta' }}</span>
+                <span *ngIf="dividiendoCuenta"
+                    class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                <span class="uppercase tracking-widest text-[11px]">{{ dividiendoCuenta ? 'Procesando...' : 'Dividir
+                    Cuenta' }}</span>
             </button>
         </div>
-        </div>
-        </div>
+    </div>
+</div>
 
-        <!-- ═══ MODAL: QR de Mesa ════════════════════════════════════════════ -->
-        <div *ngIf="showQrModal"
-        class="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
-        (click)="cerrarQr()">
-        <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-sm overflow-hidden animate-slide-up"
+<!-- ═══ MODAL: QR de Mesa ════════════════════════════════════════════ -->
+<div *ngIf="showQrModal"
+    class="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="cerrarQr()">
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-sm overflow-hidden animate-slide-up"
         (click)="$event.stopPropagation()">
 
         <!-- Header -->
@@ -924,8 +951,9 @@
             <h3 class="font-display font-black text-2xl uppercase italic">QR de Atención</h3>
             <p class="text-[10px] font-black uppercase tracking-widest opacity-80">Mesa {{ qrData?.mesa }}</p>
 
-            <button (click)="cerrarQr()" class="absolute top-6 right-6 text-white/50 hover:text-white transition-colors">
-                <span class="material-symbols-outlined text-[20px]">close</span>
+            <button (click)="cerrarQr()"
+                class="absolute top-4 right-4 text-white/50 hover:text-white transition-all hover:rotate-90 z-20">
+                <span class="material-symbols-outlined text-[32px]">close</span>
             </button>
         </div>
 
@@ -944,25 +972,32 @@
                     <img [src]="qrData.image" alt="QR Mesa" class="w-48 h-48 sm:w-56 sm:h-56">
 
                     <!-- Overlay indicator -->
-                    <div class="absolute inset-0 flex items-center justify-center bg-white/0 group-hover:bg-white/10 transition-colors pointer-events-none"></div>
+                    <div
+                        class="absolute inset-0 flex items-center justify-center bg-white/0 group-hover:bg-white/10 transition-colors pointer-events-none">
+                    </div>
                 </div>
 
                 <div class="text-center space-y-1">
-                    <p class="text-slate-500 dark:text-slate-400 text-xs font-medium">Los clientes pueden escanear este código</p>
-                    <p class="text-slate-500 dark:text-slate-400 text-xs font-medium">para solicitar atención o ver el menú.</p>
+                    <p class="text-slate-500 dark:text-slate-400 text-xs font-medium">Los clientes pueden escanear este
+                        código</p>
+                    <p class="text-slate-500 dark:text-slate-400 text-xs font-medium">para solicitar atención o ver el
+                        menú.</p>
                 </div>
 
                 <!-- Actions -->
                 <div class="grid grid-cols-2 gap-3 w-full mt-2">
                     <button (click)="descargarQr()"
                         class="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all active:scale-95 group">
-                        <span class="material-symbols-outlined text-slate-400 group-hover:text-brand-orange">download</span>
-                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Descargar</span>
+                        <span
+                            class="material-symbols-outlined text-slate-400 group-hover:text-brand-orange">download</span>
+                        <span
+                            class="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Descargar</span>
                     </button>
                     <button (click)="imprimirQr()"
                         class="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all active:scale-95 group">
                         <span class="material-symbols-outlined text-slate-400 group-hover:text-brand-blue">print</span>
-                        <span class="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Imprimir</span>
+                        <span
+                            class="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Imprimir</span>
                     </button>
                 </div>
             </ng-container>
@@ -972,8 +1007,8 @@
                 Cerrar Ventana
             </button>
         </div>
-        </div>
-        </div>
+    </div>
+</div>
 <!-- ═══════════════════════════════════════════════════════
      MODAL: Anular Orden Completa
      ═══════════════════════════════════════════════════ -->
@@ -988,27 +1023,31 @@
             <div class="absolute -right-4 -top-4 opacity-10">
                 <span class="material-symbols-outlined text-[80px]">cancel</span>
             </div>
-            <div class="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20 shadow-sm">
+            <div
+                class="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20 shadow-sm">
                 <span class="material-symbols-outlined text-white text-[32px]">cancel</span>
             </div>
             <div class="flex flex-col items-center gap-1">
                 <h3 class="font-display font-black text-2xl uppercase italic">Anular Orden</h3>
-                <p class="text-rose-100 text-[10px] font-black uppercase tracking-[0.2em]">Orden #{{ anularOrdenId }}</p>
+                <p class="text-rose-100 text-[10px] font-black uppercase tracking-[0.2em]">Orden #{{ anularOrdenId }}
+                </p>
             </div>
             <button (click)="cerrarAnularOrden()"
-                class="absolute top-6 right-6 text-white/50 hover:text-white transition-colors">
-                <span class="material-symbols-outlined text-[20px]">close</span>
+                class="absolute top-4 right-4 text-white/50 hover:text-white transition-all hover:rotate-90 z-20">
+                <span class="material-symbols-outlined text-[32px]">close</span>
             </button>
         </div>
 
         <div class="p-8 flex flex-col gap-6">
             <p class="text-slate-500 dark:text-slate-400 text-xs text-center font-medium leading-relaxed">
-                ¿Estás seguro de que deseas anular esta orden? Esta acción liberará la mesa y cancelará todos los productos.
+                ¿Estás seguro de que deseas anular esta orden? Esta acción liberará la mesa y cancelará todos los
+                productos.
             </p>
 
             <!-- Motivo -->
             <div class="flex flex-col gap-2">
-                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Motivo de Anulación</label>
+                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Motivo de
+                    Anulación</label>
                 <select [(ngModel)]="anularMotivo"
                     class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-rose-500 outline-none shadow-inner transition-all">
                     <option value="">Selecciona un motivo...</option>
@@ -1018,18 +1057,20 @@
 
             <!-- Comentarios -->
             <div class="flex flex-col gap-2">
-                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Comentarios Adicionales</label>
+                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Comentarios
+                    Adicionales</label>
                 <textarea [(ngModel)]="anularComentarios" rows="3" placeholder="Describe brevemente el porqué..."
                     class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-5 py-4 text-sm font-medium focus:ring-2 focus:ring-rose-500 outline-none resize-none shadow-inner transition-all">
                 </textarea>
             </div>
 
             <div class="flex flex-col gap-3">
-                <button (click)="confirmarAnulacion()"
-                    [disabled]="!anularMotivo || anulando"
+                <button (click)="confirmarAnulacion()" [disabled]="!anularMotivo || anulando"
                     class="w-full h-14 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white font-black rounded-2xl transition-all shadow-lg shadow-rose-900/20 flex items-center justify-center gap-3 active:scale-95">
-                    <div *ngIf="anulando" class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    <span class="uppercase tracking-widest text-xs font-black">{{ anulando ? 'Anulando...' : 'Confirmar Anulación' }}</span>
+                    <div *ngIf="anulando"
+                        class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <span class="uppercase tracking-widest text-xs font-black">{{ anulando ? 'Anulando...' : 'Confirmar
+                        Anulación' }}</span>
                 </button>
                 <button (click)="cerrarAnularOrden()"
                     class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest transition-all py-2">Cancelar</button>
