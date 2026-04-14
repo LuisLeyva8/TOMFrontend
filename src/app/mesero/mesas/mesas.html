@@ -84,8 +84,8 @@
     <!-- Mesas Grid -->
     <div *ngIf="!isLoading"
         class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
-
-        <div *ngFor="let mesa of mesas"
+        <ng-container *ngFor="let mesa of mesas">
+        <div *ngIf="mesa.estado !== 'libre'"
             class="relative rounded-[1.5rem] sm:rounded-[2rem] border-2 p-4 sm:p-6 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-elevated hover:-translate-y-1 overflow-hidden"
             [ngClass]="getEstadoMesaClass(mesa.estado)"
             (click)="(mesa.estado === 'libre' || (mesa.estado === 'ocupada' && !mesa.orden_activa)) ? irANuevaOrden(mesa) : (mesa.orden_activa ? verDetalle(mesa.orden_activa.orden_id) : null)">
@@ -198,17 +198,9 @@
                 </div>
             </div>
 
-            <!-- Overlay para mesas libres: hover -->
-            <div *ngIf="mesa.estado === 'libre'"
-                class="absolute inset-0 bg-emerald-500/0 group-hover:bg-emerald-500/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
-                <div
-                    class="bg-emerald-600 text-white text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-xl flex items-center gap-2 shadow-xl animate-scale-in">
-                    <span class="material-symbols-outlined text-[18px]">add</span>
-                    Abrir Mesa
-                </div>
-            </div>
-
-        </div><!-- fin mesa card -->
+            <!-- Overlay para mesas libres: hover (REMOVED: they won't show in the main grill anymore) -->
+        </div>
+        </ng-container>
     </div>
 </div>
 
