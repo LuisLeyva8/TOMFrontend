@@ -156,13 +156,21 @@
                 <!-- L-07: Acciones rápidas — solo visibles para el mesero que opera la mesa -->
                 <div *ngIf="puedoOperar(mesa)" class="grid grid-cols-2 gap-2" (click)="$event.stopPropagation()">
                     <button (click)="agregarProductos(mesa.orden_activa.orden_id)"
-                        class="col-span-2 bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20">
-                        +Item
+                        class="col-span-2 bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl py-2.5 text-[9px] font-black uppercase tracking-widest transition-all shadow-md shadow-brand-orange/20 flex items-center justify-center gap-1.5">
+                        <span class="material-symbols-outlined text-[14px]">add_circle</span>
+                        + Item
                     </button>
+                    
                     <button (click)="abrirCambiarMesa(mesa.id)"
-                        class="col-span-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-600 dark:text-slate-200 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1 mt-1">
+                        class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-600 dark:text-slate-200 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1">
                         <span class="material-symbols-outlined text-[14px]">move_up</span>
-                        Cambiar Mesa
+                        Cambio
+                    </button>
+
+                    <button (click)="abrirAnularOrden(mesa.orden_activa.orden_id)"
+                        class="bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 text-rose-600 dark:text-rose-400 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1">
+                        <span class="material-symbols-outlined text-[14px]">cancel</span>
+                        Anular
                     </button>
                 </div>
                 <!-- L-07: Si no puede operar, mostrar indicador de lectura -->
@@ -974,3 +982,66 @@
         </div>
         </div>
         </div>
+<!-- ═══════════════════════════════════════════════════════
+     MODAL: Anular Orden Completa
+     ═══════════════════════════════════════════════════ -->
+<div *ngIf="showAnularModal"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="cerrarAnularOrden()">
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-md overflow-hidden animate-slide-up"
+        (click)=".stopPropagation()">
+
+        <!-- Header -->
+        <div class="bg-rose-600 p-8 flex flex-col items-center gap-4 text-white text-center relative overflow-hidden">
+            <div class="absolute -right-4 -top-4 opacity-10">
+                <span class="material-symbols-outlined text-[80px]">cancel</span>
+            </div>
+            <div class="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20 shadow-sm">
+                <span class="material-symbols-outlined text-white text-[32px]">cancel</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+                <h3 class="font-display font-black text-2xl uppercase italic">Anular Orden</h3>
+                <p class="text-rose-100 text-[10px] font-black uppercase tracking-[0.2em]">Orden #{{ anularOrdenId }}</p>
+            </div>
+            <button (click)="cerrarAnularOrden()"
+                class="absolute top-6 right-6 text-white/50 hover:text-white transition-colors">
+                <span class="material-symbols-outlined text-[20px]">close</span>
+            </button>
+        </div>
+
+        <div class="p-8 flex flex-col gap-6">
+            <p class="text-slate-500 dark:text-slate-400 text-xs text-center font-medium leading-relaxed">
+                ¿Estás seguro de que deseas anular esta orden? Esta acción liberará la mesa y cancelará todos los productos.
+            </p>
+
+            <!-- Motivo -->
+            <div class="flex flex-col gap-2">
+                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Motivo de Anulación</label>
+                <select [(ngModel)]="anularMotivo"
+                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-rose-500 outline-none shadow-inner transition-all">
+                    <option value="">Selecciona un motivo...</option>
+                    <option *ngFor="let m of cancelMotivoOpciones" [value]="m">{{ m }}</option>
+                </select>
+            </div>
+
+            <!-- Comentarios -->
+            <div class="flex flex-col gap-2">
+                <label class="text-slate-500 text-[10px] font-black uppercase tracking-widest pl-1">Comentarios Adicionales</label>
+                <textarea [(ngModel)]="anularComentarios" rows="3" placeholder="Describe brevemente el porqué..."
+                    class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-5 py-4 text-sm font-medium focus:ring-2 focus:ring-rose-500 outline-none resize-none shadow-inner transition-all">
+                </textarea>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button (click)="confirmarAnulacion()"
+                    [disabled]="!anularMotivo || anulando"
+                    class="w-full h-14 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white font-black rounded-2xl transition-all shadow-lg shadow-rose-900/20 flex items-center justify-center gap-3 active:scale-95">
+                    <div *ngIf="anulando" class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <span class="uppercase tracking-widest text-xs font-black">{{ anulando ? 'Anulando...' : 'Confirmar Anulación' }}</span>
+                </button>
+                <button (click)="cerrarAnularOrden()"
+                    class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest transition-all py-2">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>

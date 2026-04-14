@@ -67,6 +67,13 @@ export class MesasMesero implements OnInit, OnDestroy {
     nuevaMesaId = 0;
     cambiandoMesa = false;
 
+    // Modal Anular Orden
+    showAnularModal = false;
+    anularOrdenId = 0;
+    anularMotivo = '';
+    anularComentarios = '';
+    anulando = false;
+
     // Modal Dividir Cuenta
     showDividirModal = false;
     itemsPorAsignar: any[] = [];
@@ -124,7 +131,7 @@ export class MesasMesero implements OnInit, OnDestroy {
 
     loadMesas(silent = false): void {
         // Bloquear actualización de mesas enteras solo en modals críticos de interacción como cancelar
-        if (silent && this.showCancelarModal) return;
+        if (silent && this.showCancelarItemModal) return;
 
         if (silent && this.showDetalleModal && this.detalleOrden?.id) {
             // Refrescar el detalle de la orden silente si el modal está abierto
@@ -542,22 +549,38 @@ export class MesasMesero implements OnInit, OnDestroy {
 
     // Removed duplicate formatMonto here
 
-    confirmarCancelacion(): void {
-        if (!this.cancelMotivo) return;
-        this.cancelando = true;
-        this.meseroService.cancelarOrden(this.cancelOrdenId, this.cancelMotivo, this.cancelComentarios).subscribe({
-            next: () => {
+    abrirAnularOrden(orden_id: number): void {
+        this.anularOrdenId = orden_id;
+        this.anularMotivo = '';
+        this.anularComentarios = '';
+        this.showAnularModal = true;
+    }
+
+    cerrarAnularOrden(): void {
+        this.showAnularModal = false;
+    }
+
+    confirmarAnulacion(): void {
+        if (!this.anularMotivo) return;
+        this.anulando = true;
+        this.meseroService.cancelarOrden(this.anularOrdenId, this.anularMotivo, this.anularComentarios).subscribe({
+            next: (res) => {
                 this.ngZone.run(() => {
-                    this.showCancelarModal = false;
-                    this.cancelando = false;
-                    this.loadMesas();
+                    this.anulando = false;
+                    if (!res.error) {
+                        this.showAnularModal = false;
+                        this.abrirAlert('Orden Anulada', 'La orden ha sido cancelada correctamente.', 'success');
+                        this.loadMesas();
+                    } else {
+                        this.abrirAlert('Error', res.message || 'No se pudo anular la orden.', 'danger');
+                    }
                     this.cdr.detectChanges();
                 });
             },
             error: () => {
                 this.ngZone.run(() => {
-                    this.cancelando = false;
-                    this.abrirAlert('Error', 'No se pudo cancelar la orden.', 'danger');
+                    this.anulando = false;
+                    this.abrirAlert('Error de Conexión', 'No se pudo anular la orden. Verifica tu internet.', 'danger');
                     this.cdr.detectChanges();
                 });
             }
