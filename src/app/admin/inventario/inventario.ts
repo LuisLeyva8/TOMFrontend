@@ -144,6 +144,7 @@ export class Inventario implements OnInit, OnDestroy {
             unidad_medida: '', precio_unitario: 0,
             categoria: '', stock_minimo: 5,
             proveedor: '', codigo: '', ubicacion: '',
+            fecha_caducidad: '', vincular_stock: false,
         };
         this.modalActivo = 'crear';
     }
@@ -279,6 +280,25 @@ export class Inventario implements OnInit, OnDestroy {
                 this.mostrarError(err?.error?.message ?? 'Error de conexión.');
                 this.cdr.detectChanges();
             },
+        });
+    }
+
+    toggleVincularStock(item: ItemInventario): void {
+        const nuevoEstado = !item.vincular_stock;
+        this.inventarioService.editar({ ...item, vincular_stock: nuevoEstado }).subscribe({
+            next: (resp) => {
+                if (resp.success) {
+                    item.vincular_stock = nuevoEstado;
+                    this.mostrarExito(`Vínculo de stock ${nuevoEstado ? 'activado' : 'desactivado'}.`);
+                } else {
+                    this.mostrarError('Error al actualizar vínculo de stock.');
+                }
+                this.cdr.detectChanges();
+            },
+            error: () => {
+                this.mostrarError('Error de conexión.');
+                this.cdr.detectChanges();
+            }
         });
     }
 

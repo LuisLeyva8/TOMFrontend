@@ -18,6 +18,8 @@ export interface ItemInventario {
     proveedor: string;
     codigo: string;
     ubicacion: string;
+    fecha_caducidad?: string;
+    vincular_stock?: boolean;
 }
 
 export interface MovimientoInventario {
