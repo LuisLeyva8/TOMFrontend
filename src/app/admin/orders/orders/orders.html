@@ -146,8 +146,9 @@
                         </td>
                         <td class="p-4 text-right">
                             <button (click)="verOrden(orden.id)"
-                                class="inline-flex items-center justify-center gap-1 bg-brand-blue text-white hover:bg-brand-blue/90 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shadow-sm active:scale-95">
-                                <span class="material-symbols-outlined text-[16px]">visibility</span> Ver
+                                class="inline-flex items-center justify-center gap-1.5 bg-brand-blue hover:bg-brand-blue/90 dark:bg-blue-600 dark:hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wide transition-all shadow-sm active:scale-95 group">
+                                <span class="material-symbols-outlined text-[18px] group-hover:scale-110 transition-transform">visibility</span>
+                                <span>Ver</span>
                             </button>
                         </td>
                     </tr>
@@ -257,7 +258,7 @@
                         class="flex items-center justify-between p-4 rounded-2xl border border-slate-50 dark:border-slate-800/50 hover:bg-slate-50/50 transition-all">
                         <div class="flex items-center gap-4">
                             <div
-                                class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-900 flex items-center justify-center font-black text-xs text-brand-blue">
+                                class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-900 flex items-center justify-center font-black text-xs text-brand-blue dark:text-blue-400 border border-slate-200 dark:border-slate-700">
                                 {{ item.cantidad }}x
                             </div>
                             <span class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ item.nombre }}</span>
