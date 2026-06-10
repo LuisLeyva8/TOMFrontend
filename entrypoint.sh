@@ -30,5 +30,9 @@ echo "  window.__env = window.__env || {};" >> "$ENV_FILE"
 
 echo "})(this);" >> "$ENV_FILE"
 
+# Substituir el puerto en la configuración de Nginx para Railway
+export PORT=${PORT:-80}
+envsubst '${PORT}' < /etc/nginx/conf.d/default.conf > /etc/nginx/conf.d/default.conf.tmp && mv /etc/nginx/conf.d/default.conf.tmp /etc/nginx/conf.d/default.conf
+
 # Start Nginx
 exec "$@"
