@@ -7,6 +7,12 @@ RUN npm run build -- --configuration=production
 
 # Servir con Nginx
 FROM nginx:stable-alpine
+# Instalar gettext para tener envsubst
+RUN apk add --no-cache gettext
+
+# Limitar worker processes para ahorrar recursos en Railway
+RUN sed -i 's/worker_processes  auto;/worker_processes  1;/g' /etc/nginx/nginx.conf
+
 COPY --from=build-stage /app/dist/pos-frontend/browser /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 

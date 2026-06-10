@@ -32,7 +32,12 @@ echo "})(this);" >> "$ENV_FILE"
 
 # Substituir el puerto en la configuración de Nginx para Railway
 export PORT=${PORT:-80}
+echo "Configurando Nginx para escuchar en el puerto: $PORT"
 envsubst '${PORT}' < /etc/nginx/conf.d/default.conf > /etc/nginx/conf.d/default.conf.tmp && mv /etc/nginx/conf.d/default.conf.tmp /etc/nginx/conf.d/default.conf
+
+# Verificar que el archivo se generó correctamente
+echo "Contenido de la configuración de Nginx (servidor):"
+grep "listen" /etc/nginx/conf.d/default.conf
 
 # Start Nginx
 exec "$@"
