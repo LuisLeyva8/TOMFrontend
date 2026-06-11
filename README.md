@@ -182,7 +182,7 @@ dist/pos-frontend/browser/
 server {
     listen 80;
     server_name app.tudominio.com;
-    root /var/www/servicore-frontend/dist/pos-frontend/browser;
+    root /var/www/TOMFrontend/dist/pos-frontend/browser;
     index index.html;
 
     # Esencial para Single Page Application (SPA)
