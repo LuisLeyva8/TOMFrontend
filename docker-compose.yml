@@ -1,30 +1,26 @@
-version: '3.8'
-
 services:
-  TOM-frontend:
+  tom-frontend:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: TOM-frontend
+    container_name: tom-frontend
     ports:
       - "80:80"
     environment:
       # --- API Configuration ---
-      - API_URL=${API_URL:-http://localhost:8000}
-      - API_AI=${API_AI:-http://localhost:8001}
+      - API_URL=http://localhost:8000
+      - API_AI=http://localhost:8001
 
-      # --- AI Features (true/false) ---
-      - FEATURES_AI_INVENTORY=${FEATURES_AI_INVENTORY:-true}
-      - FEATURES_AI_MENU=${FEATURES_AI_MENU:-true}
-      - FEATURES_AI_WASTE=${FEATURES_AI_WASTE:-true}
+      - FEATURES_AI_INVENTORY=true
+      - FEATURES_AI_MENU=true
+      - FEATURES_AI_WASTE=true
 
       # --- Business Info ---
-      - BUSINESS_NAME=${BUSINESS_NAME:-Mi Restaurante}
-      - BUSINESS_TYPE=${BUSINESS_TYPE:-restaurante}
-      - BUSINESS_LOCATION=${BUSINESS_LOCATION:-México}
-      - BUSINESS_CUISINE=${BUSINESS_CUISINE:-variada}
+      - BUSINESS_NAME=Mi Restaurante
+      - BUSINESS_TYPE=restaurante
+      - BUSINESS_LOCATION=México
+      - BUSINESS_CUISINE=variada
 
       # --- Session & Security ---
-      - ADMIN_INACTIVITY_MINUTES=${ADMIN_INACTIVITY_MINUTES:-5}
-      - TOKEN_REFRESH_INTERVAL_MS=${TOKEN_REFRESH_INTERVAL_MS:-60000}
-    restart: always
+      - ADMIN_INACTIVITY_MINUTES=5
+      - TOKEN_REFRESH_INTERVAL_MS=60000

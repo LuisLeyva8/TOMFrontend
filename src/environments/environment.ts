@@ -1,9 +1,9 @@
 export const environment = {
     production: false,
-    apiUrl: window.__env?.apiUrl || 'http://localhost:8000',           // API principal PHP/Laravel
+    apiUrl: window.__env?.apiUrl,           // API principal PHP/Laravel
     api: {
         main: '',         // Alias explícito de la API principal
-        ai: window.__env?.apiAi || 'http://localhost:8001'          // Microservicio de IA (Python)
+        ai: window.__env?.apiAi        // Microservicio de IA (Python)
     },
     features: {
         ai_inventory: window.__env?.featuresAiInventory !== undefined ? window.__env.featuresAiInventory : true,
