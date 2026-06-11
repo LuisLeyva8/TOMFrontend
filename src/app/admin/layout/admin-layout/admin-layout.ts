@@ -43,6 +43,6 @@ export class AdminLayout implements OnInit {
     else if (url.includes('/admin/calendar')) this.pageTitle = 'Calendario';
     else if (url.includes('/admin/billing')) this.pageTitle = 'Facturación';
     else if (url.includes('/admin/help')) this.pageTitle = 'Ayuda';
-    else this.pageTitle = 'ServiCore';
+    else this.pageTitle = 'TOM';
   }
 }

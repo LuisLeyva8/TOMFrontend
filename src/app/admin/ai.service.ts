@@ -106,7 +106,7 @@ export interface ChefSuggestion {
 
 // ─── Cache keys ──────────────────────────────────────────────────────────────
 
-const CACHE_PREFIX = 'servicore_ai_';
+const CACHE_PREFIX = 'TOM_ai_';
 const TODAY = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
 
 function getCacheKey(key: string): string {
