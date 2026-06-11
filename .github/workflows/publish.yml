@@ -33,7 +33,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ secrets.DOCKER_USERNAME }}/TOMFrontend
+          images: ${{ secrets.DOCKER_USERNAME }}/tomfrontend
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=raw,value=${{ steps.pkg_version.outputs.version }}
@@ -46,5 +46,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/TOMFrontend:buildcache
-          cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/TOMFrontend:buildcache,mode=max
+          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/tomfrontend:buildcache
+          cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/tomfrontend:buildcache,mode=max
