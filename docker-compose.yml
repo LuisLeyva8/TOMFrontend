@@ -6,21 +6,3 @@ services:
     container_name: tom-frontend
     ports:
       - "80:80"
-    environment:
-      # --- API Configuration ---
-      - API_URL=http://localhost:8000
-      - API_AI=http://localhost:8001
-
-      - FEATURES_AI_INVENTORY=true
-      - FEATURES_AI_MENU=true
-      - FEATURES_AI_WASTE=true
-
-      # --- Business Info ---
-      - BUSINESS_NAME=Mi Restaurante
-      - BUSINESS_TYPE=restaurante
-      - BUSINESS_LOCATION=México
-      - BUSINESS_CUISINE=variada
-
-      # --- Session & Security ---
-      - ADMIN_INACTIVITY_MINUTES=5
-      - TOKEN_REFRESH_INTERVAL_MS=60000
