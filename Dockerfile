@@ -5,18 +5,31 @@ RUN npm install
 COPY . .
 RUN npm run build -- --configuration=production
 
-# Servir con Nginx
 FROM nginx:stable-alpine
-# Instalar gettext para tener envsubst
 RUN apk add --no-cache gettext
 
-# Limitar worker processes para ahorrar recursos en Railway
 RUN sed -i 's/worker_processes  auto;/worker_processes  1;/g' /etc/nginx/nginx.conf
 
 COPY --from=build-stage /app/dist/pos-frontend/browser /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copiar el script de entrada para las variables de entorno
+RUN printf 'server {\n\
+    listen ${PORT:-80};\n\
+    server_name _;\n\
+    root /usr/share/nginx/html;\n\
+    index index.html;\n\
+    location = /assets/env.js {\n\
+        expires -1;\n\
+        add_header Cache-Control "no-store, no-cache, must-revalidate";\n\
+    }\n\
+    location / {\n\
+        try_files $uri $uri/ /index.html;\n\
+    }\n\
+    location ~* \\.(js|css|png|jpg|jpeg|gif|ico|svg)$ {\n\
+        expires 1y;\n\
+        add_header Cache-Control "public, immutable";\n\
+    }\n\
+}\n' > /etc/nginx/conf.d/default.conf
+
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && \
     chmod +x /usr/local/bin/entrypoint.sh
