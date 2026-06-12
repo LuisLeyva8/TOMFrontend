@@ -2,8 +2,8 @@
     window.__env = window.__env || {};
 
     // Default values
-    window.__env.apiUrl = 'http://localhost:8000';
-    window.__env.apiAi = 'http://localhost:8001';
+    window.__env.apiUrl = 'https://tombackend-production.up.railway.app';
+    window.__env.apiAi = 'https://tombackend-production.up.railway.app';
 
     // Features
     window.__env.featuresAiInventory = true;
