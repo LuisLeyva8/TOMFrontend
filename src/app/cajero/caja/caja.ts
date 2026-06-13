@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import {
     CajeroService,
@@ -12,6 +13,7 @@ import { Auth } from '../../auth/auth';
 import { MeseroService } from '../../mesero/mesero.service';
 import { environment } from '../../../environments/environment';
 import { NotificationSoundService } from '../../shared/services/notification-sound.service';
+import { WsService } from '../../shared/services/ws.service';
 
 
 /** Estado de la caja persistido en localStorage */
@@ -78,8 +80,8 @@ export class Caja implements OnInit, OnDestroy {
     ordenesPendientes: any[] = [];
     showCobrarModal = false;
     ordenACobrar: any = null;
+    private wsSub: Subscription | null = null;
     cobrandoOrden = false;
-    private refreshInterval: any;
     private knownPendingOrderIds: Set<number> = new Set();
 
 
@@ -124,7 +126,8 @@ export class Caja implements OnInit, OnDestroy {
         public cdr: ChangeDetectorRef,
         private meseroService: MeseroService,
         private zone: NgZone,
-        private soundService: NotificationSoundService
+        private soundService: NotificationSoundService,
+        private wsService: WsService
     ) { }
 
 
@@ -133,16 +136,17 @@ export class Caja implements OnInit, OnDestroy {
         if (this.cajaAbierta) {
             this.loadData();
             this.loadOrdenesPendientes();
-            this.refreshInterval = setInterval(() => {
-                if (!this.showCobrarModal && !this.showTicketModal) {
-                    this.loadOrdenesPendientes();
-                }
-            }, 10000); // M-04: Reducido a 10s para sincronizar mejor con el mesero (que usa 5s)
         }
+        this.wsService.connect();
+        this.wsSub = this.wsService.on('mesa_update').subscribe(() => {
+            if (this.cajaAbierta && !this.showCobrarModal && !this.showTicketModal) {
+                this.loadOrdenesPendientes();
+            }
+        });
     }
 
     ngOnDestroy(): void {
-        if (this.refreshInterval) clearInterval(this.refreshInterval);
+        this.wsSub?.unsubscribe();
     }
 
     // ── Persistencia de estado de caja ──────────────────────

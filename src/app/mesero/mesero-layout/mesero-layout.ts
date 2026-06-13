@@ -1,4 +1,5 @@
-import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, ElementRef } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { Auth } from '../../auth/auth';
 import { ThemeService, Theme } from '../../shared/services/theme.service';
@@ -6,6 +7,7 @@ import { NotificationService } from '../../shared/services/notification.service'
 
 import { NotificationSoundService } from '../../shared/services/notification-sound.service';
 import { CustomerRequestService } from '../../shared/services/customer-request.service';
+import { WsService } from '../../shared/services/ws.service';
 
 @Component({
     selector: 'app-mesero-layout',
@@ -13,7 +15,7 @@ import { CustomerRequestService } from '../../shared/services/customer-request.s
     templateUrl: './mesero-layout.html',
     styleUrls: ['./mesero-layout.scss']
 })
-export class MeseroLayout implements OnInit {
+export class MeseroLayout implements OnInit, OnDestroy {
     userName = '';
     userInitials = 'M';
     isUserMenuOpen = false;
@@ -22,7 +24,7 @@ export class MeseroLayout implements OnInit {
     // Customer Requests
     pendingRequests: any[] = [];
     isRequestsOpen = false;
-    private pollInterval: any;
+    private wsSub: Subscription | null = null;
 
     get userPhoto(): string | null {
         return localStorage.getItem('user_photo');
@@ -40,7 +42,8 @@ export class MeseroLayout implements OnInit {
         public themeService: ThemeService,
         private notificationService: NotificationService,
         private requestService: CustomerRequestService,
-        private soundService: NotificationSoundService
+        private soundService: NotificationSoundService,
+        private wsService: WsService
     ) { }
 
     @HostListener('document:click', ['$event'])
@@ -56,16 +59,15 @@ export class MeseroLayout implements OnInit {
         this.userName = name;
         this.userInitials = name.substring(0, 1).toUpperCase();
 
-        this.startPolling();
+        this.loadRequests();
+        this.wsService.connect();
+        this.wsSub = this.wsService.on('request_new').subscribe(() => {
+            this.loadRequests();
+        });
     }
 
     ngOnDestroy(): void {
-        if (this.pollInterval) clearInterval(this.pollInterval);
-    }
-
-    startPolling() {
-        this.loadRequests();
-        this.pollInterval = setInterval(() => this.loadRequests(), 10000); // 10s
+        this.wsSub?.unsubscribe();
     }
 
     loadRequests() {

@@ -1,7 +1,9 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { MeseroService, Mesa } from '../mesero.service';
 import { NotificationSoundService } from '../../shared/services/notification-sound.service';
+import { WsService } from '../../shared/services/ws.service';
 
 
 @Component({
@@ -123,31 +125,30 @@ export class MesasMesero implements OnInit, OnDestroy {
     qrData: { image: string, mesa: string | number, token: string } | null = null;
     cargandoQr = false;
 
-    private autoRefreshInterval: any;
+    private wsSub: Subscription | null = null;
 
     constructor(
         private meseroService: MeseroService,
         private router: Router,
         private cdr: ChangeDetectorRef,
         private ngZone: NgZone,
-        private soundService: NotificationSoundService
+        private soundService: NotificationSoundService,
+        private wsService: WsService
     ) { }
 
 
     ngOnInit(): void {
         this.loadMesas();
-        // Auto-refresh automático cada 5 segundos
-        this.ngZone.runOutsideAngular(() => {
-            this.autoRefreshInterval = setInterval(() => {
-                this.ngZone.run(() => {
-                    this.loadMesas(true);
-                });
-            }, 5000);
+        this.wsService.connect();
+        this.wsSub = this.wsService.on('mesa_update').subscribe(() => {
+            if (!this.showCancelarItemModal) {
+                this.loadMesas(true);
+            }
         });
     }
 
     ngOnDestroy(): void {
-        if (this.autoRefreshInterval) clearInterval(this.autoRefreshInterval);
+        this.wsSub?.unsubscribe();
     }
 
     loadMesas(silent = false): void {

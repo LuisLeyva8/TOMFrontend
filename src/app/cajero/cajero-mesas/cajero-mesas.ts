@@ -1,7 +1,9 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { MesasService, Mesa, MesasStats } from '../../admin/mesas/mesas.service';
 import { ReservacionesService, Reservacion } from '../../admin/mesas/reservaciones.service';
 import { EmpleadosService, Empleado } from '../../admin/empleados/empleados.service';
+import { WsService } from '../../shared/services/ws.service';
 
 
 @Component({
@@ -27,9 +29,9 @@ export class CajeroMesas implements OnInit, OnDestroy {
     successMsg = '';
     activeFilter = 'todos';
     private msgTimer: any;
-    private refreshInterval: any;
-    autoRefreshSeconds = 30;
     autoRefreshEnabled = true;
+    readonly autoRefreshSeconds = 0;
+    private wsSub: Subscription | null = null;
 
     // ── Modal Reservación ────────────────────────────────────────
     showReservationModal = false;
@@ -70,18 +72,24 @@ export class CajeroMesas implements OnInit, OnDestroy {
         private reservacionesService: ReservacionesService,
         private empleadosService: EmpleadosService,
         private cdr: ChangeDetectorRef,
-        private ngZone: NgZone
+        private ngZone: NgZone,
+        private wsService: WsService
     ) { }
 
     ngOnInit() {
         this.buildHoras();
         this.loadAll();
         this.loadMeseros();
-        this.startAutoRefresh();
+        this.wsService.connect();
+        this.wsSub = this.wsService.on('mesa_update').subscribe(() => {
+            if (this.autoRefreshEnabled && !this.showReservationModal && !this.showConfirm) {
+                this.loadAll(true);
+            }
+        });
     }
 
     ngOnDestroy() {
-        this.stopAutoRefresh();
+        this.wsSub?.unsubscribe();
         if (this.msgTimer) clearTimeout(this.msgTimer);
     }
 
@@ -92,30 +100,8 @@ export class CajeroMesas implements OnInit, OnDestroy {
         }
     }
 
-    // ── Refresh ──────────────────────────────────────────────────
-    startAutoRefresh() {
-        this.autoRefreshSeconds = 30;
-        if (this.refreshInterval) clearInterval(this.refreshInterval);
-        this.refreshInterval = setInterval(() => {
-            this.autoRefreshSeconds--;
-            if (this.autoRefreshSeconds <= 0) {
-                this.loadAll(true);
-            }
-            this.cdr.detectChanges();
-        }, 1000);
-    }
-
-    stopAutoRefresh() {
-        if (this.refreshInterval) clearInterval(this.refreshInterval);
-    }
-
     toggleAutoRefresh() {
         this.autoRefreshEnabled = !this.autoRefreshEnabled;
-        if (this.autoRefreshEnabled) {
-            this.startAutoRefresh();
-        } else {
-            this.stopAutoRefresh();
-        }
     }
 
     // ── Carga ────────────────────────────────────────────────────
@@ -134,7 +120,6 @@ export class CajeroMesas implements OnInit, OnDestroy {
                         this.stats = res.stats;
                     }
                     this.isLoading = false;
-                    if (this.autoRefreshEnabled) this.autoRefreshSeconds = 30;
                     this.cdr.detectChanges();
                 });
             },
@@ -276,12 +261,10 @@ export class CajeroMesas implements OnInit, OnDestroy {
             personas: 2
         };
         this.showReservationModal = true;
-        this.stopAutoRefresh();
     }
 
     closeReservationModal() {
         this.showReservationModal = false;
-        if (this.autoRefreshEnabled) this.startAutoRefresh();
     }
 
     saveReservation() {

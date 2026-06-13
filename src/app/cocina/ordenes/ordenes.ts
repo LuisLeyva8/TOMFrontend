@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CocinaService, CocinaData, OrdenCocina } from '../cocina.service';
 import { InventarioService } from '../../admin/inventario/inventario.service';
 import { AiService, WasteAlertResponse } from '../../admin/ai.service';
@@ -6,6 +7,7 @@ import { environment } from '../../../environments/environment';
 import { ProductsService } from '../../admin/products/products.service';
 import { NotificationSoundService } from '../../shared/services/notification-sound.service';
 import { NotificationService } from '../../shared/services/notification.service';
+import { WsService } from '../../shared/services/ws.service';
 
 @Component({
   selector: 'app-ordenes',
@@ -17,9 +19,9 @@ export class Ordenes implements OnInit, OnDestroy {
   data: CocinaData | null = null;
   loading = true;
   autoRefreshEnabled = true;
-  intervalId: any;
   errorMessage: string | null = null;
   private knownOrderStats: Map<number, number> = new Map();
+  private wsSub: Subscription | null = null;
 
   // AI Waste
   aiWasteLoading = false;
@@ -55,7 +57,8 @@ export class Ordenes implements OnInit, OnDestroy {
     private aiService: AiService,
     private productsService: ProductsService,
     private soundService: NotificationSoundService,
-    private notify: NotificationService
+    private notify: NotificationService,
+    private wsService: WsService
   ) { }
 
   get esModoAdmin(): boolean {
@@ -68,8 +71,13 @@ export class Ordenes implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.loadData();
-    this.startAutoRefresh();
     this.triggerAIWasteAlerts();
+    this.wsService.connect();
+    this.wsSub = this.wsService.on('cocina_update').subscribe(() => {
+      if (this.autoRefreshEnabled && !this.loading) {
+        this.loadData();
+      }
+    });
   }
 
   triggerAIWasteAlerts(force: boolean = false) {
@@ -171,7 +179,7 @@ export class Ordenes implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.stopAutoRefresh();
+    this.wsSub?.unsubscribe();
   }
 
   loadData() {
@@ -245,18 +253,6 @@ export class Ordenes implements OnInit, OnDestroy {
     if (hasNew || hasUpdate) {
       this.soundService.playSound('nueva-orden');
     }
-  }
-
-  startAutoRefresh() {
-    this.intervalId = setInterval(() => {
-      if (this.autoRefreshEnabled && !this.loading) {
-        this.loadData();
-      }
-    }, 5000);
-  }
-
-  stopAutoRefresh() {
-    if (this.intervalId) clearInterval(this.intervalId);
   }
 
   toggleAutoRefresh() {

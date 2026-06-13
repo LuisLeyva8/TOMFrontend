@@ -1,9 +1,11 @@
 import { Component, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { MesasService, Mesa, MesasStats } from './mesas.service';
 import { ReservacionesService, Reservacion } from './reservaciones.service';
 import { EmpleadosService, Empleado } from '../empleados/empleados.service';
 import { Auth } from '../../auth/auth';
 import { Router } from '@angular/router';
+import { WsService } from '../../shared/services/ws.service';
 
 @Component({
     selector: 'app-mesas',
@@ -32,8 +34,8 @@ export class Mesas implements OnInit, OnDestroy {
     isAssigning = false;
 
     autoRefreshEnabled = true;
-    autoRefreshSeconds = 30;
-    private refreshInterval: any;
+    readonly autoRefreshSeconds = 0;
+    private wsSub: Subscription | null = null;
     
     // QR Management
     showQrModal = false;
@@ -93,7 +95,8 @@ export class Mesas implements OnInit, OnDestroy {
         private empleadosService: EmpleadosService,
         private cdr: ChangeDetectorRef,
         private authService: Auth,
-        private router: Router
+        private router: Router,
+        private wsService: WsService
     ) { }
 
     ngOnInit() {
@@ -105,41 +108,20 @@ export class Mesas implements OnInit, OnDestroy {
         this.loadMesas();
         this.loadReservaciones();
         this.loadMeseros();
-        this.startAutoRefresh();
+        this.wsService.connect();
+        this.wsSub = this.wsService.on('mesa_update').subscribe(() => {
+            if (this.autoRefreshEnabled) {
+                this.loadMesas(true);
+            }
+        });
     }
 
     ngOnDestroy() {
-        this.stopAutoRefresh();
+        this.wsSub?.unsubscribe();
     }
 
     toggleAutoRefresh() {
         this.autoRefreshEnabled = !this.autoRefreshEnabled;
-        if (this.autoRefreshEnabled) {
-            this.startAutoRefresh();
-        } else {
-            this.stopAutoRefresh();
-        }
-    }
-
-    startAutoRefresh() {
-        this.autoRefreshSeconds = 30;
-        if (this.refreshInterval) {
-            clearInterval(this.refreshInterval);
-        }
-        this.refreshInterval = setInterval(() => {
-            this.autoRefreshSeconds--;
-            if (this.autoRefreshSeconds <= 0) {
-                this.loadMesas(true); // silent reload
-            }
-            this.cdr.detectChanges();
-        }, 1000);
-    }
-
-    stopAutoRefresh() {
-        if (this.refreshInterval) {
-            clearInterval(this.refreshInterval);
-        }
-        this.autoRefreshSeconds = 60;
     }
 
     loadMesas(silent = false) {
@@ -155,7 +137,6 @@ export class Mesas implements OnInit, OnDestroy {
                     this.error = res.message || 'Error al cargar mesas';
                 }
                 this.isLoading = false;
-                if (this.autoRefreshEnabled) this.autoRefreshSeconds = 30;
                 this.cdr.detectChanges();
             },
             error: (err) => {
@@ -186,12 +167,10 @@ export class Mesas implements OnInit, OnDestroy {
     openReservationsPanel() {
         this.showReservationsPanel = true;
         this.loadReservaciones();
-        this.stopAutoRefresh();
     }
 
     closeReservationsPanel() {
         this.showReservationsPanel = false;
-        if (this.autoRefreshEnabled) this.startAutoRefresh();
     }
 
     openAddReservationModal() {
@@ -429,14 +408,10 @@ export class Mesas implements OnInit, OnDestroy {
             capacidad: 4
         };
         this.showAddModal = true;
-        this.stopAutoRefresh();
     }
 
     closeAddModal() {
         this.showAddModal = false;
-        if (this.autoRefreshEnabled) {
-            this.startAutoRefresh();
-        }
     }
 
     saveMesa() {
