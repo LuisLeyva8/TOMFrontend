@@ -357,7 +357,7 @@ export class Ordenes implements OnInit, OnDestroy {
 
   cancelarOrden(ordenId: number) {
     this.abrirConfirm('Cancelar Orden','¿Seguro?','danger','delete_forever','Sí', () => {
-        this.cocinaService.actualizarEstado(ordenId, 'cancelado').subscribe({
+        this.cocinaService.actualizarEstado(ordenId, 'cancelada').subscribe({
           next: (res) => {
             if (!res.error) this.loadData();
             else this.abrirAlert('Error', res.message, 'danger');
