@@ -24,6 +24,7 @@ import { Mesas } from "./admin/mesas/mesas";
 import { ReservacionesService } from "./admin/mesas/reservaciones.service";
 import { NotFoundComponent } from "./not-found/not-found";
 import { JwtInterceptor } from "./auth/jwt.interceptor";
+import { ApiUrlInterceptor } from "./auth/api-url.interceptor";
 import { Empleados } from "./admin/empleados/empleados";
 import { Reportes } from "./admin/reportes/reportes";
 import { Inventario } from "./admin/inventario/inventario";
@@ -92,6 +93,7 @@ import { EncodeUriPipe } from './shared/pipes/encode-uri.pipe';
   providers: [
     provideHttpClient(withInterceptorsFromDi()),
     ReservacionesService,
+    { provide: HTTP_INTERCEPTORS, useClass: ApiUrlInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
     { provide: LOCALE_ID, useValue: 'es' },
   ],
