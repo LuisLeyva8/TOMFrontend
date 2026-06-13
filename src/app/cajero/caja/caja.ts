@@ -101,6 +101,14 @@ export class Caja implements OnInit, OnDestroy {
     pagosSeleccionados: { metodo: string, monto: number | null }[] = [];
     metodosPago: any[] = [];
 
+    // ── Descuentos (Cajero) ──────────────────────────────────
+    descuentoTipo: 'porcentaje' | 'monto' = 'porcentaje';
+    descuentoValor: number | null = null;
+    descuentoMotivo = '';
+    aplicandoDescuento = false;
+    readonly descuentoSugerenciasPct = [10, 15, 20];
+    readonly descuentoSugerenciasMonto = [50, 100, 250];
+
     // ── Custom Modals (Premium Design) ───────────────────────
     showInfoModal = false;
     modalTitle = '';
@@ -290,7 +298,24 @@ export class Caja implements OnInit, OnDestroy {
         this.ordenACobrar = orden;
         this._propinaOpcion = 'sin';
         this._propinaCustom = null;
+        this.descuentoTipo = 'porcentaje';
+        this.descuentoValor = null;
+        this.descuentoMotivo = '';
         this.pagosSeleccionados = [{ metodo: '', monto: null }];
+        // Sincronizar campos de descuento/subtotal con el estado real de la orden
+        this.meseroService.getDetalleOrden(orden.id).subscribe({
+            next: (res: any) => {
+                if (!res.error && this.ordenACobrar && this.ordenACobrar.id === orden.id) {
+                    this.ordenACobrar.subtotal = res.orden.subtotal;
+                    this.ordenACobrar.total = res.orden.total;
+                    this.ordenACobrar.descuento_tipo = res.orden.descuento_tipo;
+                    this.ordenACobrar.descuento_valor = res.orden.descuento_valor;
+                    this.ordenACobrar.descuento_monto = res.orden.descuento_monto;
+                    this.sincronizarPagosConTotal();
+                    this.zone.run(() => this.cdr.detectChanges());
+                }
+            }
+        });
         if (this.metodosPago.length === 0) {
             this.meseroService.getMetodosPago().subscribe({
                 next: (res) => {
@@ -313,9 +338,87 @@ export class Caja implements OnInit, OnDestroy {
         this.showCobrarModal = true;
     }
 
+    /** Base a cobrar: si hay descuento aplicado, el total ya lo refleja. */
     get subtotalPago(): number {
+        if (this.montoDescuento > 0) return Number(this.ordenACobrar?.total || 0);
         const val = this.ordenACobrar?.subtotal || this.ordenACobrar?.total || 0;
         return Number(val);
+    }
+
+    /** Subtotal previo al descuento (para desglose en pantalla y ticket). */
+    get subtotalSinDescuento(): number {
+        return Number(this.ordenACobrar?.subtotal || this.ordenACobrar?.total || 0);
+    }
+
+    get montoDescuento(): number {
+        return Number(this.ordenACobrar?.descuento_monto || 0);
+    }
+
+    get descuentoEditable(): boolean {
+        return !!this.ordenACobrar && this.ordenACobrar.estado !== 'pago_capturado';
+    }
+
+    aplicarDescuento(): void {
+        if (!this.ordenACobrar || !this.descuentoValor || this.descuentoValor <= 0 || this.aplicandoDescuento) return;
+        this.aplicandoDescuento = true;
+        this.cajeroService.aplicarDescuento(
+            this.ordenACobrar.id, this.descuentoTipo, this.descuentoValor, this.descuentoMotivo || undefined
+        ).subscribe({
+            next: (res) => {
+                this.zone.run(() => {
+                    this.aplicandoDescuento = false;
+                    if (!res.error) {
+                        this.ordenACobrar.subtotal = res.subtotal;
+                        this.ordenACobrar.total = res.total;
+                        this.ordenACobrar.descuento_tipo = this.descuentoTipo;
+                        this.ordenACobrar.descuento_valor = this.descuentoValor;
+                        this.ordenACobrar.descuento_monto = res.descuento;
+                        this.descuentoValor = null;
+                        this.descuentoMotivo = '';
+                        this.sincronizarPagosConTotal();
+                    } else {
+                        this.showModal('Error', res.message || 'No se pudo aplicar el descuento.', 'error');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: (err) => {
+                this.zone.run(() => {
+                    this.aplicandoDescuento = false;
+                    this.showModal('Error', err?.error?.message || 'No se pudo aplicar el descuento.', 'error');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    quitarDescuento(): void {
+        if (!this.ordenACobrar || this.aplicandoDescuento) return;
+        this.aplicandoDescuento = true;
+        this.cajeroService.quitarDescuento(this.ordenACobrar.id).subscribe({
+            next: (res) => {
+                this.zone.run(() => {
+                    this.aplicandoDescuento = false;
+                    if (!res.error) {
+                        this.ordenACobrar.total = res.total;
+                        this.ordenACobrar.descuento_tipo = null;
+                        this.ordenACobrar.descuento_valor = null;
+                        this.ordenACobrar.descuento_monto = 0;
+                        this.sincronizarPagosConTotal();
+                    } else {
+                        this.showModal('Error', res.message || 'No se pudo retirar el descuento.', 'error');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: (err) => {
+                this.zone.run(() => {
+                    this.aplicandoDescuento = false;
+                    this.showModal('Error', err?.error?.message || 'No se pudo retirar el descuento.', 'error');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
     }
 
     get propinaCalculada(): number {

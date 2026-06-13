@@ -191,7 +191,30 @@
                                 class="text-slate-800 dark:text-white text-sm font-black truncate group-hover:text-brand-blue transition-colors">
                                 {{ item.producto.nombre }}</p>
                             <p class="text-slate-400 text-[10px] font-bold uppercase tracking-tighter">{{
-                                formatMonto(item.producto.precio) }} p/u</p>
+                                formatMonto(precioUnitario(item)) }} p/u</p>
+
+                            <!-- Modificadores elegidos -->
+                            <div *ngIf="item.modificadores.length > 0" class="flex flex-wrap gap-1 mt-1.5">
+                                <span *ngFor="let mod of item.modificadores"
+                                    class="text-[9px] font-bold bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-300 border border-orange-100 dark:border-orange-900/40 px-1.5 py-0.5 rounded-md">
+                                    {{ mod.nombre }}<ng-container *ngIf="mod.precio_extra > 0"> (+{{
+                                        formatMonto(mod.precio_extra) }})</ng-container>
+                                </span>
+                            </div>
+
+                            <!-- Comentario del platillo -->
+                            <button (click)="item.mostrarNotas = !item.mostrarNotas"
+                                class="mt-1.5 flex items-center gap-1 text-[9px] font-black uppercase tracking-widest transition-colors"
+                                [ngClass]="item.notas ? 'text-brand-orange' : 'text-slate-300 dark:text-slate-600 hover:text-brand-blue'">
+                                <span class="material-symbols-outlined text-[12px]">chat_bubble</span>
+                                {{ item.notas ? 'Comentario' : 'Agregar comentario' }}
+                            </button>
+                            <input *ngIf="item.mostrarNotas" [(ngModel)]="item.notas"
+                                placeholder="Ej: término medio, sin sal..."
+                                class="mt-1 w-full bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 text-slate-700 dark:text-white rounded-lg px-2 py-1.5 text-[11px] font-medium focus:ring-1 focus:ring-brand-orange outline-none placeholder-slate-300" />
+                            <p *ngIf="!item.mostrarNotas && item.notas"
+                                class="text-[10px] text-slate-500 dark:text-slate-400 italic mt-0.5 truncate">"{{
+                                item.notas }}"</p>
                         </div>
 
                         <div class="flex flex-col items-end gap-1">
@@ -208,7 +231,7 @@
                                 </button>
                             </div>
                             <span class="text-brand-orange text-xs font-black">
-                                {{ formatMonto(item.producto.precio * item.cantidad) }}
+                                {{ formatMonto(precioUnitario(item) * item.cantidad) }}
                             </span>
                         </div>
 
@@ -345,4 +368,67 @@
         </div><!-- fin carrito side -->
 
     </div><!-- fin main grid -->
+</div>
+
+<!-- ── Modal: Selección de Modificadores ─────────────── -->
+<div *ngIf="modifierProducto"
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex justify-center items-center p-4">
+    <div class="absolute inset-0 cursor-pointer" (click)="cerrarModificadores()"></div>
+
+    <div
+        class="w-full max-w-md max-h-[85vh] bg-white dark:bg-slate-800 rounded-[2rem] shadow-elevated relative z-10 flex flex-col overflow-hidden animate-fade-in-up">
+
+        <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+            <div>
+                <span class="text-[9px] font-black uppercase tracking-[0.3em] text-slate-400">Personalizar</span>
+                <h3 class="text-brand-blue dark:text-white font-display font-black text-lg leading-tight">{{
+                    modifierProducto.nombre }}</h3>
+            </div>
+            <button (click)="cerrarModificadores()"
+                class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-700 rounded-full p-2 transition-colors">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+            <div *ngFor="let grupo of modifierProducto.grupos_modificadores">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">{{
+                        grupo.nombre }}</span>
+                    <span class="text-[9px] font-bold text-slate-400">
+                        {{ grupo.seleccion_multiple ? 'Varias opciones' : 'Elige una' }}
+                    </span>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <button *ngFor="let mod of grupo.modificadores" (click)="toggleModificador(grupo.id, mod)"
+                        class="flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all text-left"
+                        [ngClass]="isModificadorSeleccionado(mod.id)
+                            ? 'border-brand-orange bg-orange-50/60 dark:bg-orange-900/20'
+                            : 'border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600'">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-[20px]"
+                                [ngClass]="isModificadorSeleccionado(mod.id) ? 'text-brand-orange' : 'text-slate-300 dark:text-slate-600'">
+                                {{ grupo.seleccion_multiple
+                                ? (isModificadorSeleccionado(mod.id) ? 'check_box' : 'check_box_outline_blank')
+                                : (isModificadorSeleccionado(mod.id) ? 'radio_button_checked' : 'radio_button_unchecked') }}
+                            </span>
+                            <span class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ mod.nombre }}</span>
+                        </div>
+                        <span *ngIf="mod.precio_extra > 0" class="text-xs font-black text-emerald-600">+{{
+                            formatMonto(mod.precio_extra) }}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-6 py-5 border-t border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30">
+            <button (click)="confirmarModificadores()"
+                class="w-full h-12 bg-brand-orange hover:bg-brand-orange-hover text-white font-black rounded-2xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-orange/20 active:scale-95">
+                <span class="material-symbols-outlined">add_shopping_cart</span>
+                <span class="uppercase tracking-widest text-xs">
+                    Agregar — {{ formatMonto(modifierProducto.precio + modifierExtra) }}
+                </span>
+            </button>
+        </div>
+    </div>
 </div>

@@ -1,6 +1,9 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { PromocionesService, Promocion } from './promociones.service';
+import { GrupoModificador } from '../products/products.service';
+import { DraftGrupoOpcionales } from '../products/products';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -60,6 +63,16 @@ export class Promociones implements OnInit {
   aiImageFile: File | null = null;        // File blob para subir si se acepta
   aiAccepted = false;                     // Si el admin aceptó la imagen AI
 
+  // ── Opcionales ─────────────────────────────────────────────────────────────
+  /** Grupos en borrador (modo crear: se guardan junto con la promoción) */
+  draftGroups: DraftGrupoOpcionales[] = [];
+  /** Grupos existentes (modo editar: cambios directos contra la API) */
+  grupos: GrupoModificador[] = [];
+  gruposLoading = false;
+  newOption: { [grupoId: number]: { nombre: string; precio_extra: number | null; por_defecto: boolean } } = {};
+  newGroupName = '';
+  newGroupMultiple = true;
+
   // ── Saving ─────────────────────────────────────────────────────────────────
   saving = false;
 
@@ -93,11 +106,13 @@ export class Promociones implements OnInit {
 
   abrirNuevo(): void {
     this.editando = null;
-    this.form = { 
-      titulo: '', descripcion: '', precio_especial: '', 
+    this.form = {
+      titulo: '', descripcion: '', precio_especial: '',
       imagenFile: null, imagenPreview: null,
       todo_el_dia: true, dias_semana: [], hora_inicio: '', hora_fin: ''
     };
+    this.draftGroups = [];
+    this.grupos = [];
     this.resetAI();
     this.showModal = true;
   }
@@ -115,8 +130,10 @@ export class Promociones implements OnInit {
       hora_inicio: p.hora_inicio ? p.hora_inicio.substring(0, 5) : '', // HH:mm
       hora_fin: p.hora_fin ? p.hora_fin.substring(0, 5) : '',
     };
+    this.draftGroups = [];
     this.resetAI();
     this.showModal = true;
+    this.cargarOpcionales(p.id);
   }
 
   cerrarModal(): void {
@@ -254,12 +271,19 @@ export class Promociones implements OnInit {
       : this.svc.crear(fd);
 
     obs.subscribe({
-      next: (res) => {
+      next: async (res) => {
         if (res?.error) {
           this.error = res.message || 'Error al guardar la promoción.';
           this.saving = false;
           this.cdr.detectChanges();
           return;
+        }
+        if (!this.editando && res?.id) {
+          try {
+            await this.guardarOpcionalesDraft(res.id);
+          } catch (e: any) {
+            this.showError('La promoción se creó, pero hubo un error al guardar los opcionales: ' + (e?.message || 'error desconocido'));
+          }
         }
         this.success = this.editando ? 'Promoción actualizada.' : 'Promoción creada.';
         this.saving = false;
@@ -273,6 +297,142 @@ export class Promociones implements OnInit {
         this.saving = false;
         this.cdr.detectChanges();
       }
+    });
+  }
+
+  // ── Opcionales: borrador (modo crear) ─────────────────────────────────────
+
+  addDraftGroup(): void {
+    this.draftGroups.push({ nombre: '', seleccion_multiple: true, modificadores: [] });
+  }
+
+  removeDraftGroup(index: number): void {
+    this.draftGroups.splice(index, 1);
+  }
+
+  addDraftModifier(grupo: DraftGrupoOpcionales): void {
+    grupo.modificadores.push({ nombre: '', precio_extra: null, por_defecto: false });
+  }
+
+  removeDraftModifier(grupo: DraftGrupoOpcionales, index: number): void {
+    grupo.modificadores.splice(index, 1);
+  }
+
+  private async guardarOpcionalesDraft(promoId: number): Promise<void> {
+    for (const grupo of this.draftGroups) {
+      const opciones = grupo.modificadores.filter(m => m.nombre.trim());
+      if (!grupo.nombre.trim() || opciones.length === 0) continue;
+      const res = await firstValueFrom(this.svc.createGrupoModificador(promoId, {
+        nombre: grupo.nombre.trim(),
+        seleccion_multiple: grupo.seleccion_multiple
+      }));
+      if (res?.error || !res?.id) throw new Error(res?.message || `No se pudo crear el grupo "${grupo.nombre}"`);
+      for (const m of opciones) {
+        const r = await firstValueFrom(this.svc.createModificador(res.id, {
+          nombre: m.nombre.trim(),
+          precio_extra: m.precio_extra || 0,
+          por_defecto: m.por_defecto
+        }));
+        if (r?.error) throw new Error(r?.message || `No se pudo crear la opción "${m.nombre}"`);
+      }
+    }
+  }
+
+  // ── Opcionales: gestión en vivo (modo editar) ──────────────────────────────
+
+  cargarOpcionales(promoId: number): void {
+    this.gruposLoading = true;
+    this.grupos = [];
+    this.newOption = {};
+    this.newGroupName = '';
+    this.newGroupMultiple = true;
+    this.svc.getModificadores(promoId).subscribe({
+      next: (res) => {
+        if (!res.error) {
+          this.grupos = res.grupos;
+          this.grupos.forEach(g => {
+            if (!this.newOption[g.id]) {
+              this.newOption[g.id] = { nombre: '', precio_extra: null, por_defecto: false };
+            }
+          });
+        }
+        this.gruposLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.gruposLoading = false;
+        this.showError('Error al cargar los opcionales de la promoción.');
+      }
+    });
+  }
+
+  crearGrupo(): void {
+    if (!this.editando || !this.newGroupName.trim()) return;
+    this.svc.createGrupoModificador(this.editando.id, {
+      nombre: this.newGroupName.trim(),
+      seleccion_multiple: this.newGroupMultiple
+    }).subscribe({
+      next: (res) => {
+        if (res?.error) { this.showError(res.message || 'Error al crear el grupo.'); return; }
+        this.newGroupName = '';
+        this.newGroupMultiple = true;
+        this.cargarOpcionales(this.editando!.id);
+      },
+      error: () => this.showError('Error al crear el grupo de opcionales.')
+    });
+  }
+
+  eliminarGrupo(grupo: GrupoModificador): void {
+    if (!this.editando) return;
+    if (!confirm(`¿Eliminar el grupo "${grupo.nombre}" y todas sus opciones?`)) return;
+    this.svc.deleteGrupoModificador(grupo.id).subscribe({
+      next: () => this.cargarOpcionales(this.editando!.id),
+      error: () => this.showError('Error al eliminar el grupo.')
+    });
+  }
+
+  toggleGrupoMultiple(grupo: GrupoModificador): void {
+    const nuevo = !grupo.seleccion_multiple;
+    grupo.seleccion_multiple = nuevo;
+    this.svc.updateGrupoModificador(grupo.id, { seleccion_multiple: nuevo }).subscribe({
+      next: () => { if (this.editando) this.cargarOpcionales(this.editando.id); },
+      error: () => {
+        grupo.seleccion_multiple = !nuevo;
+        this.showError('Error al actualizar el grupo.');
+      }
+    });
+  }
+
+  agregarOpcion(grupo: GrupoModificador): void {
+    const form = this.newOption[grupo.id];
+    if (!this.editando || !form || !form.nombre.trim()) return;
+    this.svc.createModificador(grupo.id, {
+      nombre: form.nombre.trim(),
+      precio_extra: form.precio_extra || 0,
+      por_defecto: form.por_defecto
+    }).subscribe({
+      next: (res) => {
+        if (res?.error) { this.showError(res.message || 'Error al crear la opción.'); return; }
+        this.newOption[grupo.id] = { nombre: '', precio_extra: null, por_defecto: false };
+        this.cargarOpcionales(this.editando!.id);
+      },
+      error: () => this.showError('Error al crear la opción.')
+    });
+  }
+
+  toggleOpcionDefecto(mod: { id: number; por_defecto: boolean }): void {
+    this.svc.updateModificador(mod.id, { por_defecto: !mod.por_defecto }).subscribe({
+      next: () => { if (this.editando) this.cargarOpcionales(this.editando.id); },
+      error: () => this.showError('Error al actualizar la opción.')
+    });
+  }
+
+  eliminarOpcion(mod: { id: number; nombre: string }): void {
+    if (!this.editando) return;
+    if (!confirm(`¿Eliminar la opción "${mod.nombre}"?`)) return;
+    this.svc.deleteModificador(mod.id).subscribe({
+      next: () => this.cargarOpcionales(this.editando!.id),
+      error: () => this.showError('Error al eliminar la opción.')
     });
   }
 

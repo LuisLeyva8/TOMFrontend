@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MeseroService, Producto, PromocionMesero } from '../mesero.service';
+import { MeseroService, ModificadorMesero, Producto, PromocionMesero } from '../mesero.service';
 import { AiService, MenuRecommendationResponse } from '../../admin/ai.service';
 import { environment } from '../../../environments/environment';
 import { catchError } from 'rxjs/operators';
@@ -10,6 +10,9 @@ import { of } from 'rxjs';
 interface ItemCarrito {
     producto: Producto;
     cantidad: number;
+    modificadores: ModificadorMesero[];
+    notas: string;
+    mostrarNotas?: boolean;
 }
 
 @Component({
@@ -84,7 +87,8 @@ export class NuevaOrden implements OnInit {
                                 precio: parseFloat(String(p.precio_especial ?? 0)),
                                 categoria: 'Promociones',
                                 imagen_path: p.imagen_ai_url || p.imagen_url || null,
-                                habilitado: 1
+                                habilitado: 1,
+                                grupos_modificadores: p.grupos_modificadores || []
                             } as Producto;
                         });
 
@@ -134,14 +138,100 @@ export class NuevaOrden implements OnInit {
         });
     }
 
+    // ── Modificadores ────────────────────────────────────
+    /** Producto pendiente de confirmar opciones en el modal de modificadores */
+    modifierProducto: Producto | null = null;
+    modifierSeleccion = new Set<number>();
+
+    tieneModificadores(producto: Producto): boolean {
+        return !!producto.grupos_modificadores && producto.grupos_modificadores.length > 0;
+    }
+
+    abrirModificadores(producto: Producto): void {
+        this.modifierProducto = producto;
+        this.modifierSeleccion = new Set<number>();
+        for (const grupo of producto.grupos_modificadores || []) {
+            for (const mod of grupo.modificadores) {
+                if (mod.por_defecto) this.modifierSeleccion.add(mod.id);
+            }
+        }
+    }
+
+    cerrarModificadores(): void {
+        this.modifierProducto = null;
+    }
+
+    toggleModificador(grupoId: number, mod: ModificadorMesero): void {
+        const grupo = this.modifierProducto?.grupos_modificadores?.find(g => g.id === grupoId);
+        if (!grupo) return;
+        if (this.modifierSeleccion.has(mod.id)) {
+            this.modifierSeleccion.delete(mod.id);
+            return;
+        }
+        if (!grupo.seleccion_multiple) {
+            // Selección única: deselecciona las demás opciones del grupo
+            grupo.modificadores.forEach(m => this.modifierSeleccion.delete(m.id));
+        }
+        this.modifierSeleccion.add(mod.id);
+    }
+
+    isModificadorSeleccionado(modId: number): boolean {
+        return this.modifierSeleccion.has(modId);
+    }
+
+    get modifierExtra(): number {
+        if (!this.modifierProducto) return 0;
+        let extra = 0;
+        for (const grupo of this.modifierProducto.grupos_modificadores || []) {
+            for (const mod of grupo.modificadores) {
+                if (this.modifierSeleccion.has(mod.id)) extra += mod.precio_extra || 0;
+            }
+        }
+        return extra;
+    }
+
+    confirmarModificadores(): void {
+        if (!this.modifierProducto) return;
+        const producto = this.modifierProducto;
+        const seleccion: ModificadorMesero[] = [];
+        for (const grupo of producto.grupos_modificadores || []) {
+            for (const mod of grupo.modificadores) {
+                if (this.modifierSeleccion.has(mod.id)) seleccion.push(mod);
+            }
+        }
+        this.pushCarrito(producto, seleccion);
+        this.modifierProducto = null;
+    }
+
     // ── Carrito ──────────────────────────────────────────
-    agregarAlCarrito(producto: Producto): void {
-        const idx = this.carrito.findIndex(c => c.producto.id === producto.id);
+    precioUnitario(item: ItemCarrito): number {
+        return item.producto.precio + item.modificadores.reduce((s, m) => s + (m.precio_extra || 0), 0);
+    }
+
+    private mismaConfiguracion(item: ItemCarrito, modificadores: ModificadorMesero[]): boolean {
+        if (item.notas) return false;
+        if (item.modificadores.length !== modificadores.length) return false;
+        const ids = new Set(item.modificadores.map(m => m.id));
+        return modificadores.every(m => ids.has(m.id));
+    }
+
+    private pushCarrito(producto: Producto, modificadores: ModificadorMesero[]): void {
+        const idx = this.carrito.findIndex(
+            c => c.producto.id === producto.id && this.mismaConfiguracion(c, modificadores)
+        );
         if (idx >= 0) {
             this.carrito[idx].cantidad++;
         } else {
-            this.carrito.push({ producto, cantidad: 1 });
+            this.carrito.push({ producto, cantidad: 1, modificadores, notas: '' });
         }
+    }
+
+    agregarAlCarrito(producto: Producto): void {
+        if (this.tieneModificadores(producto)) {
+            this.abrirModificadores(producto);
+            return;
+        }
+        this.pushCarrito(producto, []);
     }
 
     incrementarItem(idx: number): void {
@@ -175,7 +265,12 @@ export class NuevaOrden implements OnInit {
         const item = this.carrito[idx];
         if (!item || item.cantidad <= 1) return;
         item.cantidad--;
-        this.carrito.splice(idx + 1, 0, { producto: item.producto, cantidad: 1 });
+        this.carrito.splice(idx + 1, 0, {
+            producto: item.producto,
+            cantidad: 1,
+            modificadores: [...item.modificadores],
+            notas: item.notas
+        });
     }
 
     getCantidad(producto: Producto): number {
@@ -206,7 +301,7 @@ export class NuevaOrden implements OnInit {
     }
 
     get totalMonto(): number {
-        return this.carrito.reduce((s, c) => s + c.producto.precio * c.cantidad, 0);
+        return this.carrito.reduce((s, c) => s + this.precioUnitario(c) * c.cantidad, 0);
     }
 
     // ── Enviar ───────────────────────────────────────────
@@ -216,16 +311,21 @@ export class NuevaOrden implements OnInit {
         this.error = '';
 
         const items = this.carrito.map(c => {
+            const notas = c.notas?.trim() || undefined;
             if (this.isPromo(c.producto)) {
                 // Promotion item: send promo_id (real promo ID without offset)
                 return {
                     promo_id: c.producto.id - this.PROMO_ID_OFFSET,
-                    cantidad: c.cantidad
+                    cantidad: c.cantidad,
+                    modificadores: c.modificadores.map(m => m.id),
+                    notas
                 };
             }
             return {
                 producto_id: c.producto.id,
-                cantidad: c.cantidad
+                cantidad: c.cantidad,
+                modificadores: c.modificadores.map(m => m.id),
+                notas
             };
         });
 

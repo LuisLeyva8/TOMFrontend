@@ -223,6 +223,137 @@
 
       </div>
 
+      <!-- ── Opcionales de la promoción ── -->
+      <div class="bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300">
+            <span class="material-symbols-outlined text-brand-orange text-[18px]">tune</span>
+            Opcionales (salsas, extras…)
+          </label>
+          <!-- Modo crear: agrega grupos en borrador. Modo editar: crea grupos directo. -->
+          <button *ngIf="!editando" (click)="addDraftGroup()" type="button"
+            class="text-xs font-semibold text-brand-orange hover:text-orange-600 flex items-center gap-1 bg-orange-50 dark:bg-orange-900/20 px-3 py-1.5 rounded-lg transition-colors">
+            <span class="material-symbols-outlined text-[16px]">add</span> Agregar grupo
+          </button>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Acompañamientos que el mesero podrá elegir al ordenar esta promoción (ej. Salsas: verde, roja; Extras:
+          cilantro, cebolla). Marca "por defecto" lo que va "con todo".
+        </p>
+
+        <!-- ── Modo crear: borrador ── -->
+        <ng-container *ngIf="!editando">
+          <div *ngFor="let grupo of draftGroups; let gi = index"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3 space-y-2">
+            <div class="flex items-center gap-2">
+              <input [(ngModel)]="grupo.nombre" type="text" placeholder="Nombre del grupo (ej. Salsas)"
+                class="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white px-3 py-2 outline-none focus:ring-2 focus:ring-brand-orange text-sm" />
+              <button (click)="removeDraftGroup(gi)" type="button" title="Quitar grupo"
+                class="text-red-500 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+              <input type="checkbox" [(ngModel)]="grupo.seleccion_multiple"
+                class="rounded border-slate-300 text-brand-orange focus:ring-brand-orange" />
+              Permitir seleccionar varias opciones
+            </label>
+            <div *ngFor="let mod of grupo.modificadores; let mi = index" class="flex items-center gap-2">
+              <input [(ngModel)]="mod.nombre" type="text" placeholder="Opción (ej. Salsa verde)"
+                class="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white px-3 py-2 outline-none focus:ring-2 focus:ring-brand-orange text-sm" />
+              <div class="relative w-24">
+                <span class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs">+$</span>
+                <input [(ngModel)]="mod.precio_extra" type="number" min="0" step="0.01" placeholder="0.00"
+                  class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white pl-7 pr-2 py-2 outline-none focus:ring-2 focus:ring-brand-orange text-sm" />
+              </div>
+              <label class="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 cursor-pointer whitespace-nowrap"
+                title="Se preselecciona al ordenar">
+                <input type="checkbox" [(ngModel)]="mod.por_defecto"
+                  class="rounded border-slate-300 text-brand-orange focus:ring-brand-orange" />
+                Defecto
+              </label>
+              <button (click)="removeDraftModifier(grupo, mi)" type="button" title="Quitar opción"
+                class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+              </button>
+            </div>
+            <button (click)="addDraftModifier(grupo)" type="button"
+              class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-brand-orange flex items-center gap-1 transition-colors">
+              <span class="material-symbols-outlined text-[16px]">add</span> Agregar opción
+            </button>
+          </div>
+        </ng-container>
+
+        <!-- ── Modo editar: gestión en vivo ── -->
+        <ng-container *ngIf="editando">
+          <div *ngIf="gruposLoading" class="flex items-center gap-2 text-xs text-slate-500 py-2">
+            <div class="w-4 h-4 border-2 border-brand-orange border-t-transparent rounded-full animate-spin"></div>
+            Cargando opcionales…
+          </div>
+
+          <div *ngFor="let grupo of grupos"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-3 space-y-2">
+            <div class="flex items-center gap-2">
+              <p class="flex-1 text-sm font-semibold text-slate-800 dark:text-white">{{ grupo.nombre }}</p>
+              <label class="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 cursor-pointer whitespace-nowrap">
+                <input type="checkbox" [checked]="grupo.seleccion_multiple" (change)="toggleGrupoMultiple(grupo)"
+                  class="rounded border-slate-300 text-brand-orange focus:ring-brand-orange" />
+                Varias opciones
+              </label>
+              <button (click)="eliminarGrupo(grupo)" type="button" title="Eliminar grupo"
+                class="text-red-500 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </div>
+
+            <div *ngFor="let mod of grupo.modificadores" class="flex items-center gap-2 text-sm">
+              <span class="flex-1 text-slate-700 dark:text-slate-300">{{ mod.nombre }}
+                <span *ngIf="mod.precio_extra" class="text-xs text-slate-400">(+${{ mod.precio_extra }})</span>
+              </span>
+              <label class="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 cursor-pointer whitespace-nowrap"
+                title="Se preselecciona al ordenar">
+                <input type="checkbox" [checked]="mod.por_defecto" (change)="toggleOpcionDefecto(mod)"
+                  class="rounded border-slate-300 text-brand-orange focus:ring-brand-orange" />
+                Defecto
+              </label>
+              <button (click)="eliminarOpcion(mod)" type="button" title="Eliminar opción"
+                class="text-slate-400 hover:text-red-500 p-1 rounded transition-colors">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+              </button>
+            </div>
+
+            <div *ngIf="newOption[grupo.id]" class="flex items-center gap-2 pt-1">
+              <input [(ngModel)]="newOption[grupo.id].nombre" type="text" placeholder="Nueva opción"
+                class="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white px-3 py-2 outline-none focus:ring-2 focus:ring-brand-orange text-sm" />
+              <div class="relative w-24">
+                <span class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs">+$</span>
+                <input [(ngModel)]="newOption[grupo.id].precio_extra" type="number" min="0" step="0.01"
+                  placeholder="0.00"
+                  class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white pl-7 pr-2 py-2 outline-none focus:ring-2 focus:ring-brand-orange text-sm" />
+              </div>
+              <button (click)="agregarOpcion(grupo)" type="button" [disabled]="!newOption[grupo.id].nombre.trim()"
+                class="text-xs font-semibold text-white bg-brand-orange hover:bg-orange-600 px-3 py-2 rounded-lg transition-colors disabled:opacity-40">
+                Agregar
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <input [(ngModel)]="newGroupName" type="text" placeholder="Nuevo grupo (ej. Salsas)"
+              class="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white px-3 py-2 outline-none focus:ring-2 focus:ring-brand-orange text-sm" />
+            <label class="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 cursor-pointer whitespace-nowrap">
+              <input type="checkbox" [(ngModel)]="newGroupMultiple"
+                class="rounded border-slate-300 text-brand-orange focus:ring-brand-orange" />
+              Varias
+            </label>
+            <button (click)="crearGrupo()" type="button" [disabled]="!newGroupName.trim()"
+              class="text-xs font-semibold text-white bg-brand-orange hover:bg-orange-600 px-3 py-2 rounded-lg transition-colors disabled:opacity-40">
+              Crear grupo
+            </button>
+          </div>
+        </ng-container>
+      </div>
+
       <!-- ── Sección AI ── -->
       <div class="bg-gradient-to-br from-violet-50 to-indigo-50 dark:from-violet-950/30 dark:to-indigo-950/30 border border-violet-200 dark:border-violet-800 rounded-2xl p-4 space-y-3">
         <div class="flex items-center gap-2 mb-1">

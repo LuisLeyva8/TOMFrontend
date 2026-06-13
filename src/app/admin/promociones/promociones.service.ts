@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ModificadoresResponse } from '../products/products.service';
 
 export interface Promocion {
   id: number;
@@ -57,5 +58,36 @@ export class PromocionesService {
 
   eliminar(id: number): Observable<any> {
     return this.http.delete(`${this.baseUrl}/${id}`);
+  }
+
+  // --- Opcionales (modificadores) de la promoción ---
+  private modsUrl = `${environment.apiUrl}/api/modificadores`;
+
+  getModificadores(promoId: number): Observable<ModificadoresResponse> {
+    return this.http.get<ModificadoresResponse>(`${this.baseUrl}/${promoId}/modificadores`, { withCredentials: true });
+  }
+
+  createGrupoModificador(promoId: number, data: { nombre: string; seleccion_multiple: boolean }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/${promoId}/modificadores/grupos`, data, { withCredentials: true });
+  }
+
+  updateGrupoModificador(grupoId: number, data: Partial<{ nombre: string; seleccion_multiple: boolean; activo: number }>): Observable<any> {
+    return this.http.post<any>(`${this.modsUrl}/grupos/${grupoId}`, data, { withCredentials: true });
+  }
+
+  deleteGrupoModificador(grupoId: number): Observable<any> {
+    return this.http.delete<any>(`${this.modsUrl}/grupos/${grupoId}`, { withCredentials: true });
+  }
+
+  createModificador(grupoId: number, data: { nombre: string; precio_extra: number; por_defecto: boolean }): Observable<any> {
+    return this.http.post<any>(`${this.modsUrl}/grupos/${grupoId}/items`, data, { withCredentials: true });
+  }
+
+  updateModificador(modificadorId: number, data: Partial<{ nombre: string; precio_extra: number; por_defecto: boolean; activo: number }>): Observable<any> {
+    return this.http.post<any>(`${this.modsUrl}/${modificadorId}`, data, { withCredentials: true });
+  }
+
+  deleteModificador(modificadorId: number): Observable<any> {
+    return this.http.delete<any>(`${this.modsUrl}/${modificadorId}`, { withCredentials: true });
   }
 }

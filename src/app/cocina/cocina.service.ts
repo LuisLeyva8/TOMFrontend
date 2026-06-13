@@ -3,12 +3,20 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
+export interface ModificadorItemCocina {
+    modificador_id: number | null;
+    nombre: string;
+    precio_extra: number;
+}
+
 export interface ItemCocina {
     item_id: number;
     producto_id: number;
     cantidad: number;
     nombre: string;
     precio: number;
+    notas?: string | null;
+    modificadores?: ModificadorItemCocina[];
     item_estado?: string; // Estado real desde base de datos
     _checked?: boolean; // Propiedad local del frontend para el checkbox
 }

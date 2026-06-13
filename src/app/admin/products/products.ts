@@ -1,8 +1,16 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { ProductsService, Product } from './products.service';
+import { firstValueFrom } from 'rxjs';
+import { ProductsService, Product, GrupoModificador } from './products.service';
 import { AiService, WasteAlertResponse } from '../ai.service';
 import { InventarioService } from '../inventario/inventario.service';
 import { environment } from '../../../environments/environment';
+
+/** Grupo de opcionales definido en el formulario de nuevo producto (aún sin guardar). */
+export interface DraftGrupoOpcionales {
+    nombre: string;
+    seleccion_multiple: boolean;
+    modificadores: { nombre: string; precio_extra: number | null; por_defecto: boolean }[];
+}
 
 @Component({
     selector: 'app-products',
@@ -40,6 +48,18 @@ export class Products implements OnInit {
     aiWasteResult: WasteAlertResponse | null = null;
     aiMenuAddingId: number | null = null;
     recipeCustomTime: { [key: number]: number } = {};
+
+    // Opcionales en formulario de nuevo producto (se guardan junto con el producto)
+    draftGroups: DraftGrupoOpcionales[] = [];
+
+    // Modificadores
+    showModifiersModal = false;
+    modifiersProduct: Product | null = null;
+    modifierGroups: GrupoModificador[] = [];
+    modifiersLoading = false;
+    newGroupName = '';
+    newGroupMultiple = true;
+    newModifier: { [grupoId: number]: { nombre: string; precio_extra: number | null; por_defecto: boolean } } = {};
 
     // Confirmation Modal State
     showConfirmModal = false;
@@ -210,6 +230,7 @@ export class Products implements OnInit {
         };
         this.selectedImageFile = null;
         this.imagePreviewUrl = null;
+        this.draftGroups = [];
         this.showAddModal = true;
     }
 
@@ -268,13 +289,21 @@ export class Products implements OnInit {
             : this.productsService.createProduct(productData);
 
         request$.subscribe({
-            next: (res) => {
+            next: async (res) => {
                 if (res.error) {
                     alert(res.message);
-                } else {
-                    this.closeAddModal();
-                    this.loadProducts();
+                    this.isSaving = false;
+                    return;
                 }
+                if (!this.isEditing && res.id) {
+                    try {
+                        await this.guardarOpcionalesDraft(res.id);
+                    } catch (e: any) {
+                        alert('El producto se creó, pero hubo un error al guardar los opcionales: ' + (e?.message || 'error desconocido') + '. Puedes completarlos desde el botón "Modificadores" del producto.');
+                    }
+                }
+                this.closeAddModal();
+                this.loadProducts();
                 this.isSaving = false;
             },
             error: () => {
@@ -282,6 +311,192 @@ export class Products implements OnInit {
                 this.isSaving = false;
             }
         });
+    }
+
+    // --- Opcionales en formulario de nuevo producto ---
+    addDraftGroup() {
+        this.draftGroups.push({ nombre: '', seleccion_multiple: true, modificadores: [] });
+    }
+
+    removeDraftGroup(index: number) {
+        this.draftGroups.splice(index, 1);
+    }
+
+    addDraftModifier(grupo: DraftGrupoOpcionales) {
+        grupo.modificadores.push({ nombre: '', precio_extra: null, por_defecto: false });
+    }
+
+    removeDraftModifier(grupo: DraftGrupoOpcionales, index: number) {
+        grupo.modificadores.splice(index, 1);
+    }
+
+    /** Persiste los grupos de opcionales definidos en el formulario, en orden. */
+    private async guardarOpcionalesDraft(productoId: number): Promise<void> {
+        for (const grupo of this.draftGroups) {
+            const opciones = grupo.modificadores.filter(m => m.nombre.trim());
+            if (!grupo.nombre.trim() || opciones.length === 0) continue;
+            const res = await firstValueFrom(this.productsService.createGrupoModificador(productoId, {
+                nombre: grupo.nombre.trim(),
+                seleccion_multiple: grupo.seleccion_multiple
+            }));
+            if (res?.error || !res?.id) throw new Error(res?.message || `No se pudo crear el grupo "${grupo.nombre}"`);
+            for (const m of opciones) {
+                const r = await firstValueFrom(this.productsService.createModificador(res.id, {
+                    nombre: m.nombre.trim(),
+                    precio_extra: m.precio_extra || 0,
+                    por_defecto: m.por_defecto
+                }));
+                if (r?.error) throw new Error(r?.message || `No se pudo crear la opción "${m.nombre}"`);
+            }
+        }
+    }
+
+    /** Desde el modal de edición, abre el gestor de modificadores del producto. */
+    openModifiersFromEdit() {
+        const prod = this.newProduct as Product;
+        this.closeAddModal();
+        if (prod?.id) this.openModifiersModal(prod);
+    }
+
+    // --- Modificadores ---
+    openModifiersModal(producto: Product) {
+        this.modifiersProduct = producto;
+        this.showModifiersModal = true;
+        this.modifierGroups = [];
+        this.newGroupName = '';
+        this.newGroupMultiple = true;
+        this.newModifier = {};
+        this.loadModifiers();
+    }
+
+    closeModifiersModal() {
+        this.showModifiersModal = false;
+        this.modifiersProduct = null;
+    }
+
+    loadModifiers() {
+        if (!this.modifiersProduct) return;
+        this.modifiersLoading = true;
+        this.productsService.getModificadores(this.modifiersProduct.id).subscribe({
+            next: (res) => {
+                if (!res.error) {
+                    this.modifierGroups = res.grupos;
+                    this.modifierGroups.forEach(g => {
+                        if (!this.newModifier[g.id]) {
+                            this.newModifier[g.id] = { nombre: '', precio_extra: null, por_defecto: false };
+                        }
+                    });
+                }
+                this.modifiersLoading = false;
+                this.cdr.detectChanges();
+            },
+            error: () => {
+                this.modifiersLoading = false;
+                alert('Error al cargar modificadores');
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    createModifierGroup() {
+        if (!this.modifiersProduct || !this.newGroupName.trim()) return;
+        this.productsService.createGrupoModificador(this.modifiersProduct.id, {
+            nombre: this.newGroupName.trim(),
+            seleccion_multiple: this.newGroupMultiple
+        }).subscribe({
+            next: (res) => {
+                if (res.error) { alert(res.message); return; }
+                this.newGroupName = '';
+                this.newGroupMultiple = true;
+                this.loadModifiers();
+            },
+            error: () => alert('Error al crear el grupo de modificadores')
+        });
+    }
+
+    toggleGroupActive(grupo: GrupoModificador) {
+        const nuevo = grupo.activo === 1 ? 0 : 1;
+        grupo.activo = nuevo;
+        this.productsService.updateGrupoModificador(grupo.id, { activo: nuevo }).subscribe({
+            error: () => {
+                grupo.activo = nuevo === 1 ? 0 : 1;
+                alert('Error al actualizar el grupo');
+            }
+        });
+    }
+
+    toggleGroupMultiple(grupo: GrupoModificador) {
+        const nuevo = !grupo.seleccion_multiple;
+        grupo.seleccion_multiple = nuevo;
+        this.productsService.updateGrupoModificador(grupo.id, { seleccion_multiple: nuevo }).subscribe({
+            next: () => this.loadModifiers(),
+            error: () => {
+                grupo.seleccion_multiple = !nuevo;
+                alert('Error al actualizar el grupo');
+            }
+        });
+    }
+
+    deleteModifierGroup(grupo: GrupoModificador) {
+        this.requestConfirmation(
+            'Eliminar Grupo',
+            `¿Eliminar el grupo "${grupo.nombre}" y todos sus modificadores?`,
+            () => {
+                this.productsService.deleteGrupoModificador(grupo.id).subscribe({
+                    next: () => this.loadModifiers(),
+                    error: () => alert('Error al eliminar el grupo')
+                });
+            }
+        );
+    }
+
+    addModifier(grupo: GrupoModificador) {
+        const form = this.newModifier[grupo.id];
+        if (!form || !form.nombre.trim()) return;
+        this.productsService.createModificador(grupo.id, {
+            nombre: form.nombre.trim(),
+            precio_extra: form.precio_extra || 0,
+            por_defecto: form.por_defecto
+        }).subscribe({
+            next: (res) => {
+                if (res.error) { alert(res.message); return; }
+                this.newModifier[grupo.id] = { nombre: '', precio_extra: null, por_defecto: false };
+                this.loadModifiers();
+            },
+            error: () => alert('Error al crear el modificador')
+        });
+    }
+
+    toggleModifierActive(mod: { id: number; activo: number }) {
+        const nuevo = mod.activo === 1 ? 0 : 1;
+        mod.activo = nuevo;
+        this.productsService.updateModificador(mod.id, { activo: nuevo }).subscribe({
+            error: () => {
+                mod.activo = nuevo === 1 ? 0 : 1;
+                alert('Error al actualizar el modificador');
+            }
+        });
+    }
+
+    toggleModifierDefault(mod: { id: number; por_defecto: boolean }) {
+        const nuevo = !mod.por_defecto;
+        this.productsService.updateModificador(mod.id, { por_defecto: nuevo }).subscribe({
+            next: () => this.loadModifiers(),
+            error: () => alert('Error al actualizar el modificador')
+        });
+    }
+
+    deleteModifier(mod: { id: number; nombre: string }) {
+        this.requestConfirmation(
+            'Eliminar Modificador',
+            `¿Eliminar el modificador "${mod.nombre}"?`,
+            () => {
+                this.productsService.deleteModificador(mod.id).subscribe({
+                    next: () => this.loadModifiers(),
+                    error: () => alert('Error al eliminar el modificador')
+                });
+            }
+        );
     }
 
     getCategoryIcon(cat: string): string {

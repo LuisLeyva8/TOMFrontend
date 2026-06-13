@@ -187,10 +187,23 @@
                                 <span
                                     class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 text-sm font-black rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm">{{
                                     item.cantidad }}</span>
-                                <span
-                                    class="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-snug pt-1">{{
-                                    item.nombre
-                                    }}</span>
+                                <div class="flex flex-col pt-1 min-w-0">
+                                    <span
+                                        class="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-snug">{{
+                                        item.nombre
+                                        }}</span>
+                                    <div *ngIf="item.modificadores?.length" class="flex flex-wrap gap-1 mt-1">
+                                        <span *ngFor="let mod of item.modificadores"
+                                            class="text-[10px] font-bold bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/40 px-1.5 py-0.5 rounded-md">
+                                            {{ mod.nombre }}
+                                        </span>
+                                    </div>
+                                    <p *ngIf="item.notas"
+                                        class="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1 flex items-start gap-1">
+                                        <span class="material-symbols-outlined text-[13px] mt-0.5">priority_high</span>
+                                        "{{ item.notas }}"
+                                    </p>
+                                </div>
                             </div>
                             <!-- Botón Agotado - Solo visible en Pendientes -->
                             <button (click)="abrirRechazar(o.id, item.producto_id, item.nombre)"
@@ -298,14 +311,28 @@
                                         class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-brand-blue/10 text-brand-blue text-sm font-black rounded-xl border border-brand-blue/20 shadow-sm transition-opacity"
                                         [class.opacity-50]="(item._checked || item.item_estado === 'listo' || item.item_estado === 'entregado')">{{
                                         item.cantidad }}</span>
-                                    <span class="text-sm font-semibold leading-snug pt-1 transition-all"
-                                        [class.line-through]="(item._checked || item.item_estado === 'listo' || item.item_estado === 'entregado')"
-                                        [class.text-slate-400]="(item._checked || item.item_estado === 'listo' || item.item_estado === 'entregado')"
-                                        [class.text-slate-700]="!item._checked && item.item_estado !== 'listo' && item.item_estado !== 'entregado'">
-                                        {{ item.nombre }}
-                                        <span *ngIf="item.item_estado === 'entregado'"
-                                            class="text-[10px] text-emerald-500 font-bold ml-2">(Entregado)</span>
-                                    </span>
+                                    <div class="flex flex-col pt-1 min-w-0">
+                                        <span class="text-sm font-semibold leading-snug transition-all"
+                                            [class.line-through]="(item._checked || item.item_estado === 'listo' || item.item_estado === 'entregado')"
+                                            [class.text-slate-400]="(item._checked || item.item_estado === 'listo' || item.item_estado === 'entregado')"
+                                            [class.text-slate-700]="!item._checked && item.item_estado !== 'listo' && item.item_estado !== 'entregado'">
+                                            {{ item.nombre }}
+                                            <span *ngIf="item.item_estado === 'entregado'"
+                                                class="text-[10px] text-emerald-500 font-bold ml-2">(Entregado)</span>
+                                        </span>
+                                        <div *ngIf="item.modificadores?.length" class="flex flex-wrap gap-1 mt-1">
+                                            <span *ngFor="let mod of item.modificadores"
+                                                class="text-[10px] font-bold bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/40 px-1.5 py-0.5 rounded-md">
+                                                {{ mod.nombre }}
+                                            </span>
+                                        </div>
+                                        <p *ngIf="item.notas"
+                                            class="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1 flex items-start gap-1">
+                                            <span
+                                                class="material-symbols-outlined text-[13px] mt-0.5">priority_high</span>
+                                            "{{ item.notas }}"
+                                        </p>
+                                    </div>
                                 </div>
                             </label>
                             <!-- Botón Agotado -->

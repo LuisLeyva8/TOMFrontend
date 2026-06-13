@@ -25,6 +25,20 @@ export interface Mesa {
     qr_token?: string | null;
 }
 
+export interface ModificadorMesero {
+    id: number;
+    nombre: string;
+    precio_extra: number;
+    por_defecto: boolean;
+}
+
+export interface GrupoModificadorMesero {
+    id: number;
+    nombre: string;
+    seleccion_multiple: boolean;
+    modificadores: ModificadorMesero[];
+}
+
 export interface Producto {
     id: number;
     nombre: string;
@@ -33,6 +47,7 @@ export interface Producto {
     categoria: string;
     imagen_path: string | null;
     habilitado: number;
+    grupos_modificadores?: GrupoModificadorMesero[];
 }
 
 export interface OrdenMesero {
@@ -46,13 +61,22 @@ export interface OrdenMesero {
     items_count: number;
 }
 
+export interface ModificadorItemOrden {
+    modificador_id: number | null;
+    nombre: string;
+    precio_extra: number;
+}
+
 export interface ItemOrden {
+    id?: number;
     producto_id: number;
     cantidad: number;
     nombre: string;
     precio: number;
     subtotal: number;
     item_estado: string;
+    notas?: string | null;
+    modificadores?: ModificadorItemOrden[];
 }
 
 export interface DetalleOrden {
@@ -60,6 +84,10 @@ export interface DetalleOrden {
     mesa: string;
     estado: string;
     total: number;
+    subtotal?: number;
+    descuento_tipo?: string | null;
+    descuento_valor?: number | null;
+    descuento_monto?: number;
     fecha: string;
     comentarios: string;
     mesero_nombre: string;
@@ -73,6 +101,7 @@ export interface PromocionMesero {
     precio_especial: number | null;
     imagen_url: string | null;
     imagen_ai_url: string | null;
+    grupos_modificadores?: GrupoModificadorMesero[];
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────
@@ -87,6 +116,11 @@ export class MeseroService {
         return this.http.get<any>(`${this.meseroApi}/mesas`, {
             withCredentials: true,
         });
+    }
+
+    /** Listado físico de mesas (incluye hijas de agrupaciones, con mesa_padre_id). */
+    getMesasFisicas(): Observable<{ error: boolean; mesas: { id: number; numero: number; estado: string; mesa_padre_id: number | null }[] }> {
+        return this.http.get<any>(`${environment.apiUrl}/api/mesas`, { withCredentials: true });
     }
 
     getProductos(): Observable<{ error: boolean; productos: Producto[]; categorias: string[] }> {
@@ -131,7 +165,7 @@ export class MeseroService {
     crearOrden(data: {
         mesa: string;
         comentarios: string;
-        items: { producto_id?: number; promo_id?: number; cantidad: number }[];
+        items: { producto_id?: number; promo_id?: number; cantidad: number; modificadores?: number[]; notas?: string }[];
     }): Observable<{ error: boolean; message: string; orden_id?: number; total?: number }> {
         return this.http.post<any>(this.ordenesApi, data, { withCredentials: true });
     }
@@ -144,8 +178,23 @@ export class MeseroService {
         return this.http.post<any>(`${this.ordenesApi}/${orden_id}/completar`, {}, { withCredentials: true });
     }
 
-    agregarItems(orden_id: number, items: { producto_id?: number; promo_id?: number; cantidad: number }[]): Observable<{ error: boolean; message: string; total?: number }> {
+    agregarItems(orden_id: number, items: { producto_id?: number; promo_id?: number; cantidad: number; modificadores?: number[]; notas?: string }[]): Observable<{ error: boolean; message: string; total?: number }> {
         return this.http.post<any>(`${this.ordenesApi}/${orden_id}/agregar-items`, { items }, { withCredentials: true });
+    }
+
+    moverItems(orden_id: number, mesa_destino_id: number, items: { item_id: number; cantidad: number }[]): Observable<{
+        error: boolean; message: string; orden_origen_id?: number; orden_destino_id?: number;
+        orden_destino_creada?: boolean; orden_origen_cerrada?: boolean; total_origen?: number; total_destino?: number;
+    }> {
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/mover-items`, { mesa_destino_id, items }, { withCredentials: true });
+    }
+
+    fusionarMesas(mesa_origen_id: number, mesa_destino_id: number): Observable<{ error: boolean; message: string; orden_destino_id?: number }> {
+        return this.http.post<any>(`${this.meseroApi}/mesas/fusionar`, { mesa_origen_id, mesa_destino_id }, { withCredentials: true });
+    }
+
+    separarMesa(mesa_id: number): Observable<{ error: boolean; message: string }> {
+        return this.http.post<any>(`${this.meseroApi}/mesas/separar`, { mesa_id }, { withCredentials: true });
     }
 
     cobrarOrden(orden_id: number, metodo_pago: string): Observable<{ error: boolean; message: string }> {

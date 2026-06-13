@@ -150,6 +150,22 @@ export class CajeroService {
         return this.http.post<any>(`${this.apiBase}/ordenes/${ordenId}/generar-precuenta`, {}, { withCredentials: true });
     }
 
+    // ── Descuentos (Cajero) ──────────────────────────────────
+    aplicarDescuento(ordenId: number, tipo: 'porcentaje' | 'monto', valor: number, motivo?: string): Observable<{
+        error: boolean; message: string; subtotal?: number; descuento?: number; total?: number;
+    }> {
+        return this.http.post<any>(`${this.apiBase}/ordenes/${ordenId}/aplicar-descuento`,
+            { tipo, valor, motivo }, { withCredentials: true });
+    }
+
+    quitarDescuento(ordenId: number): Observable<{ error: boolean; message: string; total?: number }> {
+        return this.http.post<any>(`${this.apiBase}/ordenes/${ordenId}/quitar-descuento`, {}, { withCredentials: true });
+    }
+
+    getDescuentos(ordenId: number): Observable<{ error: boolean; descuentos: any[] }> {
+        return this.http.get<any>(`${this.apiBase}/ordenes/${ordenId}/descuentos`, { withCredentials: true });
+    }
+
     getFacturacion(orden_id: number, includeHistory: boolean = false): Observable<any> {
         return this.http.get<any>(`${this.cajaUrl}/facturacion`, {
             params: new HttpParams()

@@ -67,6 +67,27 @@ export class MesasMesero implements OnInit, OnDestroy {
     nuevaMesaId = 0;
     cambiandoMesa = false;
 
+    // Modal Mover Platillos
+    showMoverModal = false;
+    moverOrdenId = 0;
+    moverMesaOrigen = '';
+    moverItemsSel: { item_id: number; nombre: string; maxCantidad: number; cantidad: number; precio: number }[] = [];
+    moverMesaDestinoId = 0;
+    moviendoItems = false;
+
+    // Modal Fusionar Mesas
+    showFusionarModal = false;
+    fusionarOrigen: Mesa | null = null;
+    fusionarDestinoId = 0;
+    fusionando = false;
+
+    // Modal Separar Mesa
+    showSepararModal = false;
+    separarPadre: Mesa | null = null;
+    mesasHijas: { id: number; numero: number }[] = [];
+    cargandoHijas = false;
+    separando = false;
+
     // Modal Anular Orden
     showAnularModal = false;
     anularOrdenId = 0;
@@ -746,6 +767,198 @@ export class MesasMesero implements OnInit, OnDestroy {
         });
     }
 
+
+    // =========================================================================
+    // MOVER PLATILLOS ENTRE MESAS
+    // =========================================================================
+
+    /** Estados de orden en los que ya no se permite mover platillos */
+    private readonly ESTADOS_BLOQUEADOS = ['por_pagar', 'precuenta', 'pago_capturado', 'completada', 'cancelada'];
+
+    puedeMoverPlatillos(): boolean {
+        if (!this.detalleOrden) return false;
+        return !this.ESTADOS_BLOQUEADOS.includes(this.detalleOrden.estado);
+    }
+
+    abrirMoverPlatillos(orden: any): void {
+        if (!orden) return;
+        this.moverOrdenId = orden.id;
+        this.moverMesaOrigen = String(orden.mesa).split(',')[0].trim();
+        this.moverItemsSel = (orden.items || [])
+            .filter((i: any) => i.item_estado !== 'cancelada' && i.item_estado !== 'cancelado')
+            .map((i: any) => ({
+                item_id: i.id,
+                nombre: i.nombre,
+                maxCantidad: i.cantidad,
+                cantidad: 0,
+                precio: i.precio
+            }));
+        this.moverMesaDestinoId = 0;
+        this.showDetalleModal = false;
+        this.showMoverModal = true;
+    }
+
+    cerrarMoverPlatillos(): void {
+        this.showMoverModal = false;
+        this.moverItemsSel = [];
+    }
+
+    get mesasDestinoMover(): Mesa[] {
+        return this.mesas.filter(m =>
+            String(m.numeroOriginal || m.numero).split(',')[0].trim() !== this.moverMesaOrigen &&
+            m.estado !== 'reservada' && m.estado !== 'mantenimiento'
+        );
+    }
+
+    get totalItemsAMover(): number {
+        return this.moverItemsSel.reduce((s, i) => s + i.cantidad, 0);
+    }
+
+    confirmarMoverPlatillos(): void {
+        const items = this.moverItemsSel
+            .filter(i => i.cantidad > 0)
+            .map(i => ({ item_id: i.item_id, cantidad: i.cantidad }));
+        if (items.length === 0 || !this.moverMesaDestinoId || this.moviendoItems) return;
+
+        this.moviendoItems = true;
+        this.meseroService.moverItems(this.moverOrdenId, this.moverMesaDestinoId, items).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.moviendoItems = false;
+                    if (!res.error) {
+                        this.cerrarMoverPlatillos();
+                        this.loadMesas(true);
+                        this.abrirAlert('Platillos Movidos', res.message || 'Los platillos fueron trasladados.', 'success');
+                    } else {
+                        this.abrirAlert('Error', res.message || 'No se pudieron mover los platillos.', 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: (err) => {
+                this.ngZone.run(() => {
+                    this.moviendoItems = false;
+                    const msg = err?.error?.message || 'Error de conexión al mover platillos.';
+                    this.abrirAlert('Error', msg, 'danger');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    // =========================================================================
+    // FUSIONAR / SEPARAR AGRUPACIONES
+    // =========================================================================
+
+    abrirFusionar(mesa: Mesa): void {
+        this.fusionarOrigen = mesa;
+        this.fusionarDestinoId = 0;
+        this.showFusionarModal = true;
+    }
+
+    cerrarFusionar(): void {
+        this.showFusionarModal = false;
+        this.fusionarOrigen = null;
+    }
+
+    get mesasDestinoFusion(): Mesa[] {
+        return this.mesas.filter(m =>
+            m.estado === 'ocupada' && m.id !== this.fusionarOrigen?.id && !!m.orden_activa
+        );
+    }
+
+    confirmarFusionar(): void {
+        if (!this.fusionarOrigen || !this.fusionarDestinoId || this.fusionando) return;
+        this.fusionando = true;
+        this.meseroService.fusionarMesas(this.fusionarOrigen.id, this.fusionarDestinoId).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.fusionando = false;
+                    if (!res.error) {
+                        this.cerrarFusionar();
+                        this.loadMesas(true);
+                        this.abrirAlert('Mesas Fusionadas', res.message || 'Las cuentas fueron unificadas.', 'success');
+                    } else {
+                        this.abrirAlert('Error', res.message || 'No se pudo fusionar.', 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: (err) => {
+                this.ngZone.run(() => {
+                    this.fusionando = false;
+                    const msg = err?.error?.message || 'Error de conexión al fusionar mesas.';
+                    this.abrirAlert('Error', msg, 'danger');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    esAgrupacion(mesa: Mesa): boolean {
+        return String(mesa.numero).includes(',');
+    }
+
+    abrirSeparar(mesa: Mesa): void {
+        this.separarPadre = mesa;
+        this.mesasHijas = [];
+        this.cargandoHijas = true;
+        this.showSepararModal = true;
+        this.meseroService.getMesasFisicas().subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    if (!res.error) {
+                        this.mesasHijas = res.mesas
+                            .filter(m => m.mesa_padre_id === mesa.id)
+                            .map(m => ({ id: m.id, numero: m.numero }));
+                    }
+                    this.cargandoHijas = false;
+                    this.cdr.detectChanges();
+                });
+            },
+            error: () => {
+                this.ngZone.run(() => {
+                    this.cargandoHijas = false;
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
+
+    cerrarSeparar(): void {
+        this.showSepararModal = false;
+        this.separarPadre = null;
+        this.mesasHijas = [];
+    }
+
+    separarMesaHija(mesaId: number): void {
+        if (this.separando) return;
+        this.separando = true;
+        this.meseroService.separarMesa(mesaId).subscribe({
+            next: (res) => {
+                this.ngZone.run(() => {
+                    this.separando = false;
+                    if (!res.error) {
+                        this.mesasHijas = this.mesasHijas.filter(m => m.id !== mesaId);
+                        if (this.mesasHijas.length === 0) this.cerrarSeparar();
+                        this.loadMesas(true);
+                        this.abrirAlert('Mesa Separada', res.message || 'La mesa fue liberada de la agrupación.', 'success');
+                    } else {
+                        this.abrirAlert('Error', res.message || 'No se pudo separar la mesa.', 'danger');
+                    }
+                    this.cdr.detectChanges();
+                });
+            },
+            error: (err) => {
+                this.ngZone.run(() => {
+                    this.separando = false;
+                    const msg = err?.error?.message || 'Error de conexión al separar la mesa.';
+                    this.abrirAlert('Error', msg, 'danger');
+                    this.cdr.detectChanges();
+                });
+            }
+        });
+    }
 
     // Helpers
     getEstadoMesaClass(estado: string): string {

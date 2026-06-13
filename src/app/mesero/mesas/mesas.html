@@ -175,6 +175,18 @@
                             <span class="material-symbols-outlined text-[14px]">cancel</span>
                             Anular
                         </button>
+
+                        <button (click)="abrirFusionar(mesa)" [class.col-span-2]="!esAgrupacion(mesa)"
+                            class="bg-indigo-50 dark:bg-indigo-900/20 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-400 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">merge</span>
+                            Fusionar
+                        </button>
+
+                        <button *ngIf="esAgrupacion(mesa)" (click)="abrirSeparar(mesa)"
+                            class="bg-cyan-50 dark:bg-cyan-900/20 hover:bg-cyan-100 text-cyan-600 dark:text-cyan-400 rounded-xl py-2 text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">call_split</span>
+                            Separar
+                        </button>
                     </div>
                     <!-- L-07: Si no puede operar, mostrar indicador de lectura -->
                     <div *ngIf="!puedoOperar(mesa)" class="text-center">
@@ -294,6 +306,17 @@
                                     <span class="text-[10px] font-bold text-slate-300 uppercase italic"
                                         *ngIf="item.item_estado === 'entregado'">(Entregado)</span>
                                 </div>
+                                <div *ngIf="item.modificadores?.length" class="flex flex-wrap gap-1 mt-1.5">
+                                    <span *ngFor="let mod of item.modificadores"
+                                        class="text-[9px] font-bold bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-300 border border-orange-100 dark:border-orange-900/40 px-1.5 py-0.5 rounded-md">
+                                        {{ mod.nombre }}
+                                    </span>
+                                </div>
+                                <p *ngIf="item.notas"
+                                    class="text-[10px] text-slate-500 dark:text-slate-400 italic mt-1 flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[12px]">chat_bubble</span>
+                                    "{{ item.notas }}"
+                                </p>
                             </div>
 
                             <div class="flex items-center gap-2">
@@ -351,6 +374,12 @@
                                 class="flex-1 h-14 bg-brand-blue hover:bg-slate-800 text-white font-black rounded-2xl transition-all shadow-lg shadow-brand-blue/20 flex items-center justify-center gap-3 active:scale-95">
                                 <span class="material-symbols-outlined">add_shopping_cart</span>
                                 <span class="uppercase tracking-widest text-xs hidden sm:inline">Añadir</span>
+                            </button>
+                            <button *ngIf="puedeMoverPlatillos()" (click)="abrirMoverPlatillos(detalleOrden)"
+                                title="Mover platillos a otra mesa"
+                                class="flex-1 h-14 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black rounded-2xl transition-all flex items-center justify-center gap-3 active:scale-95">
+                                <span class="material-symbols-outlined">swap_horiz</span>
+                                <span class="uppercase tracking-widest text-xs hidden sm:inline">Mover</span>
                             </button>
                             <button *ngIf="!esSubmesa(detalleOrden.mesa)"
                                 (click)="abrirModalDividirCuenta(detalleOrden)"
@@ -1075,6 +1104,201 @@
                 <button (click)="cerrarAnularOrden()"
                     class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest transition-all py-2">Cancelar</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ MODAL: Mover Platillos a Otra Mesa ═══════════════════════════ -->
+<div *ngIf="showMoverModal"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="cerrarMoverPlatillos()">
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
+        (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div class="bg-indigo-600 p-8 flex flex-col items-center gap-3 text-white text-center relative flex-shrink-0">
+            <div class="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20">
+                <span class="material-symbols-outlined text-[32px]">swap_horiz</span>
+            </div>
+            <h3 class="font-display font-black text-2xl uppercase italic">Mover Platillos</h3>
+            <p class="text-[10px] font-black uppercase tracking-widest opacity-80">Desde Mesa {{ moverMesaOrigen }}</p>
+            <button (click)="cerrarMoverPlatillos()"
+                class="absolute top-4 right-4 text-white/50 hover:text-white transition-all hover:rotate-90 z-20">
+                <span class="material-symbols-outlined text-[32px]">close</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-8 flex flex-col gap-6">
+
+            <!-- Selección de platillos -->
+            <div class="flex flex-col gap-2">
+                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 pl-1">¿Qué platillos se
+                    mueven?</label>
+                <div class="flex flex-col gap-2 max-h-56 overflow-y-auto">
+                    <div *ngFor="let it of moverItemsSel"
+                        class="flex items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-700">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-bold text-slate-800 dark:text-white truncate">{{ it.nombre }}</p>
+                            <p class="text-[10px] text-slate-400 font-medium">{{ formatMonto(it.precio) }} p/u — en
+                                mesa: {{ it.maxCantidad }}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button (click)="it.cantidad = (it.cantidad > 0 ? it.cantidad - 1 : 0)"
+                                class="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 shadow-sm text-slate-500 font-black hover:bg-slate-100">−</button>
+                            <span class="w-6 text-center font-black text-slate-800 dark:text-white"
+                                [class.text-indigo-600]="it.cantidad > 0">{{ it.cantidad }}</span>
+                            <button
+                                (click)="it.cantidad = (it.cantidad < it.maxCantidad ? it.cantidad + 1 : it.maxCantidad)"
+                                class="w-8 h-8 rounded-lg bg-indigo-600 text-white shadow-sm font-black hover:bg-indigo-700">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mesa destino -->
+            <div class="flex flex-col gap-2">
+                <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 pl-1">Mesa
+                    destino</label>
+                <div class="grid grid-cols-4 gap-3 max-h-40 overflow-y-auto p-1">
+                    <button *ngFor="let m of mesasDestinoMover" (click)="moverMesaDestinoId = m.id"
+                        [class.bg-indigo-600]="moverMesaDestinoId === m.id"
+                        [class.text-white]="moverMesaDestinoId === m.id"
+                        [class.border-indigo-600]="moverMesaDestinoId === m.id"
+                        class="flex flex-col items-center justify-center py-2.5 border-2 border-slate-100 dark:border-slate-700 rounded-2xl transition-all hover:border-indigo-400 active:scale-95">
+                        <span class="text-sm font-black leading-none">{{ m.numero }}</span>
+                        <span class="text-[8px] font-black uppercase mt-1 opacity-60">{{ m.estado }}</span>
+                    </button>
+                </div>
+                <p class="text-[9px] text-slate-400 font-medium pl-1">Si la mesa destino está libre, se abrirá una
+                    nueva cuenta automáticamente.</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-6 border-t border-slate-100 dark:border-slate-700 flex flex-col gap-3 flex-shrink-0">
+            <button (click)="confirmarMoverPlatillos()"
+                [disabled]="totalItemsAMover === 0 || !moverMesaDestinoId || moviendoItems"
+                class="w-full h-14 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-black rounded-2xl transition-all shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-3 active:scale-95">
+                <div *ngIf="moviendoItems"
+                    class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin">
+                </div>
+                <span *ngIf="!moviendoItems" class="material-symbols-outlined text-[20px]">swap_horiz</span>
+                <span class="uppercase tracking-widest text-xs">{{ moviendoItems ? 'Moviendo...' : 'Mover ' +
+                    totalItemsAMover + ' platillo(s)' }}</span>
+            </button>
+            <button (click)="cerrarMoverPlatillos()"
+                class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest py-1">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ MODAL: Fusionar Mesas/Agrupaciones ═══════════════════════════ -->
+<div *ngIf="showFusionarModal"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="cerrarFusionar()">
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-md overflow-hidden animate-slide-up"
+        (click)="$event.stopPropagation()">
+
+        <div class="bg-indigo-600 p-8 flex flex-col items-center gap-3 text-white text-center relative">
+            <div class="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20">
+                <span class="material-symbols-outlined text-[32px]">merge</span>
+            </div>
+            <h3 class="font-display font-black text-2xl uppercase italic">Fusionar Mesas</h3>
+            <p class="text-[10px] font-black uppercase tracking-widest opacity-80">Mesa {{ fusionarOrigen?.numero }} se
+                unirá a otra cuenta</p>
+            <button (click)="cerrarFusionar()"
+                class="absolute top-4 right-4 text-white/50 hover:text-white transition-all hover:rotate-90 z-20">
+                <span class="material-symbols-outlined text-[32px]">close</span>
+            </button>
+        </div>
+
+        <div class="p-8 flex flex-col gap-6">
+            <p class="text-xs text-slate-500 text-center font-medium leading-relaxed">
+                Los platillos de la mesa {{ fusionarOrigen?.numero }} pasarán a la cuenta de la mesa destino y ambas
+                agrupaciones quedarán unidas.
+            </p>
+
+            <div *ngIf="mesasDestinoFusion.length > 0" class="grid grid-cols-3 gap-3 max-h-56 overflow-y-auto p-1">
+                <button *ngFor="let m of mesasDestinoFusion" (click)="fusionarDestinoId = m.id"
+                    [class.bg-indigo-600]="fusionarDestinoId === m.id"
+                    [class.text-white]="fusionarDestinoId === m.id"
+                    [class.border-indigo-600]="fusionarDestinoId === m.id"
+                    class="flex flex-col items-center justify-center py-3 border-2 border-slate-100 dark:border-slate-700 rounded-2xl transition-all hover:border-indigo-400 active:scale-95">
+                    <span class="text-sm font-black leading-none">{{ m.numero }}</span>
+                    <span class="text-[8px] font-black uppercase mt-1 opacity-60">{{
+                        formatMonto(m.orden_activa?.total || 0) }}</span>
+                </button>
+            </div>
+            <p *ngIf="mesasDestinoFusion.length === 0" class="text-slate-400 text-xs text-center py-4">
+                No hay otras mesas ocupadas con cuenta activa para fusionar.
+            </p>
+
+            <div class="flex flex-col gap-3">
+                <button (click)="confirmarFusionar()" [disabled]="!fusionarDestinoId || fusionando"
+                    class="w-full h-14 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-black rounded-2xl transition-all shadow-lg flex items-center justify-center gap-3 active:scale-95">
+                    <div *ngIf="fusionando"
+                        class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin">
+                    </div>
+                    <span class="uppercase tracking-widest text-xs">{{ fusionando ? 'Fusionando...' : 'Confirmar
+                        Fusión' }}</span>
+                </button>
+                <button (click)="cerrarFusionar()"
+                    class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest py-1">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ MODAL: Separar Mesa de Agrupación ════════════════════════════ -->
+<div *ngIf="showSepararModal"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+    (click)="cerrarSeparar()">
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-premium w-full max-w-md overflow-hidden animate-slide-up"
+        (click)="$event.stopPropagation()">
+
+        <div class="bg-cyan-600 p-8 flex flex-col items-center gap-3 text-white text-center relative">
+            <div class="w-16 h-16 rounded-3xl bg-white/10 flex items-center justify-center border border-white/20">
+                <span class="material-symbols-outlined text-[32px]">call_split</span>
+            </div>
+            <h3 class="font-display font-black text-2xl uppercase italic">Separar Mesa</h3>
+            <p class="text-[10px] font-black uppercase tracking-widest opacity-80">Agrupación: Mesas {{
+                separarPadre?.numero }}</p>
+            <button (click)="cerrarSeparar()"
+                class="absolute top-4 right-4 text-white/50 hover:text-white transition-all hover:rotate-90 z-20">
+                <span class="material-symbols-outlined text-[32px]">close</span>
+            </button>
+        </div>
+
+        <div class="p-8 flex flex-col gap-6">
+            <p class="text-xs text-slate-500 text-center font-medium leading-relaxed">
+                La mesa separada quedará libre. La cuenta completa permanece en la mesa principal; si necesitas
+                repartir platillos usa "Mover" después.
+            </p>
+
+            <div *ngIf="cargandoHijas" class="flex justify-center py-4">
+                <div class="w-6 h-6 border-2 border-slate-200 border-t-cyan-600 rounded-full animate-spin"></div>
+            </div>
+
+            <div *ngIf="!cargandoHijas && mesasHijas.length > 0" class="flex flex-col gap-2">
+                <div *ngFor="let h of mesasHijas"
+                    class="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-cyan-600">table_restaurant</span>
+                        <span class="font-black text-slate-800 dark:text-white">Mesa {{ h.numero }}</span>
+                    </div>
+                    <button (click)="separarMesaHija(h.id)" [disabled]="separando"
+                        class="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-40 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95">
+                        Separar
+                    </button>
+                </div>
+            </div>
+
+            <p *ngIf="!cargandoHijas && mesasHijas.length === 0" class="text-slate-400 text-xs text-center py-4">
+                Esta agrupación no tiene mesas secundarias para separar.
+            </p>
+
+            <button (click)="cerrarSeparar()"
+                class="text-slate-400 hover:text-slate-600 text-[10px] font-black uppercase tracking-widest py-1">Cerrar</button>
         </div>
     </div>
 </div>
