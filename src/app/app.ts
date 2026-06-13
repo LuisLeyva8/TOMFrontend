@@ -20,8 +20,13 @@ export class App {
     const root = document.documentElement;
     const theme = environment.theme;
 
-    // Inyectar colores del environment como variables CSS
-    root.style.setProperty('--brand-blue', theme.brandBlue);
+    // Inyectar colores del environment como variables CSS.
+    // --brand-blue se escribe como par light/dark: un inline style sobre
+    // --brand-blue directo anularía la regla .dark de styles.scss.
+    root.style.setProperty('--brand-blue-light', theme.brandBlue);
+    if (theme.brandBlueDark) {
+      root.style.setProperty('--brand-blue-dark', theme.brandBlueDark);
+    }
     root.style.setProperty('--brand-orange', theme.brandOrange);
     root.style.setProperty('--brand-emerald', theme.brandEmerald);
     root.style.setProperty('--brand-red', theme.brandRed);

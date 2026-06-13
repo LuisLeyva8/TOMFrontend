@@ -205,10 +205,22 @@
                     <div>
                         <label
                             class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Categoría</label>
-                        <select [(ngModel)]="newProduct.categoria"
-                            class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all sm:text-sm capitalize cursor-pointer">
-                            <option *ngFor="let cat of categorias" [value]="cat">{{ cat }}</option>
-                        </select>
+                        <div class="relative">
+                            <input [(ngModel)]="newProduct.categoria"
+                                (focus)="showCatDropdown = true"
+                                (blur)="hideCatDropdown()"
+                                (input)="showCatDropdown = true"
+                                class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-4 py-3 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all sm:text-sm capitalize"
+                                placeholder="Ej: Comida, Bebida, Postre..." />
+                            <ul *ngIf="showCatDropdown && filteredCategorias.length > 0"
+                                class="absolute z-20 w-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                                <li *ngFor="let cat of filteredCategorias"
+                                    (mousedown)="selectCategoria(cat)"
+                                    class="px-4 py-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 capitalize text-sm">
+                                    {{ cat }}
+                                </li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
 
@@ -557,7 +569,7 @@
             </div>
 
             <div *ngIf="aiWasteResult && !aiWasteLoading">
-                <div class="bg-orange-50 text-orange-800 border-l-4 border-orange-500 p-4 mb-6 rounded shadow-sm">
+                <div class="bg-orange-50 dark:bg-orange-900/20 text-orange-800 dark:text-orange-300 border-l-4 border-orange-500 p-4 mb-6 rounded shadow-sm">
                     <div class="flex items-center gap-2 font-bold mb-1">
                         <span class="material-symbols-outlined text-[18px]">warning</span> Diagnóstico del Inventario
                     </div>
@@ -586,7 +598,7 @@
                             <div class="flex items-center justify-between gap-4">
                                 <label class="text-xs font-bold text-slate-500">Precio Sugerido ($)</label>
                                 <input [(ngModel)]="rec.precio_sugerido" type="number" step="0.5"
-                                    class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-sm font-bold text-right outline-none focus:border-emerald-500 text-emerald-600">
+                                    class="w-24 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 rounded-lg px-2 py-1 text-sm font-bold text-right outline-none focus:border-emerald-500 text-emerald-600 dark:text-emerald-400">
                             </div>
 
                             <div class="flex items-center justify-between gap-4">
@@ -595,7 +607,7 @@
                                     Tiempo Activo (días)
                                 </label>
                                 <input [(ngModel)]="recipeCustomTime[idx]" type="number" min="1" max="30"
-                                    class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-sm font-bold text-right outline-none focus:border-emerald-500">
+                                    class="w-24 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg px-2 py-1 text-sm font-bold text-right outline-none focus:border-emerald-500">
                             </div>
 
                             <button (click)="addAiSpecialToMenu(rec, idx)" [disabled]="aiMenuAddingId === idx"

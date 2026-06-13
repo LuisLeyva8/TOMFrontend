@@ -33,11 +33,27 @@ export class Products implements OnInit {
         nombre: '',
         descripcion: '',
         precio: null as any,
-        categoria: 'comida'
+        categoria: ''
     };
 
     isEditing = false;
     isSaving = false;
+
+    showCatDropdown = false;
+
+    get filteredCategorias(): string[] {
+        const q = (this.newProduct.categoria || '').toLowerCase();
+        return this.categorias.filter(c => c.toLowerCase().includes(q));
+    }
+
+    selectCategoria(cat: string) {
+        this.newProduct.categoria = cat;
+        this.showCatDropdown = false;
+    }
+
+    hideCatDropdown() {
+        setTimeout(() => this.showCatDropdown = false, 150);
+    }
 
     selectedImageFile: File | null = null;
     imagePreviewUrl: string | null = null;

@@ -23,6 +23,7 @@ export const environment = {
     },
     theme: {
         brandBlue: '#1e293b',
+        brandBlueDark: '#3b82f6',
         brandOrange: '#f97316',
         brandEmerald: '#10b981',
         brandRed: '#ef4444'

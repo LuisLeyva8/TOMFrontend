@@ -6,8 +6,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
-    /* Brand Colors (Inyectados desde environment.ts) */
-    --brand-blue: #1e293b;
+    /* Brand Colors (Inyectados desde environment.ts)
+       app.ts escribe --brand-blue-light / --brand-blue-dark como estilo inline;
+       --brand-blue debe resolverse vía var() para que el modo oscuro
+       (clase .dark) no sea pisado por el estilo inline. */
+    --brand-blue-light: #1e293b;
+    --brand-blue-dark: #3b82f6;
+    --brand-blue: var(--brand-blue-light);
     --brand-orange: #f97316;
     --brand-orange-hover: #ea580c;
     --brand-emerald: #10b981;
@@ -49,7 +54,7 @@
     --text-muted: #94a3b8;
     
     /* Branding Dark Adjustments */
-    --brand-blue: #94a3b8;
+    --brand-blue: var(--brand-blue-dark);
 
     /* Chart Colors Adjustments for Dark Mode (Even more vibrant) */
     --chart-1: #818cf8;
