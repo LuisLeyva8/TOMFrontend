@@ -1,0 +1,435 @@
+<div class="flex flex-col h-full overflow-hidden relative">
+
+  <!-- ── Toast messages ── -->
+  <div *ngIf="successMsg"
+    class="fixed top-6 right-6 z-[200] bg-green-600 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-semibold">
+    <span class="material-symbols-outlined text-[18px]">check_circle</span> {{ successMsg }}
+  </div>
+  <div *ngIf="errorMsg"
+    class="fixed top-6 right-6 z-[200] bg-red-600 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-semibold">
+    <span class="material-symbols-outlined text-[18px]">error</span> {{ errorMsg }}
+  </div>
+
+  <!-- ── Page header ── -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 bg-indigo-500/10 rounded-xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+        <span class="material-symbols-outlined text-[28px]">space_dashboard</span>
+      </div>
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Diseño del Restaurante</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Constructor visual de planos · Drag &amp; Drop</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="flex-1 flex items-center justify-center">
+    <div class="flex flex-col items-center gap-3 text-slate-400">
+      <span class="material-symbols-outlined text-[48px] animate-spin">progress_activity</span>
+      <p class="text-sm">Cargando plano…</p>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+    <!-- ── Zones toolbar ── -->
+    <div class="flex items-center gap-2 mb-3 shrink-0 overflow-x-auto pb-1">
+      <button *ngFor="let z of zones"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors"
+        [class]="z.id === activeZoneId
+          ? 'bg-indigo-600 text-white shadow'
+          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-slate-700'">
+        <span (click)="selectZone(z.id)" class="flex-1">{{ z.nombre }}</span>
+        <span *ngIf="z.id === activeZoneId"
+          (click)="openZoneModal(z)"
+          title="Editar zona"
+          class="material-symbols-outlined text-[14px] cursor-pointer opacity-70 hover:opacity-100">edit</span>
+        <span *ngIf="zones.length > 1 && z.id === activeZoneId"
+          (click)="deleteZone(z)"
+          title="Eliminar zona"
+          class="material-symbols-outlined text-[14px] cursor-pointer text-red-300 hover:text-red-100 ml-0.5">delete</span>
+      </button>
+      <button (click)="openZoneModal()"
+        class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium bg-white dark:bg-slate-800 text-slate-500 border border-dashed border-slate-300 dark:border-slate-600 hover:border-indigo-400 hover:text-indigo-600 transition-colors whitespace-nowrap">
+        <span class="material-symbols-outlined text-[16px]">add</span> Nueva Zona
+      </button>
+    </div>
+
+    <!-- ── Main editor layout: palette | canvas | properties ── -->
+    <div class="flex flex-1 gap-3 min-h-0">
+
+      <!-- ── Left palette ── -->
+      <div class="w-44 shrink-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-y-auto flex flex-col p-2 gap-1">
+
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1 pt-1">Mesas</p>
+        <button *ngFor="let item of tablePalette"
+          (click)="addFromPalette(item)"
+          class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors text-left">
+          <span class="text-lg w-6 text-center">{{ item.icon }}</span>
+          <span class="text-xs">{{ item.label }}</span>
+        </button>
+
+        <div class="border-t border-slate-100 dark:border-slate-700 my-1"></div>
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1">Elementos</p>
+        <button *ngFor="let item of decorPalette"
+          (click)="addFromPalette(item)"
+          class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors text-left">
+          <span class="text-base w-6 text-center">{{ item.icon }}</span>
+          <span class="text-xs">{{ item.label }}</span>
+        </button>
+      </div>
+
+      <!-- ── Canvas area ── -->
+      <div class="flex-1 flex flex-col min-w-0 min-h-0 gap-2">
+
+        <!-- Zoom controls -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button (click)="zoomOut()" class="w-7 h-7 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-bold">−</button>
+          <span class="text-xs text-slate-500 w-10 text-center">{{ zoom * 100 | number:'1.0-0' }}%</span>
+          <button (click)="zoomIn()" class="w-7 h-7 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-bold">+</button>
+          <button (click)="fitToScreen()" title="Ajustar" class="w-7 h-7 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <span class="material-symbols-outlined text-[14px]">fit_screen</span>
+          </button>
+          <span class="text-xs text-slate-400 dark:text-slate-600 ml-2">Alt+Arrastre para mover canvas · Scroll para zoom · Arrastra objetos</span>
+        </div>
+
+        <!-- SVG canvas -->
+        <div class="flex-1 relative overflow-hidden rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 min-h-0"
+             (mousedown)="onCanvasMouseDown($event)"
+             (wheel)="onWheel($event)"
+             (click)="onCanvasClick($event)"
+             [class.cursor-grab]="!isPanning && !isDragging"
+             [class.cursor-grabbing]="isPanning">
+
+          <div *ngIf="!activeZoneId" class="absolute inset-0 flex items-center justify-center text-slate-400 dark:text-slate-600 text-sm">
+            Crea o selecciona una zona para empezar
+          </div>
+
+          <svg *ngIf="activeZoneId"
+               #svgCanvas
+               [attr.viewBox]="'0 0 ' + CANVAS_W + ' ' + CANVAS_H"
+               preserveAspectRatio="xMidYMid meet"
+               class="w-full h-full select-none"
+               style="touch-action: none;">
+
+            <defs>
+              <pattern id="builder-grid" [attr.width]="GRID" [attr.height]="GRID" patternUnits="userSpaceOnUse">
+                <path [attr.d]="'M ' + GRID + ' 0 L 0 0 0 ' + GRID" fill="none"
+                      stroke="#e2e8f0" stroke-width="0.5"/>
+              </pattern>
+            </defs>
+
+            <g [attr.transform]="canvasGroupTransform">
+              <!-- Grid -->
+              <rect [attr.width]="CANVAS_W" [attr.height]="CANVAS_H" fill="url(#builder-grid)"/>
+
+              <!-- Objects -->
+              <g *ngFor="let obj of activeObjects"
+                 [attr.transform]="getObjectTransform(obj)"
+                 class="cursor-move"
+                 (mousedown)="onObjectMouseDown($event, obj)"
+                 (click)="$event.stopPropagation()">
+
+                <!-- ── Table: circle ── -->
+                <ng-container *ngIf="obj.object_type === 'table' && obj.shape === 'circle'">
+                  <circle [attr.cx]="obj.width/2" [attr.cy]="obj.height/2" [attr.r]="obj.width/2 - 1"
+                          [attr.fill]="getObjectFill(obj)"
+                          [attr.stroke]="getObjectStroke(obj)"
+                          [attr.stroke-width]="getObjectStrokeWidth(obj)"/>
+                  <text [attr.x]="obj.width/2" [attr.y]="obj.height/2 - 5"
+                        text-anchor="middle" dominant-baseline="auto"
+                        fill="white" font-size="14" font-weight="700">{{ getTableLabel(obj) }}</text>
+                  <text [attr.x]="obj.width/2" [attr.y]="obj.height/2 + 11"
+                        text-anchor="middle" dominant-baseline="auto"
+                        fill="white" font-size="9" opacity="0.8">{{ getCapacityLabel(obj) }}</text>
+                </ng-container>
+
+                <!-- ── Table: square / rect ── -->
+                <ng-container *ngIf="obj.object_type === 'table' && (obj.shape === 'square' || obj.shape === 'rect')">
+                  <rect [attr.width]="obj.width" [attr.height]="obj.height" rx="5"
+                        [attr.fill]="getObjectFill(obj)"
+                        [attr.stroke]="getObjectStroke(obj)"
+                        [attr.stroke-width]="getObjectStrokeWidth(obj)"/>
+                  <text [attr.x]="obj.width/2" [attr.y]="obj.height/2 - 5"
+                        text-anchor="middle" dominant-baseline="auto"
+                        fill="white" font-size="14" font-weight="700">{{ getTableLabel(obj) }}</text>
+                  <text [attr.x]="obj.width/2" [attr.y]="obj.height/2 + 11"
+                        text-anchor="middle" dominant-baseline="auto"
+                        fill="white" font-size="9" opacity="0.8">{{ getCapacityLabel(obj) }}</text>
+                </ng-container>
+
+                <!-- ── Table: oval ── -->
+                <ng-container *ngIf="obj.object_type === 'table' && obj.shape === 'oval'">
+                  <ellipse [attr.cx]="obj.width/2" [attr.cy]="obj.height/2"
+                           [attr.rx]="obj.width/2 - 1" [attr.ry]="obj.height/2 - 1"
+                           [attr.fill]="getObjectFill(obj)"
+                           [attr.stroke]="getObjectStroke(obj)"
+                           [attr.stroke-width]="getObjectStrokeWidth(obj)"/>
+                  <text [attr.x]="obj.width/2" [attr.y]="obj.height/2 - 5"
+                        text-anchor="middle" dominant-baseline="auto"
+                        fill="white" font-size="14" font-weight="700">{{ getTableLabel(obj) }}</text>
+                  <text [attr.x]="obj.width/2" [attr.y]="obj.height/2 + 11"
+                        text-anchor="middle" dominant-baseline="auto"
+                        fill="white" font-size="9" opacity="0.8">{{ getCapacityLabel(obj) }}</text>
+                </ng-container>
+
+                <!-- ── Wall ── -->
+                <ng-container *ngIf="obj.object_type === 'wall'">
+                  <rect [attr.width]="obj.width" [attr.height]="obj.height" rx="2"
+                        [attr.fill]="obj.color || '#1e293b'"
+                        [attr.stroke]="getObjectStroke(obj)"
+                        [attr.stroke-width]="getObjectStrokeWidth(obj)"/>
+                </ng-container>
+
+                <!-- ── Decoration ── -->
+                <ng-container *ngIf="obj.object_type === 'decoration'">
+                  <rect [attr.width]="obj.width" [attr.height]="obj.height" rx="6"
+                        [attr.fill]="obj.color || '#94a3b8'" opacity="0.9"
+                        [attr.stroke]="getObjectStroke(obj)"
+                        [attr.stroke-width]="getObjectStrokeWidth(obj)"/>
+                  <text [attr.x]="obj.width/2" [attr.y]="obj.height/2 - 5"
+                        text-anchor="middle" dominant-baseline="auto" font-size="16">{{ getDecorIcon(obj) }}</text>
+                  <text [attr.x]="obj.width/2" [attr.y]="obj.height/2 + 12"
+                        text-anchor="middle" dominant-baseline="auto"
+                        fill="white" font-size="8" font-weight="600">{{ obj.label }}</text>
+                </ng-container>
+
+                <!-- ── Text ── -->
+                <ng-container *ngIf="obj.object_type === 'text'">
+                  <text [attr.x]="0" [attr.y]="obj.font_size || 16"
+                        [attr.font-size]="obj.font_size || 16"
+                        [attr.fill]="obj.color || '#334155'"
+                        font-weight="600">{{ obj.label }}</text>
+                  <rect *ngIf="isSelected(obj)"
+                        [attr.width]="obj.width" [attr.height]="obj.height"
+                        fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4"/>
+                </ng-container>
+
+                <!-- Selection indicator ring -->
+                <ng-container *ngIf="isSelected(obj) && obj.object_type !== 'text'">
+                  <rect [attr.x]="-4" [attr.y]="-4"
+                        [attr.width]="obj.width + 8" [attr.height]="obj.height + 8"
+                        rx="8" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 3" opacity="0.9"/>
+                </ng-container>
+
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ── Right properties panel ── -->
+      <div class="w-56 shrink-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-y-auto p-3">
+
+        <div *ngIf="!selectedObj" class="flex flex-col items-center justify-center h-full gap-2 text-center py-8">
+          <span class="material-symbols-outlined text-[40px] text-slate-300 dark:text-slate-600">touch_app</span>
+          <p class="text-xs text-slate-400 dark:text-slate-500">Selecciona un objeto para editar sus propiedades</p>
+        </div>
+
+        <ng-container *ngIf="selectedObj">
+          <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3 capitalize">
+            {{ selectedObj.object_type === 'table' ? 'Mesa' : selectedObj.object_type }}
+          </h3>
+
+          <!-- Table properties (editable) -->
+          <ng-container *ngIf="selectedObj.object_type === 'table'">
+            <div class="mb-2">
+              <label class="text-xs text-slate-500 dark:text-slate-400 block mb-1">Número de mesa</label>
+              <input type="number" min="1"
+                [ngModel]="selectedObj.mesa_numero"
+                (change)="onMesaNumeroChange(selectedObj, $any($event.target).value)"
+                class="w-full text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-indigo-400"/>
+            </div>
+            <div class="mb-3">
+              <label class="text-xs text-slate-500 dark:text-slate-400 block mb-1">Capacidad (personas)</label>
+              <input type="number" min="1"
+                [ngModel]="selectedObj.mesa_capacidad"
+                (change)="onMesaCapacidadChange(selectedObj, $any($event.target).value)"
+                class="w-full text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-indigo-400"/>
+            </div>
+          </ng-container>
+
+          <!-- Label (for non-table) -->
+          <div *ngIf="selectedObj.object_type !== 'table'" class="mb-2">
+            <label class="text-xs text-slate-500 dark:text-slate-400 block mb-1">Etiqueta</label>
+            <input type="text" [ngModel]="selectedObj.label"
+              (ngModelChange)="onLabelChange(selectedObj, $event)"
+              class="w-full text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400"/>
+          </div>
+
+          <!-- Color -->
+          <div *ngIf="selectedObj.object_type !== 'table'" class="mb-2">
+            <label class="text-xs text-slate-500 dark:text-slate-400 block mb-1">Color</label>
+            <div class="flex items-center gap-2">
+              <input type="color" [ngModel]="selectedObj.color || '#94a3b8'"
+                (ngModelChange)="onColorChange(selectedObj, $event)"
+                class="w-8 h-7 rounded border border-slate-200 cursor-pointer"/>
+              <span class="text-xs text-slate-500">{{ selectedObj.color || '#94a3b8' }}</span>
+            </div>
+          </div>
+
+          <!-- Width -->
+          <div class="mb-2">
+            <label class="text-xs text-slate-500 dark:text-slate-400 block mb-1">Ancho</label>
+            <div class="flex items-center gap-2">
+              <input type="range" min="20" max="600" [ngModel]="selectedObj.width"
+                (ngModelChange)="onSizeChange(selectedObj, 'width', $event)"
+                class="flex-1 h-1.5 accent-indigo-600"/>
+              <input type="number" min="20" max="600" [ngModel]="selectedObj.width"
+                (change)="onSizeChange(selectedObj, 'width', $any($event.target).value)"
+                class="w-14 text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-1.5 py-1 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-center"/>
+            </div>
+          </div>
+
+          <!-- Height -->
+          <div class="mb-2">
+            <label class="text-xs text-slate-500 dark:text-slate-400 block mb-1">Alto</label>
+            <div class="flex items-center gap-2">
+              <input type="range" min="20" max="600" [ngModel]="selectedObj.height"
+                (ngModelChange)="onSizeChange(selectedObj, 'height', $event)"
+                class="flex-1 h-1.5 accent-indigo-600"/>
+              <input type="number" min="20" max="600" [ngModel]="selectedObj.height"
+                (change)="onSizeChange(selectedObj, 'height', $any($event.target).value)"
+                class="w-14 text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-1.5 py-1 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-center"/>
+            </div>
+          </div>
+
+          <!-- Rotation -->
+          <div class="mb-3">
+            <label class="text-xs text-slate-500 dark:text-slate-400 block mb-1">Rotación</label>
+            <div class="flex items-center gap-2">
+              <input type="range" min="0" max="360" [ngModel]="selectedObj.rotation"
+                (ngModelChange)="onRotationChange(selectedObj, $event)"
+                class="flex-1 h-1.5 accent-indigo-600"/>
+              <input type="number" min="0" max="360" [ngModel]="selectedObj.rotation"
+                (change)="onRotationChange(selectedObj, $any($event.target).value)"
+                class="w-14 text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-1.5 py-1 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-center"/>
+            </div>
+          </div>
+
+          <!-- Position -->
+          <div class="mb-3 text-xs text-slate-400 dark:text-slate-500">
+            Pos: ({{ selectedObj.pos_x | number:'1.0-0' }}, {{ selectedObj.pos_y | number:'1.0-0' }})
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-col gap-2">
+            <button (click)="duplicateSelectedObject()"
+              class="flex items-center justify-center gap-1.5 w-full py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
+              <span class="material-symbols-outlined text-[14px]">content_copy</span> Duplicar
+            </button>
+            <button (click)="deleteSelectedObject()"
+              class="flex items-center justify-center gap-1.5 w-full py-1.5 rounded-lg text-xs font-medium bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors border border-red-200 dark:border-red-800">
+              <span class="material-symbols-outlined text-[14px]">delete</span> Eliminar
+            </button>
+          </div>
+        </ng-container>
+      </div>
+
+    </div>
+  </ng-container>
+
+</div>
+
+<!-- ── Zone modal ── -->
+<div *ngIf="showZoneModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6 w-80 border border-slate-200 dark:border-slate-700">
+    <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">
+      {{ editingZone ? 'Editar Zona' : 'Nueva Zona' }}
+    </h3>
+    <div class="mb-3">
+      <label class="text-sm text-slate-600 dark:text-slate-400 block mb-1">Nombre *</label>
+      <input type="text" [(ngModel)]="zoneForm.nombre" placeholder="Ej: Planta Baja, Terraza…"
+        class="w-full border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400"/>
+    </div>
+    <div class="mb-4">
+      <label class="text-sm text-slate-600 dark:text-slate-400 block mb-1">Orden de visualización</label>
+      <input type="number" [(ngModel)]="zoneForm.orden" min="0"
+        class="w-full border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100"/>
+    </div>
+    <div class="flex gap-2">
+      <button (click)="closeZoneModal()"
+        class="flex-1 py-2 rounded-xl text-sm font-medium border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+        Cancelar
+      </button>
+      <button (click)="saveZone()" [disabled]="!zoneForm.nombre.trim()"
+        class="flex-1 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors disabled:opacity-50">
+        {{ editingZone ? 'Guardar' : 'Crear' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Text label modal ── -->
+<div *ngIf="showTextModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6 w-80 border border-slate-200 dark:border-slate-700">
+    <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">Agregar Texto</h3>
+    <input type="text" [(ngModel)]="pendingTextLabel" placeholder="Ej: Zona VIP, Barra, Escenario…"
+      class="w-full border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 mb-4 focus:ring-2 focus:ring-indigo-400"/>
+    <div class="flex gap-2">
+      <button (click)="showTextModal = false"
+        class="flex-1 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 transition-colors">
+        Cancelar
+      </button>
+      <button (click)="confirmTextAdd()" [disabled]="!pendingTextLabel.trim()"
+        class="flex-1 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors disabled:opacity-50">
+        Agregar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Mesa selector modal ── -->
+<div *ngIf="showMesaSelector" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6 w-96 max-h-[80vh] flex flex-col border border-slate-200 dark:border-slate-700">
+    <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-1">Colocar Mesa en el Plano</h3>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Selecciona una mesa existente o crea una nueva automáticamente.</p>
+
+    <!-- Option: auto-create new mesa -->
+    <label class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer mb-2 transition-colors"
+      [class]="selectedMesaIdForNew === null ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'">
+      <input type="radio" name="mesaOpt" [value]="null" [(ngModel)]="selectedMesaIdForNew" class="accent-indigo-600"/>
+      <div>
+        <div class="text-sm font-semibold text-slate-800 dark:text-slate-200">+ Crear nueva mesa automáticamente</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400">Se crea la siguiente mesa disponible</div>
+      </div>
+    </label>
+
+    <!-- Unplaced mesas list -->
+    <div *ngIf="unplacedMesas.length > 0">
+      <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">O selecciona mesa existente:</p>
+      <div class="overflow-y-auto max-h-48 space-y-1 pr-1">
+        <label *ngFor="let m of unplacedMesas"
+          class="flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition-colors"
+          [class]="selectedMesaIdForNew === m.id ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'">
+          <input type="radio" name="mesaOpt" [value]="m.id" [(ngModel)]="selectedMesaIdForNew" class="accent-indigo-600"/>
+          <div class="flex-1">
+            <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">Mesa #{{ m.numero }}</span>
+            <span class="text-xs text-slate-500 ml-2">{{ m.capacidad }} personas</span>
+          </div>
+          <span class="text-xs px-2 py-0.5 rounded-full font-medium"
+            [class]="m.estado === 'libre' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                   : m.estado === 'ocupada' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                   : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'">
+            {{ m.estado }}
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div *ngIf="unplacedMesas.length === 0" class="text-xs text-slate-400 dark:text-slate-500 py-2">
+      Todas las mesas ya están en el plano. Se creará una nueva.
+    </div>
+
+    <div class="flex gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-700">
+      <button (click)="showMesaSelector = false"
+        class="flex-1 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 transition-colors">
+        Cancelar
+      </button>
+      <button (click)="confirmTableAdd()"
+        class="flex-1 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors">
+        Colocar en el Plano
+      </button>
+    </div>
+  </div>
+</div>

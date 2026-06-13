@@ -30,6 +30,7 @@ import { DigitalMenu } from './admin/digital-menu/digital-menu';
 import { Promociones } from './admin/promociones/promociones';
 import { PromocionesMe } from './mesero/promociones/promociones-mesero';
 import { PublicRequest } from './public-request/public-request';
+import { FloorPlanBuilder } from './admin/floor-plan/floor-plan-builder/floor-plan-builder';
 
 const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -58,6 +59,7 @@ const routes: Routes = [
       { path: 'settings', component: Configuracion },
       { path: 'ai', component: AiPanel },
       { path: 'promociones', component: Promociones },
+      { path: 'floor-plan', component: FloorPlanBuilder },
     ]
   },
   {

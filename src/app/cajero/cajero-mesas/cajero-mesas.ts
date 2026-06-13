@@ -3,6 +3,7 @@ import { MesasService, Mesa, MesasStats } from '../../admin/mesas/mesas.service'
 import { ReservacionesService, Reservacion } from '../../admin/mesas/reservaciones.service';
 import { EmpleadosService, Empleado } from '../../admin/empleados/empleados.service';
 
+
 @Component({
     selector: 'app-cajero-mesas',
     templateUrl: './cajero-mesas.html',
@@ -56,6 +57,13 @@ export class CajeroMesas implements OnInit, OnDestroy {
     mesaParaAsignar: Mesa | null = null;
     meseroSeleccionadoId: number | null = null;
     isAsignando = false;
+
+    // ── Floor plan interaction ────────────────────────────────────
+    showMesaDetailPanel = false;
+    selectedMesaForDetail: Mesa | null = null;
+
+    // ── View mode ─────────────────────────────────────────────────
+    viewMode: 'floorplan' | 'grid' = 'floorplan';
 
     constructor(
         private mesasService: MesasService,
@@ -399,6 +407,38 @@ export class CajeroMesas implements OnInit, OnDestroy {
         this.showAsignarModal = false;
         this.mesaParaAsignar = null;
         this.meseroSeleccionadoId = null;
+    }
+
+    // ── Floor plan click handlers ─────────────────────────────────
+    onMesaClickedFromViewer(mesa: Mesa) {
+        this.selectedMesaForDetail = mesa;
+        this.showMesaDetailPanel = true;
+    }
+
+    closeMesaDetailPanel() {
+        this.showMesaDetailPanel = false;
+        this.selectedMesaForDetail = null;
+    }
+
+    openReservationFromDetail() {
+        if (!this.selectedMesaForDetail) return;
+        const mesa = this.selectedMesaForDetail;
+        this.closeMesaDetailPanel();
+        this.openReservationModal(mesa);
+    }
+
+    markArrivedFromDetail() {
+        const res = this.selectedMesaForDetail ? this.getTodayReservation(this.selectedMesaForDetail.id) : undefined;
+        if (!res) return;
+        this.closeMesaDetailPanel();
+        this.markArrived(res.id);
+    }
+
+    markLeftFromDetail() {
+        const res = this.selectedMesaForDetail ? this.getCompletedReservation(this.selectedMesaForDetail.id) : undefined;
+        if (!res) return;
+        this.closeMesaDetailPanel();
+        this.markLeft(res.id);
     }
 
     saveAsignacion() {
