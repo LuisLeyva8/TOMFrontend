@@ -1,13 +1,13 @@
-# ServiCore — Frontend Angular
+# TOMFrontend — Frontend Angular
 
 ## Descripción
 
-La interfaz web principal de ServiCore, construida con **Angular 21** y **TailwindCSS**. Es un dashboard moderno y responsivo diseñado para cuatro roles:
+La interfaz web principal del sistema POS de restaurante, construida con **Angular 21** y **TailwindCSS**. Dashboard moderno y responsivo diseñado para cuatro roles:
 
-- **Administrador**: Gestión completa del sistema, usuarios, inventario y reportes.
-- **Cajero**: Procesamiento de pagos y cierre de caja.
+- **Administrador**: Gestión completa del sistema, usuarios, inventario, reportes y editor visual de planta (Floor Plan).
+- **Cajero**: Procesamiento de pagos, cierre de caja y visor de planta del restaurante.
 - **Cocinero**: Vista de cocina con órdenes en tiempo real (pantalla KDS).
-- **Mesero**: Toma de órdenes en mesa, gestión de pedidos.
+- **Mesero**: Toma de órdenes en mesa, gestión de pedidos y solicitudes de clientes.
 
 ## Arquitectura del Sistema
 
@@ -18,8 +18,12 @@ App Móvil (React Native)
 Frontend Angular (:4200)
     │                        │
     │ REST /api/*            │ REST /api/ai/*
+    │ WebSocket /ws          │
     ▼                        ▼
-Backend Laravel (:8000)    Microservicio IA (:8001)
+TOMBackend FastAPI (:8000)  Microservicio IA (:8001)
+         │
+         ▼
+      MariaDB
 ```
 
 ## Requisitos
@@ -28,7 +32,7 @@ Backend Laravel (:8000)    Microservicio IA (:8001)
 |---|---|
 | Node.js | 20+ |
 | npm | 10+ |
-| Angular CLI | 19+ |
+| Angular CLI | 21+ |
 
 ---
 
@@ -49,9 +53,9 @@ Edita el archivo según tu entorno:
 ```typescript
 export const environment = {
     production: false,   // cambiar a true en producción
-    apiUrl: 'http://localhost:8000',        // URL del Backend Laravel
+    apiUrl: 'http://localhost:8000',        // URL del TOMBackend FastAPI
     api: {
-        main: 'http://localhost:8000',      // Backend Laravel
+        main: 'http://localhost:8000',      // TOMBackend FastAPI
         ai:   'http://localhost:8001'       // Microservicio IA Python
     },
     // ... resto de configuración de negocio
@@ -117,7 +121,7 @@ Asegúrate también de tener el Backend y el Microservicio IA corriendo.
 ### 2. Crear túneles para el Backend y el IA
 
 ```bash
-# Túnel para Backend Laravel (otra terminal)
+# Túnel para TOMBackend FastAPI (otra terminal)
 cloudflared tunnel --url http://localhost:8000
 
 # Túnel para Microservicio IA (otra terminal)
@@ -206,8 +210,9 @@ server {
 Usuario → [App Móvil] → WebView → [Frontend Angular :4200]
                                           │            │
                               REST /api/* │            │ REST /api/ai/*
+                              WS  /ws     │            │
                                           ▼            ▼
-                              [Laravel :8000]    [Python IA :8001]
+                          [TOMBackend FastAPI :8000]  [Python IA :8001]
                                     │
                                     ▼
                                 [MariaDB]
