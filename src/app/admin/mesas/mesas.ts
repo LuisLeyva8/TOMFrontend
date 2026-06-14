@@ -1,4 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import { Subscription } from 'rxjs';
 import { MesasService, Mesa, MesasStats } from './mesas.service';
 import { ReservacionesService, Reservacion } from './reservaciones.service';
@@ -42,6 +44,11 @@ export class Mesas implements OnInit, OnDestroy {
     currentQrToken: string | null = null;
     qrLoading = false;
     selectedMesaForQr: Mesa | null = null;
+
+    // Ver Orden State
+    showOrderModal = false;
+    selectedOrder: any = null;
+    isFetchingOrder = false;
 
     nuevaMesa = {
         numero: null as any,
@@ -96,7 +103,8 @@ export class Mesas implements OnInit, OnDestroy {
         private cdr: ChangeDetectorRef,
         private authService: Auth,
         private router: Router,
-        private wsService: WsService
+        private wsService: WsService,
+        private http: HttpClient
     ) { }
 
     ngOnInit() {
@@ -585,5 +593,54 @@ export class Mesas implements OnInit, OnDestroy {
             case 'mantenimiento': return 'bg-slate-500 text-white';
             default: return 'bg-slate-400 text-white';
         }
+    }
+
+    verOrdenes(mesa: Mesa) {
+        if (mesa.num_ordenes === 0) return;
+
+        this.isFetchingOrder = true;
+        this.http.get<any>(`${environment.apiUrl}/api/ordenes`, {
+            params: { mesa: mesa.numero.toString(), limit: '1' },
+            withCredentials: true
+        }).subscribe({
+            next: (res) => {
+                if (!res.error && res.ordenes && res.ordenes.length > 0) {
+                    const ordenId = res.ordenes[0].id;
+                    this.http.get<any>(`${environment.apiUrl}/api/ordenes/${ordenId}`, {
+                        withCredentials: true
+                    }).subscribe({
+                        next: (resDetalle) => {
+                            if (!resDetalle.error) {
+                                this.selectedOrder = resDetalle.orden;
+                                this.showOrderModal = true;
+                            }
+                            this.isFetchingOrder = false;
+                            this.cdr.detectChanges();
+                        },
+                        error: () => {
+                            this.isFetchingOrder = false;
+                            this.cdr.detectChanges();
+                        }
+                    });
+                } else {
+                    this.isFetchingOrder = false;
+                    this.cdr.detectChanges();
+                }
+            },
+            error: () => {
+                this.isFetchingOrder = false;
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    cerrarModalOrden() {
+        this.showOrderModal = false;
+        this.selectedOrder = null;
+    }
+
+    formatMonto(monto: any): string {
+        const value = parseFloat(monto || 0);
+        return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(value);
     }
 }

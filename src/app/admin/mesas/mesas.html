@@ -213,9 +213,11 @@
                         </select>
 
                         <div class="flex items-center gap-2">
-                            <button *ngIf="mesa.num_ordenes > 0"
-                                class="flex-1 bg-primary text-white hover:bg-primary/90 rounded-lg text-sm font-semibold py-2 transition-colors flex items-center justify-center gap-2 shadow-sm">
-                                <span class="material-symbols-outlined text-[18px]">receipt_long</span> Ver Órdenes
+                            <button *ngIf="mesa.num_ordenes > 0" (click)="verOrdenes(mesa)" [disabled]="isFetchingOrder"
+                                class="flex-1 bg-primary text-white hover:bg-primary/90 rounded-lg text-sm font-semibold py-2 transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50">
+                                <span *ngIf="!isFetchingOrder" class="material-symbols-outlined text-[18px]">receipt_long</span>
+                                <span *ngIf="isFetchingOrder" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                {{ isFetchingOrder ? 'Cargando...' : 'Ver Órdenes' }}
                             </button>
                             <button *ngIf="mesa.num_ordenes === 0"
                                 class="flex-1 bg-slate-100 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-semibold py-2 transition-colors shadow-sm cursor-not-allowed">
@@ -670,6 +672,66 @@
                 <span class="material-symbols-outlined">print</span>
                 Imprimir para Mesa
             </button>
+        </div>
+    </div>
+</div>
+
+<!-- Order Detail Modal (Comanda activa) -->
+<div class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[110] flex items-center justify-center p-4 animate-fade-in"
+    *ngIf="showOrderModal">
+    <div (click)="cerrarModalOrden()" class="absolute inset-0"></div>
+    <div class="bg-white dark:bg-slate-800 rounded-[3rem] w-full max-w-xl p-8 shadow-2xl border border-slate-100 dark:border-slate-700 animate-slide-up overflow-hidden relative z-10">
+        
+        <div class="flex justify-between items-start mb-8">
+            <div class="flex flex-col gap-1">
+                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Comprobante Interno</span>
+                <h3 class="text-3xl font-black text-slate-900 dark:text-white">Orden #{{ selectedOrder?.id }}</h3>
+            </div>
+            <button (click)="cerrarModalOrden()" class="p-3 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-400 hover:text-rose-500 transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <div *ngIf="selectedOrder" class="space-y-6">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Mesa</p>
+                    <p class="text-sm font-bold text-slate-800 dark:text-white">Mesa {{ selectedOrder.mesa }}</p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Mesero</p>
+                    <p class="text-sm font-bold text-slate-800 dark:text-white">{{ selectedOrder.mesero_nombre || selectedOrder.mesero_usuario }}</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <p class="text-[10px] font-black text-slate-400 dark:text-slate-300 uppercase tracking-widest pl-2">Productos</p>
+                <div class="max-h-48 overflow-y-auto pr-2 custom-scrollbar space-y-2">
+                    <div *ngFor="let it of selectedOrder.items" class="flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/30 p-4 rounded-2xl border border-slate-50 dark:border-slate-800/50">
+                        <div class="flex items-center gap-4">
+                            <span class="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center text-xs font-black text-primary dark:text-white border border-slate-100 dark:border-slate-700">
+                                {{ it.cantidad }}x
+                            </span>
+                            <div>
+                                <span class="text-sm font-bold text-slate-700 dark:text-slate-300 block">{{ it.nombre }}</span>
+                                <span *ngIf="it.notas" class="text-[10px] text-slate-400 italic">"{{ it.notas }}"</span>
+                            </div>
+                        </div>
+                        <span class="text-sm font-black text-primary dark:text-white">{{ formatMonto(it.precio * it.cantidad) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-slate-100 dark:border-slate-700 flex flex-col gap-4">
+                <div class="flex justify-between items-center text-slate-500 dark:text-slate-400 text-xs font-medium">
+                    <span>Fecha de emisión:</span>
+                    <span>{{ selectedOrder.fecha | date:'medium' }}</span>
+                </div>
+                <div class="flex justify-between items-end bg-primary/5 p-6 rounded-[2rem] border border-primary/10">
+                    <span class="text-[11px] font-black text-primary dark:text-slate-300 uppercase tracking-widest leading-none mb-1">Total Consumo</span>
+                    <span class="text-4xl font-black text-primary dark:text-white">{{ formatMonto(selectedOrder.total) }}</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
