@@ -108,7 +108,7 @@ export class Reportes implements OnInit {
     generarPDF(): void {
         if (!this.validarFormulario()) return;
         const token = localStorage.getItem('jwt_token') || '';
-        const url = `${environment.apiUrl}/api/reporte_directo.php?tipo=${this.tipoReporte}&desde=${this.fechaInicio}&hasta=${this.fechaFin}&token=${token}`;
+        const url = `${environment.apiUrl}/api/reportes/pdf?tipo=${this.tipoReporte}&desde=${this.fechaInicio}&hasta=${this.fechaFin}&token=${token}`;
         window.open(url, '_blank');
     }
 
