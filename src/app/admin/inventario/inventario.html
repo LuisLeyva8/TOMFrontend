@@ -383,7 +383,7 @@
             <!-- Fecha de caducidad -->
             <div>
                 <label class="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1 block">Fecha de Caducidad</label>
-                <input type="date" [(ngModel)]="form.fecha_caducidad"
+                <input type="date" [(ngModel)]="form.fecha_caducidad" (click)="$any($event.target).showPicker()"
                     class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-slate-800 dark:text-white" />
             </div>
 

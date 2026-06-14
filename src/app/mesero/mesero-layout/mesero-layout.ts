@@ -25,6 +25,7 @@ export class MeseroLayout implements OnInit, OnDestroy {
     pendingRequests: any[] = [];
     isRequestsOpen = false;
     private wsSub: Subscription | null = null;
+    private wsReconnectSub: Subscription | null = null;
 
     get userPhoto(): string | null {
         return localStorage.getItem('user_photo');
@@ -64,10 +65,15 @@ export class MeseroLayout implements OnInit, OnDestroy {
         this.wsSub = this.wsService.on('request_new').subscribe(() => {
             this.loadRequests();
         });
+        // Reload on reconnect to catch any requests missed during disconnect gap
+        this.wsReconnectSub = this.wsService.on('ws_connected').subscribe(() => {
+            this.loadRequests();
+        });
     }
 
     ngOnDestroy(): void {
         this.wsSub?.unsubscribe();
+        this.wsReconnectSub?.unsubscribe();
     }
 
     loadRequests() {

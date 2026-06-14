@@ -217,3 +217,131 @@
     gap: 20px;
   }
 }
+
+/* ── Promotions ── */
+.promotions-section {
+  background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%);
+  border-top: 3px solid #e63946;
+  border-bottom: 1px solid #fecaca;
+  padding: 20px;
+}
+
+.promotions-header {
+  max-width: 800px;
+  margin: 0 auto 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.promotions-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #1d3557;
+  margin: 0;
+}
+
+.promotions-grid {
+  max-width: 800px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.promo-card {
+  display: flex;
+  background-color: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(230, 57, 70, 0.1);
+  border: 1px solid #fecaca;
+  transition: transform 0.2s;
+}
+
+.promo-card:active {
+  transform: scale(0.98);
+}
+
+.promo-image {
+  width: 110px;
+  min-width: 110px;
+  height: 110px;
+}
+
+.promo-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.promo-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fef2f2;
+  font-size: 2rem;
+}
+
+.promo-body {
+  padding: 12px 15px;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.promo-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.promo-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #333;
+  margin: 0;
+}
+
+.promo-price {
+  font-weight: 800;
+  color: #e63946;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  background-color: #fef2f2;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.promo-desc {
+  font-size: 0.8rem;
+  color: #777;
+  line-height: 1.4;
+  margin: 0;
+  flex-grow: 1;
+}
+
+.promo-validity {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: #e63946;
+  font-weight: 600;
+  background-color: #fff7ed;
+  padding: 3px 8px;
+  border-radius: 8px;
+  width: fit-content;
+  margin-top: 4px;
+}
+
+@media (min-width: 768px) {
+  .promotions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+  }
+}

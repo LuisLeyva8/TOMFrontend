@@ -35,8 +35,8 @@
                     <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 pl-1">Fecha</label>
                     <div class="relative">
                         <span
-                            class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">calendar_today</span>
-                        <input type="date" [(ngModel)]="filtrosActuales.fecha"
+                            class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">calendar_today</span>
+                        <input type="date" [(ngModel)]="filtrosActuales.fecha" (click)="$any($event.target).showPicker()"
                             class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl py-3.5 pl-12 pr-4 text-sm font-bold focus:ring-2 focus:ring-brand-blue outline-none transition-all">
                     </div>
                 </div>

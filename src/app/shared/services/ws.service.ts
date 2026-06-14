@@ -12,6 +12,7 @@ export class WsService {
   private ws: WebSocket | null = null;
   private messages$ = new Subject<WsEvent>();
   private reconnectTimer: any;
+  private heartbeatTimer: any;
   private intentionalClose = false;
 
   constructor(private ngZone: NgZone) {}
@@ -39,14 +40,21 @@ export class WsService {
       return;
     }
 
+    this.ws.onopen = () => {
+      this.startHeartbeat();
+      this.ngZone.run(() => this.messages$.next({ type: 'ws_connected' }));
+    };
+
     this.ws.onmessage = (event) => {
       try {
         const msg: WsEvent = JSON.parse(event.data);
+        if (msg.type === 'ping') return; // ignore server heartbeats
         this.ngZone.run(() => this.messages$.next(msg));
       } catch {}
     };
 
     this.ws.onclose = () => {
+      this.stopHeartbeat();
       if (!this.intentionalClose) {
         this.reconnectTimer = setTimeout(() => this.connect(), 3000);
       }
@@ -64,7 +72,24 @@ export class WsService {
   disconnect(): void {
     this.intentionalClose = true;
     clearTimeout(this.reconnectTimer);
+    this.stopHeartbeat();
     this.ws?.close();
     this.ws = null;
+  }
+
+  private startHeartbeat(): void {
+    this.stopHeartbeat();
+    this.heartbeatTimer = setInterval(() => {
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        this.ws.send('ping');
+      }
+    }, 25000);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
   }
 }

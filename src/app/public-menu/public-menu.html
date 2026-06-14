@@ -19,13 +19,41 @@
     <!-- Header -->
     <header class="menu-header">
       <div class="logos-container">
-        <img src="/assets/logo.png" alt="TOM" class="platform-logo">
+        <img src="/assets/logo-v2.png" alt="TOM" class="platform-logo">
         <img *ngIf="restaurant.logo" [src]="restaurant.logo" [alt]="restaurant.name" class="restaurant-logo">
       </div>
       <h1 class="restaurant-name">{{ restaurant.name }}</h1>
       <p class="restaurant-info" *ngIf="restaurant.address"><i class="fas fa-map-marker-alt"></i> {{ restaurant.address }}</p>
       <div class="header-divider"></div>
     </header>
+
+    <!-- Promotions Section -->
+    <section *ngIf="promotions.length > 0" class="promotions-section">
+      <div class="promotions-header">
+        <h2 class="promotions-title">Promociones</h2>
+      </div>
+      <div class="promotions-grid">
+        <div *ngFor="let p of promotions" class="promo-card">
+          <div class="promo-image" *ngIf="p.imagen_url">
+            <img [src]="p.imagen_url" [alt]="p.titulo">
+          </div>
+          <div class="promo-image promo-image-placeholder" *ngIf="!p.imagen_url">
+            <span>🏷️</span>
+          </div>
+          <div class="promo-body">
+            <div class="promo-header-row">
+              <h3 class="promo-name">{{ p.titulo }}</h3>
+              <span *ngIf="p.precio_especial" class="promo-price">{{ formatPrice(p.precio_especial) }}</span>
+            </div>
+            <p *ngIf="p.descripcion" class="promo-desc">{{ p.descripcion }}</p>
+            <div class="promo-validity">
+              <span>🕐</span>
+              <span>{{ validityText(p) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- Categories Navigation (Sticky) -->
     <nav class="categories-nav">

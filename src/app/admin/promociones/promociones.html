@@ -55,16 +55,16 @@
 
       <!-- Imagen -->
       <div class="relative h-44 bg-slate-100 dark:bg-slate-700 overflow-hidden">
-        <img *ngIf="p.imagen_ai_url || p.imagen_url"
-          [src]="p.imagen_ai_url || p.imagen_url"
+        <img *ngIf="imgUrl(p.imagen_ai) || imgUrl(p.imagen)"
+          [src]="imgUrl(p.imagen_ai) || imgUrl(p.imagen)"
           [alt]="p.titulo"
           class="w-full h-full object-cover">
-        <div *ngIf="!p.imagen_ai_url && !p.imagen_url"
+        <div *ngIf="!imgUrl(p.imagen_ai) && !imgUrl(p.imagen)"
           class="flex items-center justify-center h-full">
           <span class="material-symbols-outlined text-5xl text-slate-300">image</span>
         </div>
         <!-- AI badge -->
-        <div *ngIf="p.imagen_ai_url"
+        <div *ngIf="p.imagen_ai"
           class="absolute top-2 right-2 bg-violet-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
           <span class="material-symbols-outlined text-[12px]">auto_awesome</span> AI
         </div>

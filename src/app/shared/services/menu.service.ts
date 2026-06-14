@@ -24,11 +24,24 @@ export interface BusinessInfo {
     social_media: any;
 }
 
+export interface MenuPromotion {
+    id: number;
+    titulo: string;
+    descripcion: string;
+    precio_especial: number | null;
+    imagen_url: string | null;
+    dias_semana: string[] | null;
+    todo_el_dia: boolean;
+    hora_inicio: string | null;
+    hora_fin: string | null;
+}
+
 export interface PublicMenuResponse {
     error: boolean;
     message?: string;
     restaurant: BusinessInfo;
     categories: MenuCategory[];
+    promotions?: MenuPromotion[];
 }
 
 @Injectable({

@@ -6,6 +6,16 @@ import { GrupoModificador } from '../products/products.service';
 import { DraftGrupoOpcionales } from '../products/products';
 import { environment } from '../../../environments/environment';
 
+function buildImgUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) return path;
+  const host = window.location.hostname;
+  if (environment.production || host.includes('.ms') || host.includes('.com')) {
+    return `/storage/${path}`;
+  }
+  return `${environment.apiUrl}/storage/${path}`;
+}
+
 @Component({
   selector: 'app-promociones',
   standalone: false,
@@ -76,6 +86,10 @@ export class Promociones implements OnInit {
   // ── Saving ─────────────────────────────────────────────────────────────────
   saving = false;
 
+  imgUrl(path: string | null | undefined): string | null {
+    return buildImgUrl(path);
+  }
+
   constructor(
     private svc: PromocionesService,
     private http: HttpClient,
@@ -124,10 +138,10 @@ export class Promociones implements OnInit {
       descripcion: p.descripcion,
       precio_especial: p.precio_especial ?? '',
       imagenFile: null,
-      imagenPreview: p.imagen_ai_url || p.imagen_url,
+      imagenPreview: buildImgUrl(p.imagen_ai) || buildImgUrl(p.imagen),
       todo_el_dia: p.todo_el_dia ? true : false,
-      dias_semana: p.dias_semana ? JSON.parse(p.dias_semana) : [],
-      hora_inicio: p.hora_inicio ? p.hora_inicio.substring(0, 5) : '', // HH:mm
+      dias_semana: Array.isArray(p.dias_semana) ? [...p.dias_semana] : [],
+      hora_inicio: p.hora_inicio ? p.hora_inicio.substring(0, 5) : '',
       hora_fin: p.hora_fin ? p.hora_fin.substring(0, 5) : '',
     };
     this.draftGroups = [];

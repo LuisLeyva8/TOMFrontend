@@ -15,7 +15,7 @@ export interface Promocion {
   imagen_ai_url: string | null;
   estado: 'borrador' | 'aprobada';
   visible_mesero: number;
-  dias_semana: string | null;
+  dias_semana: number[] | null;
   todo_el_dia: number | boolean;
   hora_inicio: string | null;
   hora_fin: string | null;

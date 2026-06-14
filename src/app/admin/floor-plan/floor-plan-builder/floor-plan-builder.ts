@@ -49,6 +49,7 @@ export class FloorPlanBuilder implements OnInit, OnDestroy {
     activeZoneId: number | null = null;
     isLoading = true;
     isSaving = false;
+    isEditMode = false;
     successMsg = '';
     errorMsg = '';
     private msgTimer: any;
@@ -135,6 +136,16 @@ export class FloorPlanBuilder implements OnInit, OnDestroy {
         this.selectedObj = null;
     }
 
+    // ── Edit mode ─────────────────────────────────────────────────────
+
+    toggleEditMode() {
+        this.isEditMode = !this.isEditMode;
+        if (!this.isEditMode) {
+            this.selectedObj = null;
+            this.showSuccess('Distribución guardada.');
+        }
+    }
+
     // ── Zone CRUD ──────────────────────────────────────────────────────
 
     openZoneModal(zone?: RestaurantZone) {
@@ -180,6 +191,7 @@ export class FloorPlanBuilder implements OnInit, OnDestroy {
     // ── Palette actions ────────────────────────────────────────────────
 
     addFromPalette(item: PaletteItem) {
+        if (!this.isEditMode) return;
         if (!this.activeZoneId) { this.showError('Selecciona una zona primero.'); return; }
 
         if (item.type === 'text') {
@@ -277,7 +289,7 @@ export class FloorPlanBuilder implements OnInit, OnDestroy {
 
     onObjectMouseDown(event: MouseEvent, obj: FloorPlanObject) {
         event.stopPropagation();
-        if (event.button !== 0) return;
+        if (!this.isEditMode || event.button !== 0) return;
         this.selectedObj = obj;
         this.isDragging = false;
 
@@ -336,7 +348,7 @@ export class FloorPlanBuilder implements OnInit, OnDestroy {
     }
 
     deleteSelectedObject() {
-        if (!this.selectedObj) return;
+        if (!this.isEditMode || !this.selectedObj) return;
         if (!confirm('¿Eliminar este objeto del plano?')) return;
         const id = this.selectedObj.id;
         this.svc.deleteObject(id).subscribe({
@@ -351,7 +363,7 @@ export class FloorPlanBuilder implements OnInit, OnDestroy {
     }
 
     duplicateSelectedObject() {
-        if (!this.selectedObj || !this.activeZoneId) return;
+        if (!this.isEditMode || !this.selectedObj || !this.activeZoneId) return;
         const src = this.selectedObj;
         this.svc.createObject({
             zone_id: this.activeZoneId,
@@ -377,26 +389,31 @@ export class FloorPlanBuilder implements OnInit, OnDestroy {
     }
 
     onRotationChange(obj: FloorPlanObject, value: string) {
+        if (!this.isEditMode) return;
         obj.rotation = Number(value);
         this.saveObjectProperty(obj, 'rotation', obj.rotation);
     }
 
     onSizeChange(obj: FloorPlanObject, field: 'width' | 'height', value: string) {
+        if (!this.isEditMode) return;
         (obj as any)[field] = Math.max(20, Number(value));
         this.saveObjectProperty(obj, field, (obj as any)[field]);
     }
 
     onLabelChange(obj: FloorPlanObject, value: string) {
+        if (!this.isEditMode) return;
         obj.label = value;
         this.saveObjectProperty(obj, 'label', value);
     }
 
     onColorChange(obj: FloorPlanObject, value: string) {
+        if (!this.isEditMode) return;
         obj.color = value;
         this.saveObjectProperty(obj, 'color', value);
     }
 
     onMesaNumeroChange(obj: FloorPlanObject, value: string) {
+        if (!this.isEditMode) return;
         const num = parseInt(value, 10);
         if (!obj.mesa_id || isNaN(num) || num < 1) return;
         this.svc.updateMesa(obj.mesa_id, { numero: num }).subscribe({
@@ -406,6 +423,7 @@ export class FloorPlanBuilder implements OnInit, OnDestroy {
     }
 
     onMesaCapacidadChange(obj: FloorPlanObject, value: string) {
+        if (!this.isEditMode) return;
         const cap = parseInt(value, 10);
         if (!obj.mesa_id || isNaN(cap) || cap < 1) return;
         this.svc.updateMesa(obj.mesa_id, { capacidad: cap }).subscribe({

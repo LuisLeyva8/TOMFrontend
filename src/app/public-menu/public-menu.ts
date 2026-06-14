@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { MenuService, BusinessInfo, MenuCategory } from '../shared/services/menu.service';
+import { MenuService, BusinessInfo, MenuCategory, MenuPromotion } from '../shared/services/menu.service';
 
 @Component({
   selector: 'app-public-menu',
@@ -11,6 +11,7 @@ import { MenuService, BusinessInfo, MenuCategory } from '../shared/services/menu
 export class PublicMenu implements OnInit {
   restaurant: BusinessInfo | null = null;
   categories: MenuCategory[] = [];
+  promotions: MenuPromotion[] = [];
   loading = true;
   error = '';
   slug = '';
@@ -51,6 +52,7 @@ export class PublicMenu implements OnInit {
         if (res && res.error === false) {
           this.restaurant = res.restaurant;
           this.categories = Array.isArray(res.categories) ? res.categories : [];
+          this.promotions = Array.isArray(res.promotions) ? res.promotions : [];
           
           if (!this.restaurant) {
             console.error('❌ Missing restaurant info in response');
@@ -78,6 +80,21 @@ export class PublicMenu implements OnInit {
       style: 'currency',
       currency: 'MXN'
     }).format(price);
+  }
+
+  validityText(p: MenuPromotion): string {
+    const parts: string[] = [];
+    if (p.dias_semana && p.dias_semana.length > 0) {
+      parts.push(p.dias_semana.join(', '));
+    } else {
+      parts.push('Todos los días');
+    }
+    if (p.todo_el_dia) {
+      parts.push('todo el día');
+    } else if (p.hora_inicio && p.hora_fin) {
+      parts.push(`${p.hora_inicio} – ${p.hora_fin}`);
+    }
+    return parts.join(' · ');
   }
 
   scrollToCategory(event: Event, categoryName: string) {

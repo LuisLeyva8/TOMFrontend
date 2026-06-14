@@ -21,6 +21,21 @@
         <p class="text-sm text-slate-500 dark:text-slate-400">Constructor visual de planos · Drag &amp; Drop</p>
       </div>
     </div>
+    <!-- Edit / Save toggle -->
+    <button (click)="toggleEditMode()"
+      [class]="isEditMode
+        ? 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow transition-colors'
+        : 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow transition-colors'">
+      <span class="material-symbols-outlined text-[18px]">{{ isEditMode ? 'save' : 'edit' }}</span>
+      {{ isEditMode ? 'Guardar distribución' : 'Editar distribución' }}
+    </button>
+  </div>
+
+  <!-- ── View mode banner ── -->
+  <div *ngIf="!isLoading && !isEditMode"
+    class="mb-3 shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 text-amber-700 dark:text-amber-400 text-sm">
+    <span class="material-symbols-outlined text-[16px]">lock</span>
+    <span>Modo vista — presiona <strong>Editar distribución</strong> para mover o agregar elementos.</span>
   </div>
 
   <!-- Loading -->
@@ -40,16 +55,16 @@
           ? 'bg-indigo-600 text-white shadow'
           : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-slate-700'">
         <span (click)="selectZone(z.id)" class="flex-1">{{ z.nombre }}</span>
-        <span *ngIf="z.id === activeZoneId"
+        <span *ngIf="z.id === activeZoneId && isEditMode"
           (click)="openZoneModal(z)"
           title="Editar zona"
           class="material-symbols-outlined text-[14px] cursor-pointer opacity-70 hover:opacity-100">edit</span>
-        <span *ngIf="zones.length > 1 && z.id === activeZoneId"
+        <span *ngIf="zones.length > 1 && z.id === activeZoneId && isEditMode"
           (click)="deleteZone(z)"
           title="Eliminar zona"
           class="material-symbols-outlined text-[14px] cursor-pointer text-red-300 hover:text-red-100 ml-0.5">delete</span>
       </button>
-      <button (click)="openZoneModal()"
+      <button *ngIf="isEditMode" (click)="openZoneModal()"
         class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium bg-white dark:bg-slate-800 text-slate-500 border border-dashed border-slate-300 dark:border-slate-600 hover:border-indigo-400 hover:text-indigo-600 transition-colors whitespace-nowrap">
         <span class="material-symbols-outlined text-[16px]">add</span> Nueva Zona
       </button>
@@ -59,7 +74,8 @@
     <div class="flex flex-1 gap-3 min-h-0">
 
       <!-- ── Left palette ── -->
-      <div class="w-44 shrink-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-y-auto flex flex-col p-2 gap-1">
+      <div class="w-44 shrink-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-y-auto flex flex-col p-2 gap-1 transition-opacity"
+           [class.opacity-40]="!isEditMode" [class.pointer-events-none]="!isEditMode">
 
         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1 pt-1">Mesas</p>
         <button *ngFor="let item of tablePalette"
@@ -126,7 +142,8 @@
               <!-- Objects -->
               <g *ngFor="let obj of activeObjects"
                  [attr.transform]="getObjectTransform(obj)"
-                 class="cursor-move"
+                 [class.cursor-move]="isEditMode"
+                 [class.cursor-default]="!isEditMode"
                  (mousedown)="onObjectMouseDown($event, obj)"
                  (click)="$event.stopPropagation()">
 
@@ -219,7 +236,8 @@
       </div>
 
       <!-- ── Right properties panel ── -->
-      <div class="w-56 shrink-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-y-auto p-3">
+      <div class="w-56 shrink-0 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-y-auto p-3 transition-opacity"
+           [class.opacity-40]="!isEditMode" [class.pointer-events-none]="!isEditMode">
 
         <div *ngIf="!selectedObj" class="flex flex-col items-center justify-center h-full gap-2 text-center py-8">
           <span class="material-symbols-outlined text-[40px] text-slate-300 dark:text-slate-600">touch_app</span>
@@ -238,6 +256,7 @@
               <input type="number" min="1"
                 [ngModel]="selectedObj.mesa_numero"
                 (change)="onMesaNumeroChange(selectedObj, $any($event.target).value)"
+                (keydown)="['e','E','+','-','.'].includes($event.key) && $event.preventDefault()"
                 class="w-full text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-indigo-400"/>
             </div>
             <div class="mb-3">
@@ -245,6 +264,7 @@
               <input type="number" min="1"
                 [ngModel]="selectedObj.mesa_capacidad"
                 (change)="onMesaCapacidadChange(selectedObj, $any($event.target).value)"
+                (keydown)="['e','E','+','-','.'].includes($event.key) && $event.preventDefault()"
                 class="w-full text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-indigo-400"/>
             </div>
           </ng-container>
