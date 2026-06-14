@@ -42,6 +42,10 @@ export class Dashboard implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef
   ) { }
 
+  get meserosWorking(): any[] {
+    return this.stats?.meseros?.filter(m => m.trabajando) ?? [];
+  }
+
   get aiEnabled(): boolean {
     return this.aiService.wasteEnabled;
   }
@@ -164,7 +168,7 @@ export class Dashboard implements OnInit, OnDestroy {
           this.error = data.message || 'Error fetching stats';
         } else {
           this.stats = data;
-          this.meserosActivosCount = this.stats.meseros.filter(m => m.estado === 'activo').length;
+          this.meserosActivosCount = this.stats.meseros.filter(m => m.trabajando === true).length;
         }
 
         // Load Rendimiento right after (for simplicity in the Dashboard init flow)

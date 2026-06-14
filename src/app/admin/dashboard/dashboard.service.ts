@@ -41,6 +41,24 @@ export interface RendimientoStats {
         ventas_meseros: any[];
         tiempo_cocina_promedio: number;
         actividad_cajeros: any[];
+        tiempo_trabajado: {
+            id: number;
+            nombre: string;
+            categoria_id: number;
+            minutos_trabajados: number;
+            horas_trabajadas: number;
+            num_sesiones: number;
+        }[];
+        entrega_meseros: {
+            id: number;
+            nombre: string;
+            promedio_entrega_minutos: number;
+            items_entregados: number;
+        }[];
+        preparacion_cocina: {
+            promedio_preparacion_minutos: number;
+            items_preparados: number;
+        };
     };
 }
 

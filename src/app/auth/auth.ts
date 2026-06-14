@@ -49,6 +49,13 @@ export class Auth {
       this.checkAdminInactivity();
       this.handleTokenRefresh();
     }, environment.sessionTimeouts.tokenRefreshIntervalMs);
+
+    // Heartbeat cada 2 minutos para mantener sesión activa en BD
+    setInterval(() => {
+      if (this.isLoggedIn()) {
+        this.http.post(environment.apiUrl + '/api/heartbeat', {}, { withCredentials: true }).subscribe();
+      }
+    }, 2 * 60 * 1000);
   }
 
   public refreshUserFromStorage(): void {

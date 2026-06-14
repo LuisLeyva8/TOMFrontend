@@ -18,6 +18,7 @@ export interface Empleado {
     total_logins: number;
     intentos_fallidos: number;
     has_biometric?: boolean;
+    trabajando?: boolean;
 }
 
 export interface LoginLog {
