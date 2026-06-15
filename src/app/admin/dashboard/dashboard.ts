@@ -31,6 +31,7 @@ export class Dashboard implements OnInit, OnDestroy {
 
   meserosActivosCount = 0;
   private refreshIntervalId: any;
+  private lastFocusReload = 0;
 
   constructor(
     private dashboardService: DashboardService,
@@ -57,10 +58,11 @@ export class Dashboard implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadStats();
     this.setupAutoRefresh();
-    this.triggerAIPredictions();
     if (this.aiEnabled) {
       this.loadChefSuggestions();
     }
+    // Defer AI prediction 3s — no bloquea carga inicial ni compite con stats por conexiones HTTP
+    setTimeout(() => this.triggerAIPredictions(), 3000);
   }
 
   loadChefSuggestions() {
@@ -143,10 +145,14 @@ export class Dashboard implements OnInit, OnDestroy {
     }
   }
 
-  // Refresca al volver a enfocar la ventana o cambiar de pestaña
+  // Refresca al volver a enfocar la ventana — máximo 1 vez por minuto
   @HostListener('window:focus')
   onWindowFocus() {
-    this.loadStats(true); // Soft reload
+    const now = Date.now();
+    if (now - this.lastFocusReload > 60_000) {
+      this.lastFocusReload = now;
+      this.loadStats(true);
+    }
   }
 
   setupAutoRefresh() {
