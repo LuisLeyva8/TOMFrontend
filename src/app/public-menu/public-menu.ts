@@ -75,6 +75,33 @@ export class PublicMenu implements OnInit {
     });
   }
 
+  get hasSocialMedia(): boolean {
+    const s = this.restaurant?.social_media;
+    return !!(s?.facebook || s?.instagram || s?.twitter || s?.whatsapp);
+  }
+
+  get whatsappUrl(): string {
+    const num = (this.restaurant?.social_media?.whatsapp || '').replace(/\D/g, '');
+    return `https://wa.me/${num}`;
+  }
+
+  get twitterUrl(): string {
+    const val = (this.restaurant?.social_media?.twitter || '').replace('@', '').trim();
+    return `https://x.com/${val}`;
+  }
+
+  get instagramUrl(): string {
+    const val = this.restaurant?.social_media?.instagram || '';
+    if (val.startsWith('http')) return val;
+    return `https://instagram.com/${val.replace('@', '').trim()}`;
+  }
+
+  get facebookUrl(): string {
+    const val = this.restaurant?.social_media?.facebook || '';
+    if (val.startsWith('http')) return val;
+    return `https://${val.replace(/^\/+/, '')}`;
+  }
+
   formatPrice(price: number): string {
     return new Intl.NumberFormat('es-MX', {
       style: 'currency',

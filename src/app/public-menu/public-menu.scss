@@ -63,6 +63,44 @@
   margin-bottom: 20px;
 }
 
+.restaurant-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.social-links {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: white;
+  font-size: 1.1rem;
+  text-decoration: none;
+  transition: transform 0.2s, opacity 0.2s;
+}
+
+.social-btn:active, .social-btn:hover {
+  transform: scale(1.1);
+  opacity: 0.85;
+}
+
+.social-whatsapp  { background-color: #25d366; }
+.social-instagram { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
+.social-facebook  { background-color: #1877f2; }
+.social-twitter   { background-color: #000; }
+
 .header-divider {
   width: 50px;
   height: 4px;

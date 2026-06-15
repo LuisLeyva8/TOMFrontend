@@ -74,6 +74,9 @@ export interface ItemOrden {
     nombre: string;
     precio: number;
     subtotal: number;
+    descuento_tipo?: string | null;
+    descuento_valor?: number | null;
+    descuento_monto?: number;
     item_estado: string;
     notas?: string | null;
     modificadores?: ModificadorItemOrden[];
@@ -160,6 +163,14 @@ export class MeseroService {
 
     getDetalleOrden(orden_id: number): Observable<{ error: boolean; orden: DetalleOrden }> {
         return this.http.get<any>(`${this.ordenesApi}/${orden_id}`, { withCredentials: true });
+    }
+
+    aplicarDescuentoItem(orden_id: number, item_id: number, tipo: string, valor: number): Observable<{ error: boolean; message: string; descuento_monto?: number; total?: number }> {
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/items/${item_id}/aplicar-descuento`, { tipo, valor }, { withCredentials: true });
+    }
+
+    quitarDescuentoItem(orden_id: number, item_id: number): Observable<{ error: boolean; message: string; total?: number }> {
+        return this.http.post<any>(`${this.ordenesApi}/${orden_id}/items/${item_id}/quitar-descuento`, {}, { withCredentials: true });
     }
 
     crearOrden(data: {

@@ -23,7 +23,25 @@
         <img *ngIf="restaurant.logo" [src]="restaurant.logo" [alt]="restaurant.name" class="restaurant-logo">
       </div>
       <h1 class="restaurant-name">{{ restaurant.name }}</h1>
-      <p class="restaurant-info" *ngIf="restaurant.address"><i class="fas fa-map-marker-alt"></i> {{ restaurant.address }}</p>
+      <div class="restaurant-meta">
+        <p class="restaurant-info" *ngIf="restaurant.address"><i class="fas fa-map-marker-alt"></i> {{ restaurant.address }}</p>
+        <p class="restaurant-info" *ngIf="restaurant.phone"><i class="fas fa-phone"></i> {{ restaurant.phone }}</p>
+        <p class="restaurant-info" *ngIf="restaurant.schedule"><i class="fas fa-clock"></i> {{ restaurant.schedule }}</p>
+      </div>
+      <div class="social-links" *ngIf="hasSocialMedia">
+        <a *ngIf="restaurant.social_media?.whatsapp" [href]="whatsappUrl" target="_blank" rel="noopener" class="social-btn social-whatsapp" title="WhatsApp">
+          <i class="fab fa-whatsapp"></i>
+        </a>
+        <a *ngIf="restaurant.social_media?.instagram" [href]="instagramUrl" target="_blank" rel="noopener" class="social-btn social-instagram" title="Instagram">
+          <i class="fab fa-instagram"></i>
+        </a>
+        <a *ngIf="restaurant.social_media?.facebook" [href]="facebookUrl" target="_blank" rel="noopener" class="social-btn social-facebook" title="Facebook">
+          <i class="fab fa-facebook-f"></i>
+        </a>
+        <a *ngIf="restaurant.social_media?.twitter" [href]="twitterUrl" target="_blank" rel="noopener" class="social-btn social-twitter" title="X / Twitter">
+          <i class="fab fa-x-twitter"></i>
+        </a>
+      </div>
       <div class="header-divider"></div>
     </header>
 

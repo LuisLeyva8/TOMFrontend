@@ -254,17 +254,75 @@
                 <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 pl-2">Productos
                     Consumidos</span>
                 <div class="flex flex-col gap-2">
-                    <div *ngFor="let item of selectedOrder.items"
-                        class="flex items-center justify-between p-4 rounded-2xl border border-slate-50 dark:border-slate-800/50 hover:bg-slate-50/50 transition-all">
-                        <div class="flex items-center gap-4">
-                            <div
-                                class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-900 flex items-center justify-center font-black text-xs text-brand-blue dark:text-blue-400 border border-slate-200 dark:border-slate-700">
-                                {{ item.cantidad }}x
+                    <div *ngFor="let item of selectedOrder.items" class="flex flex-col rounded-2xl border border-slate-100 dark:border-slate-800/50 overflow-hidden">
+                        <!-- Item row -->
+                        <div class="flex items-center justify-between p-4 hover:bg-slate-50/50 dark:hover:bg-slate-700/20 transition-all">
+                            <div class="flex items-center gap-4">
+                                <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-900 flex items-center justify-center font-black text-xs text-brand-blue dark:text-blue-400 border border-slate-200 dark:border-slate-700">
+                                    {{ item.cantidad }}x
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ item.nombre }}</span>
+                                    <span *ngIf="(item.descuento_monto || 0) > 0" class="text-[10px] font-bold text-emerald-600">
+                                        Descuento: -{{ formatMonto(item.descuento_monto || 0) }}
+                                        <ng-container *ngIf="item.descuento_tipo === 'porcentaje'">({{ item.descuento_valor }}%)</ng-container>
+                                    </span>
+                                </div>
                             </div>
-                            <span class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ item.nombre }}</span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-sm font-black text-brand-blue dark:text-white">{{ formatMonto((item.subtotal || (item.precio * item.cantidad)) - (item.descuento_monto || 0)) }}</span>
+                                <ng-container *ngIf="esAdmin && selectedOrder.estado !== 'completada' && selectedOrder.estado !== 'cancelada' && selectedOrder.estado !== 'pago_capturado'">
+                                    <button *ngIf="(item.descuento_monto || 0) > 0" (click)="quitarDescuentoItem(item)" [disabled]="aplicandoDescuento"
+                                        class="px-2 py-1 bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 rounded-lg text-[9px] font-black uppercase transition-all hover:bg-red-100 disabled:opacity-40">
+                                        <span class="material-symbols-outlined text-[13px]">delete</span>
+                                    </button>
+                                    <button (click)="toggleDescuentoItem(item.id!)" [disabled]="aplicandoDescuento"
+                                        class="px-2 py-1 rounded-lg text-[9px] font-black uppercase transition-all disabled:opacity-40"
+                                        [class.bg-emerald-500]="itemDescuentoId === item.id"
+                                        [class.text-white]="itemDescuentoId === item.id"
+                                        [class.bg-slate-100]="itemDescuentoId !== item.id"
+                                        [class.text-slate-500]="itemDescuentoId !== item.id">
+                                        <span class="material-symbols-outlined text-[13px]">sell</span>
+                                    </button>
+                                </ng-container>
+                            </div>
                         </div>
-                        <span class="text-sm font-black text-brand-blue dark:text-white">{{ formatMonto(item.subtotal ||
-                            (item.precio * item.cantidad)) }}</span>
+                        <!-- Discount panel for this item -->
+                        <div *ngIf="itemDescuentoId === item.id" class="px-4 pb-4 flex flex-col gap-2 bg-emerald-50/50 dark:bg-emerald-900/10 border-t border-emerald-100 dark:border-emerald-800/30">
+                            <div class="flex gap-2 pt-3">
+                                <button (click)="itemDescuentoTipo = 'porcentaje'; itemDescuentoValor = null"
+                                    class="flex-1 py-2 rounded-xl text-[10px] font-black uppercase border transition-all"
+                                    [class.bg-emerald-500]="itemDescuentoTipo === 'porcentaje'"
+                                    [class.text-white]="itemDescuentoTipo === 'porcentaje'"
+                                    [class.border-emerald-500]="itemDescuentoTipo === 'porcentaje'"
+                                    [class.bg-white]="itemDescuentoTipo !== 'porcentaje'"
+                                    [class.dark:bg-slate-800]="itemDescuentoTipo !== 'porcentaje'"
+                                    [class.text-slate-600]="itemDescuentoTipo !== 'porcentaje'"
+                                    [class.border-slate-200]="itemDescuentoTipo !== 'porcentaje'">% Porcentaje</button>
+                                <button (click)="itemDescuentoTipo = 'monto'; itemDescuentoValor = null"
+                                    class="flex-1 py-2 rounded-xl text-[10px] font-black uppercase border transition-all"
+                                    [class.bg-emerald-500]="itemDescuentoTipo === 'monto'"
+                                    [class.text-white]="itemDescuentoTipo === 'monto'"
+                                    [class.border-emerald-500]="itemDescuentoTipo === 'monto'"
+                                    [class.bg-white]="itemDescuentoTipo !== 'monto'"
+                                    [class.dark:bg-slate-800]="itemDescuentoTipo !== 'monto'"
+                                    [class.text-slate-600]="itemDescuentoTipo !== 'monto'"
+                                    [class.border-slate-200]="itemDescuentoTipo !== 'monto'">$ Monto</button>
+                            </div>
+                            <div class="flex gap-2">
+                                <div class="relative flex-1">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">{{ itemDescuentoTipo === 'porcentaje' ? '%' : '$' }}</span>
+                                    <input type="number" [(ngModel)]="itemDescuentoValor" min="0.01" [max]="itemDescuentoTipo === 'porcentaje' ? 100 : (item.precio * item.cantidad)"
+                                        placeholder="Valor..."
+                                        class="w-full pl-8 pr-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white rounded-xl text-xs font-bold outline-none" />
+                                </div>
+                                <button (click)="aplicarDescuentoItem(item)"
+                                    [disabled]="!itemDescuentoValor || itemDescuentoValor <= 0 || aplicandoDescuento"
+                                    class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white rounded-xl text-[10px] font-black uppercase transition-all">
+                                    Aplicar
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

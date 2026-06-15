@@ -9,6 +9,7 @@ import { Auth } from '../../auth/auth';
 import { Router } from '@angular/router';
 import { WsService } from '../../shared/services/ws.service';
 import { AppConfigService } from '../../app-config.service';
+import { MeseroService } from '../../mesero/mesero.service';
 
 @Component({
     selector: 'app-mesas',
@@ -50,6 +51,12 @@ export class Mesas implements OnInit, OnDestroy {
     showOrderModal = false;
     selectedOrder: any = null;
     isFetchingOrder = false;
+
+    // Descuento por item
+    itemDescuentoId: number | null = null;
+    itemDescuentoTipo: 'porcentaje' | 'monto' = 'porcentaje';
+    itemDescuentoValor: number | null = null;
+    aplicandoDescuento = false;
 
     nuevaMesa = {
         numero: null as any,
@@ -106,7 +113,8 @@ export class Mesas implements OnInit, OnDestroy {
         private router: Router,
         private wsService: WsService,
         private http: HttpClient,
-        private appConfig: AppConfigService
+        private appConfig: AppConfigService,
+        private meseroService: MeseroService
     ) { }
 
     ngOnInit() {
@@ -660,6 +668,57 @@ export class Mesas implements OnInit, OnDestroy {
     cerrarModalOrden() {
         this.showOrderModal = false;
         this.selectedOrder = null;
+        this.itemDescuentoId = null;
+        this.itemDescuentoValor = null;
+    }
+
+    toggleDescuentoItem(itemId: number): void {
+        if (this.itemDescuentoId === itemId) {
+            this.itemDescuentoId = null;
+            this.itemDescuentoValor = null;
+        } else {
+            this.itemDescuentoId = itemId;
+            this.itemDescuentoTipo = 'porcentaje';
+            this.itemDescuentoValor = null;
+        }
+    }
+
+    aplicarDescuentoItem(item: any): void {
+        if (!this.selectedOrder || !item.id || !this.itemDescuentoValor || this.itemDescuentoValor <= 0 || this.aplicandoDescuento) return;
+        this.aplicandoDescuento = true;
+        this.meseroService.aplicarDescuentoItem(this.selectedOrder.id, item.id, this.itemDescuentoTipo, this.itemDescuentoValor).subscribe({
+            next: (res) => {
+                this.aplicandoDescuento = false;
+                if (!res.error) {
+                    item.descuento_tipo = this.itemDescuentoTipo;
+                    item.descuento_valor = this.itemDescuentoValor;
+                    item.descuento_monto = res.descuento_monto;
+                    if (this.selectedOrder && res.total !== undefined) this.selectedOrder.total = res.total;
+                    this.itemDescuentoId = null;
+                    this.itemDescuentoValor = null;
+                }
+                this.cdr.detectChanges();
+            },
+            error: () => { this.aplicandoDescuento = false; this.cdr.detectChanges(); }
+        });
+    }
+
+    quitarDescuentoItem(item: any): void {
+        if (!this.selectedOrder || !item.id || this.aplicandoDescuento) return;
+        this.aplicandoDescuento = true;
+        this.meseroService.quitarDescuentoItem(this.selectedOrder.id, item.id).subscribe({
+            next: (res) => {
+                this.aplicandoDescuento = false;
+                if (!res.error) {
+                    item.descuento_tipo = null;
+                    item.descuento_valor = null;
+                    item.descuento_monto = 0;
+                    if (this.selectedOrder && res.total !== undefined) this.selectedOrder.total = res.total;
+                }
+                this.cdr.detectChanges();
+            },
+            error: () => { this.aplicandoDescuento = false; this.cdr.detectChanges(); }
+        });
     }
 
     formatMonto(monto: any): string {

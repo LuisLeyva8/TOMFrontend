@@ -170,22 +170,21 @@ export class Dashboard implements OnInit, OnDestroy {
           this.stats = data;
           this.meserosActivosCount = this.stats.meseros.filter(m => m.trabajando === true).length;
         }
-
-        // Load Rendimiento right after (for simplicity in the Dashboard init flow)
-        this.dashboardService.getRendimiento().subscribe({
-          next: (rData) => {
-            if (!rData.error) {
-              this.rendimientoStats = rData;
-            }
-            this.finalizeLoading();
-          },
-          error: () => this.finalizeLoading()
-        });
+        this.finalizeLoading();
       },
       error: (err) => {
         this.error = 'Error de conexión con el servidor.';
         this.finalizeLoading();
         console.error(err);
+      }
+    });
+
+    this.dashboardService.getRendimiento().subscribe({
+      next: (rData) => {
+        if (!rData.error) {
+          this.rendimientoStats = rData;
+          if (!isSoftReload) this.cdr.detectChanges();
+        }
       }
     });
   }
