@@ -1007,8 +1007,7 @@
                         ticketDetalle.tipo : 'X') }}</p>
                     <p class="text-slate-500 text-[11px]">{{ (ticketData ? ticketData.fecha_hora_corte :
                         ticketDetalle?.hora_corte) | date:'dd/MM/yyyy HH:mm:ss' }}</p>
-                    <p class="text-slate-500 text-[11px]">Emitido por: {{ (ticketData ? 'Sistema' :
-                        ticketDetalle?.usuario) }}</p>
+                    <p class="text-slate-500 text-[11px]">Emitido por: {{ ticketData?.usuario || ticketDetalle?.usuario || 'Sistema' }}</p>
                 </div>
             </div>
 
@@ -1040,19 +1039,137 @@
 
             <div class="border-t-2 border-dashed border-slate-200 mt-6 mb-4"></div>
 
-            <!-- Resumen Final (Simplificado) -->
+            <!-- Resumen Financiero -->
             <div class="space-y-2">
+                <!-- Conteo de órdenes -->
                 <div class="flex justify-between items-center text-slate-500 text-xs">
                     <span class="uppercase tracking-widest font-bold">Total Órdenes</span>
-                    <span class="font-black text-slate-800">{{ ticketData ? ticketData.total_ordenes :
-                        ticketDetalle?.ordenes }}</span>
+                    <span class="font-black text-slate-800">{{ ticketData ? ticketData.total_ordenes : ticketDetalle?.ordenes }}</span>
                 </div>
+
+                <!-- Ventas Brutas / Descuentos / Propinas (si disponibles) -->
+                <ng-container *ngIf="(ticketData?.ventas_brutas ?? 0) > 0 || (ticketDetalle?.ventas_brutas ?? 0) > 0">
+                    <div class="flex justify-between items-center text-slate-500 text-xs">
+                        <span class="font-semibold">Ventas Brutas</span>
+                        <span class="font-bold">{{ formatMonto(ticketData?.ventas_brutas ?? ticketDetalle?.ventas_brutas) }}</span>
+                    </div>
+                    <div *ngIf="(ticketData?.total_descuentos ?? ticketDetalle?.total_descuentos ?? 0) > 0"
+                         class="flex justify-between items-center text-emerald-600 text-xs">
+                        <span class="font-semibold">Descuentos</span>
+                        <span class="font-bold">-{{ formatMonto(ticketData?.total_descuentos ?? ticketDetalle?.total_descuentos) }}</span>
+                    </div>
+                    <div *ngIf="(ticketData?.total_propinas ?? ticketDetalle?.total_propinas ?? 0) > 0"
+                         class="flex justify-between items-center text-amber-600 text-xs">
+                        <span class="font-semibold">Propinas</span>
+                        <span class="font-bold">+{{ formatMonto(ticketData?.total_propinas ?? ticketDetalle?.total_propinas) }}</span>
+                    </div>
+                </ng-container>
+
+                <!-- Total neto recaudado -->
                 <div class="flex justify-between items-center bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                    <span class="font-black uppercase tracking-widest text-[10px] text-slate-400">Monto Total
-                        Recaudado</span>
-                    <span class="text-xl font-black text-slate-900">{{ formatMonto(ticketData ? ticketData.monto_total :
-                        ticketDetalle?.monto_total) }}</span>
+                    <span class="font-black uppercase tracking-widest text-[10px] text-slate-400">Ventas Netas</span>
+                    <span class="text-xl font-black text-slate-900">{{ formatMonto(ticketData ? ticketData.monto_total : ticketDetalle?.monto_total) }}</span>
                 </div>
+
+                <!-- ── Desglose por método de pago ── -->
+                <div class="border-t border-dashed border-slate-200 pt-3 mt-3 space-y-1">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Desglose por Método</p>
+
+                    <ng-container *ngIf="ticketData?.totales_pago as tp">
+                        <div *ngIf="tp.efectivo > 0" class="flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-1 text-slate-600">
+                                <span class="material-symbols-outlined text-[14px]">payments</span> Efectivo
+                            </span>
+                            <span class="font-bold text-slate-800">{{ formatMonto(tp.efectivo) }}</span>
+                        </div>
+                        <div *ngIf="tp.tarjeta > 0" class="flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-1 text-slate-600">
+                                <span class="material-symbols-outlined text-[14px]">credit_card</span> Tarjeta
+                            </span>
+                            <span class="font-bold text-slate-800">{{ formatMonto(tp.tarjeta) }}</span>
+                        </div>
+                        <div *ngIf="tp.transferencia > 0" class="flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-1 text-slate-600">
+                                <span class="material-symbols-outlined text-[14px]">qr_code_scanner</span> Transferencia
+                            </span>
+                            <span class="font-bold text-slate-800">{{ formatMonto(tp.transferencia) }}</span>
+                        </div>
+                        <div *ngIf="tp.otro > 0" class="flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-1 text-slate-600">
+                                <span class="material-symbols-outlined text-[14px]">receipt</span> Otros
+                            </span>
+                            <span class="font-bold text-slate-800">{{ formatMonto(tp.otro) }}</span>
+                        </div>
+                    </ng-container>
+
+                    <ng-container *ngIf="ticketDetalle?.totales_pago as tp">
+                        <div *ngIf="tp['efectivo'] > 0" class="flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-1 text-slate-600">
+                                <span class="material-symbols-outlined text-[14px]">payments</span> Efectivo
+                            </span>
+                            <span class="font-bold text-slate-800">{{ formatMonto(tp['efectivo']) }}</span>
+                        </div>
+                        <div *ngIf="tp['tarjeta'] > 0" class="flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-1 text-slate-600">
+                                <span class="material-symbols-outlined text-[14px]">credit_card</span> Tarjeta
+                            </span>
+                            <span class="font-bold text-slate-800">{{ formatMonto(tp['tarjeta']) }}</span>
+                        </div>
+                        <div *ngIf="tp['transferencia'] > 0" class="flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-1 text-slate-600">
+                                <span class="material-symbols-outlined text-[14px]">qr_code_scanner</span> Transferencia
+                            </span>
+                            <span class="font-bold text-slate-800">{{ formatMonto(tp['transferencia']) }}</span>
+                        </div>
+                        <div *ngIf="tp['otro'] > 0" class="flex justify-between items-center text-xs">
+                            <span class="flex items-center gap-1 text-slate-600">
+                                <span class="material-symbols-outlined text-[14px]">receipt</span> Otros
+                            </span>
+                            <span class="font-bold text-slate-800">{{ formatMonto(tp['otro']) }}</span>
+                        </div>
+                    </ng-container>
+                </div>
+
+                <!-- ── Sección de conciliación (solo Corte Z) ── -->
+                <ng-container *ngIf="ticketData?.cerrar_sesion">
+                    <div class="border-t border-dashed border-slate-200 pt-4 mt-4">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Conciliación de Caja</p>
+
+                        <div class="space-y-2 text-xs">
+                            <div class="flex justify-between items-center text-slate-500">
+                                <span>Fondo Inicial</span>
+                                <span class="font-bold">{{ formatMonto(ticketData?.monto_inicial ?? 0) }}</span>
+                            </div>
+                            <div class="flex justify-between items-center text-slate-500">
+                                <span>+ Efectivo cobrado</span>
+                                <span class="font-bold">{{ formatMonto(ticketData?.totales_pago?.efectivo ?? 0) }}</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-blue-50 px-3 py-2 rounded-xl">
+                                <span class="font-black text-brand-blue">Efectivo Esperado</span>
+                                <span class="font-black text-brand-blue">{{ formatMonto(efectivoEsperadoEnCaja) }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Input de efectivo contado -->
+                        <div class="mt-4 flex flex-col gap-2">
+                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Efectivo Contado</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-brand-blue font-bold text-sm">$</span>
+                                <input type="number" [(ngModel)]="montoContado" min="0" step="0.01"
+                                    class="w-full pl-9 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-bold text-sm outline-none"
+                                    placeholder="0.00" />
+                            </div>
+                            <div *ngIf="montoContado !== null" class="flex justify-between items-center px-3 py-2 rounded-xl text-xs font-black"
+                                [class.bg-emerald-50]="diferenciaCaja >= 0"
+                                [class.text-emerald-700]="diferenciaCaja >= 0"
+                                [class.bg-red-50]="diferenciaCaja < 0"
+                                [class.text-red-600]="diferenciaCaja < 0">
+                                <span>Diferencia</span>
+                                <span>{{ diferenciaCaja >= 0 ? '+' : '' }}{{ formatMonto(diferenciaCaja) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </ng-container>
             </div>
 
             <div class="mt-8 text-center">
@@ -1062,23 +1179,62 @@
 
         </div><!-- end ticket body -->
 
+        <!-- Config impresora (popover) -->
+        <div *ngIf="mostrarConfigImpresora"
+            class="absolute bottom-[72px] left-0 right-0 mx-4 bg-white border border-slate-200 rounded-2xl shadow-xl p-4 z-10 animate-fade-in no-print">
+            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Ancho de Papel</p>
+            <div class="grid grid-cols-3 gap-2">
+                <button *ngFor="let op of ['58mm','80mm','A4']" (click)="guardarAnchoPapel(op)"
+                    class="py-3 rounded-xl text-[11px] font-black uppercase border transition-all"
+                    [class.bg-brand-blue]="anchoPapel === op" [class.text-white]="anchoPapel === op"
+                    [class.border-brand-blue]="anchoPapel === op"
+                    [class.bg-slate-50]="anchoPapel !== op" [class.text-slate-600]="anchoPapel !== op"
+                    [class.border-slate-200]="anchoPapel !== op">
+                    {{ op }}
+                </button>
+            </div>
+            <p class="text-[9px] text-slate-400 mt-3 leading-tight">
+                Para fijar la impresora predeterminada: imprime una vez y selecciona tu impresora en el diálogo del sistema. El navegador la recordará.
+            </p>
+        </div>
+
         <!-- Actions -->
-        <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex gap-3 justify-end no-print">
-            <button (click)="imprimirTicket()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold
-               px-4 py-2 rounded-lg text-sm transition-colors">
+        <div class="relative bg-slate-50 border-t border-slate-200 px-6 py-4 flex gap-2 justify-end no-print">
+
+            <!-- Botón configurar impresora -->
+            <button (click)="mostrarConfigImpresora = !mostrarConfigImpresora"
+                class="flex items-center gap-1 px-3 py-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors text-xs"
+                [class.bg-slate-200]="mostrarConfigImpresora"
+                [title]="'Papel: ' + anchoPapel">
+                <span class="material-symbols-outlined text-[18px]">settings</span>
+                <span class="hidden sm:inline text-[10px] font-bold uppercase">{{ anchoPapel }}</span>
+            </button>
+
+            <!-- Botón imprimir -->
+            <button (click)="imprimirTicket()"
+                class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
                 <span class="material-symbols-outlined text-[18px]">print</span>
                 Imprimir
             </button>
-            <ng-container *ngIf="ticketData?.cerrar_sesion; else btnCerrar">
-                <button (click)="cerrarTicketYSalir()" class="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-semibold
-                 px-4 py-2 rounded-lg text-sm transition-colors">
+
+            <!-- Corte Z: dos botones → revisar o cerrar sesión -->
+            <ng-container *ngIf="ticketData?.cerrar_sesion; else btnCerrarNormal">
+                <button (click)="cerrarTicket()"
+                    class="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-4 py-2 rounded-lg text-sm transition-colors"
+                    title="Cierra el ticket pero mantiene la sesión para revisar discrepancias">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                    Revisar
+                </button>
+                <button (click)="cerrarTicketYSalir()"
+                    class="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
                     <span class="material-symbols-outlined text-[18px]">logout</span>
-                    Cerrar sesión
+                    Cerrar Sesión
                 </button>
             </ng-container>
-            <ng-template #btnCerrar>
-                <button (click)="cerrarTicket()" class="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold
-                 px-4 py-2 rounded-lg text-sm transition-colors">
+
+            <ng-template #btnCerrarNormal>
+                <button (click)="cerrarTicket()"
+                    class="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
                     Cerrar
                 </button>
             </ng-template>

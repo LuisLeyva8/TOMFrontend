@@ -8,6 +8,7 @@ import { EmpleadosService, Empleado } from '../empleados/empleados.service';
 import { Auth } from '../../auth/auth';
 import { Router } from '@angular/router';
 import { WsService } from '../../shared/services/ws.service';
+import { AppConfigService } from '../../app-config.service';
 
 @Component({
     selector: 'app-mesas',
@@ -104,7 +105,8 @@ export class Mesas implements OnInit, OnDestroy {
         private authService: Auth,
         private router: Router,
         private wsService: WsService,
-        private http: HttpClient
+        private http: HttpClient,
+        private appConfig: AppConfigService
     ) { }
 
     ngOnInit() {
@@ -533,56 +535,77 @@ export class Mesas implements OnInit, OnDestroy {
 
     printQr() {
         if (!this.currentQrToken || !this.selectedMesaForQr) return;
-        
-        const qrData = this.getQrUrl();
-        const qrImage = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrData)}`;
-        const num = this.selectedMesaForQr.numero;
 
-        const windowPrint = window.open('', '', 'width=600,height=600');
-        if (windowPrint) {
-            windowPrint.document.write(`
-                <html>
-                    <head>
-                        <title>Imprimir QR - Mesa ${num}</title>
-                        <style>
-                            body { 
-                                display: flex; 
-                                flex-direction: column; 
-                                align-items: center; 
-                                justify-content: center; 
-                                height: 100vh; 
-                                margin: 0; 
-                                font-family: sans-serif; 
-                                color: #333;
-                            }
-                            .container {
-                                border: 2px solid #eee;
-                                padding: 40px;
-                                border-radius: 20px;
-                                text-align: center;
-                            }
-                            img { width: 300px; height: 300px; }
-                            h1 { margin-top: 20px; font-size: 32px; }
-                            p { color: #666; margin-bottom: 20px; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <p>Escanea para solicitar atención</p>
-                            <img src="${qrImage}" />
-                            <h1>Mesa ${num}</h1>
-                        </div>
-                        <script>
-                            setTimeout(() => {
-                                window.print();
-                                window.close();
-                            }, 500);
-                        </script>
-                    </body>
-                </html>
-            `);
-            windowPrint.document.close();
+        const anchoPapel = (localStorage.getItem('ticket_papel') || '80mm') as '58mm' | '80mm' | 'A4';
+        const is58 = anchoPapel === '58mm';
+        const isA4 = anchoPapel === 'A4';
+        const pageWidth  = isA4 ? '210mm' : anchoPapel;
+        const marginSize = isA4 ? '1cm' : '2mm';
+        const qrSize     = is58 ? '45mm' : isA4 ? '70mm' : '55mm';
+        const headSz     = is58 ? 22 : isA4 ? 28 : 24;
+        const subSz      = is58 ? 14 : isA4 ? 16 : 15;
+        const ftSz       = is58 ? 11 : isA4 ? 12 : 12;
+
+        const neg = this.appConfig.negocio();
+        const negNombre = neg?.nombre || localStorage.getItem('negocio_nombre') || 'TOM POS';
+        let logo: string | null = neg?.logo ?? null;
+        if (logo && logo.startsWith('/')) {
+            logo = environment.apiUrl.replace(/\/$/, '') + logo;
         }
+        const logoHtml = logo
+            ? `<img src="${logo}" style="display:block;margin:0 auto 4px;max-width:70%;max-height:25mm;object-fit:contain;" alt="logo">`
+            : '';
+
+        const num = this.selectedMesaForQr.numero;
+        const mesero = this.selectedMesaForQr.mesero_nombre_completo || '';
+        const meseroHtml = mesero ? `<div class="sub">Mesero: ${mesero}</div>` : '';
+        const qrUrl = this.getQrUrl();
+        const qrImage = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(qrUrl)}`;
+
+        const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>QR Mesa ${num}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;width:${pageWidth};color:#000;padding:3mm;text-align:center}
+  @page{size:${pageWidth} auto;margin:${marginSize}}
+  h1{font-size:${headSz}px;font-weight:900;letter-spacing:2px;margin:3mm 0 1mm}
+  .sub{font-size:${subSz}px;font-weight:600;margin-bottom:2mm}
+  .qr{display:block;margin:3mm auto;width:${qrSize};height:${qrSize}}
+  .ft{font-size:${ftSz}px;font-weight:600;margin-top:3mm}
+  .hint{font-size:${ftSz}px;margin-top:1mm;font-style:italic}
+  .sep{border-top:2px solid #000;margin:3mm 0}
+</style>
+</head>
+<body>
+  ${logoHtml}
+  <div class="sub">${negNombre}</div>
+  <div class="sep"></div>
+  <h1>MESA ${num}</h1>
+  ${meseroHtml}
+  <img class="qr" src="${qrImage}" alt="QR">
+  <div class="sep"></div>
+  <div class="hint">Escanea para solicitar atención</div>
+  <div class="ft">TOM POS</div>
+</body>
+</html>`;
+
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:none;';
+        iframe.src = url;
+        iframe.onload = () => {
+            iframe.contentWindow!.focus();
+            iframe.contentWindow!.print();
+            iframe.contentWindow!.onafterprint = () => {
+                document.body.removeChild(iframe);
+                URL.revokeObjectURL(url);
+            };
+        };
+        document.body.appendChild(iframe);
     }
 
     getEstadoColor(estado: string): string {

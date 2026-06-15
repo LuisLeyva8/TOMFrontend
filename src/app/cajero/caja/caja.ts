@@ -14,6 +14,7 @@ import { MeseroService } from '../../mesero/mesero.service';
 import { environment } from '../../../environments/environment';
 import { NotificationSoundService } from '../../shared/services/notification-sound.service';
 import { WsService } from '../../shared/services/ws.service';
+import { AppConfigService } from '../../app-config.service';
 
 
 /** Estado de la caja persistido en localStorage */
@@ -64,6 +65,15 @@ export class Caja implements OnInit, OnDestroy {
 
     // ── Procesando corte ─────────────────────────────────────
     procesandoCorte = false;
+
+    // ── Conciliación Corte Z ──────────────────────────────────
+    montoContado: number | null = null;         // efectivo físico contado por cajero
+    pendienteLogout = false;                    // true tras Corte Z, espera confirmación
+    mesasAbiertasDetalle: { orden_id: number; mesa: string; estado: string }[] = [];
+
+    // ── Config impresora ──────────────────────────────────────
+    mostrarConfigImpresora = false;
+    anchoPapel: '58mm' | '80mm' | 'A4' = '80mm';
 
     // ── Pagination ───────────────────────────────────────────
     currentPage = 1;
@@ -127,8 +137,12 @@ export class Caja implements OnInit, OnDestroy {
         private meseroService: MeseroService,
         private zone: NgZone,
         private soundService: NotificationSoundService,
-        private wsService: WsService
-    ) { }
+        private wsService: WsService,
+        private appConfig: AppConfigService
+    ) {
+        const saved = localStorage.getItem('ticket_papel') as '58mm' | '80mm' | 'A4' | null;
+        if (saved) this.anchoPapel = saved;
+    }
 
 
     ngOnInit(): void {
@@ -516,12 +530,96 @@ export class Caja implements OnInit, OnDestroy {
     }
 
     imprimirPrecuenta(): void {
-        if (this.precuentaData) {
-            const token = localStorage.getItem('jwt_token') || '';
-            const url = `${environment.apiUrl}/api/reporte_directo.php?id=${this.precuentaData.id}&tipo=ticket&token=${token}`;
-            this.printUrl(url);
-            this.cerrarPrecuenta();
-        }
+        const d = this.precuentaData;
+        if (!d) return;
+
+        const pageWidth  = this.anchoPapel === 'A4' ? '210mm' : this.anchoPapel;
+        const marginSize = this.anchoPapel === 'A4' ? '1cm' : '2mm';
+        const is58 = this.anchoPapel === '58mm';
+        const isA4 = this.anchoPapel === 'A4';
+        const base   = is58 ? 13 : isA4 ? 12 : 12;
+        const negSz  = is58 ? 22 : isA4 ? 20 : 20;
+        const headSz = is58 ? 15 : isA4 ? 14 : 14;
+        const subSz  = is58 ? 13 : isA4 ? 12 : 12;
+        const metaSz = is58 ? 12 : isA4 ? 11 : 11;
+        const bigSz  = is58 ? 16 : isA4 ? 15 : 15;
+        const ftSz   = is58 ? 10 : isA4 ? 9 : 9;
+
+        const fmt = (n: number) => '$' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const { logoHtml, nombre } = this.ticketNegocioHeader();
+
+        const descuento = d.descuento ?? d.descuento_monto ?? 0;
+        const subtotal  = d.subtotal ?? d.total;
+
+        const itemsHtml = (d.items as any[]).map(it => {
+            const nombreProd = it.nombre_producto || it.nombre || 'Producto';
+            const precio = Number(it.precio != null ? it.precio : (it.subtotal != null ? it.subtotal / (it.cantidad || 1) : 0));
+            const mods = (it.modificadores as any[] || []).map((m: any) => {
+                const extra = Number(m.precio ?? m.precio_extra ?? 0);
+                return `<tr><td class="mod" colspan="2">&nbsp;&nbsp;+ ${m.nombre}${extra > 0 ? ' (' + fmt(extra) + ')' : ''}</td></tr>`;
+            }).join('');
+            const nota = it.notas ? `<tr><td class="mod" colspan="2">&nbsp;&nbsp;* ${it.notas}</td></tr>` : '';
+            return `
+<tr class="item">
+  <td>${it.cantidad}x ${nombreProd}</td>
+  <td class="r">${fmt(precio)}</td>
+</tr>${mods}${nota}`;
+        }).join('');
+
+        const descuentoHtml = descuento > 0 ? `
+<tr><td>Subtotal</td><td class="r">${fmt(subtotal)}</td></tr>
+<tr><td>Descuento${d.descuento_tipo === 'porcentaje' ? ` (${d.descuento_valor}%)` : ''}</td><td class="r">-${fmt(descuento)}</td></tr>` : '';
+
+        const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Precuenta ${d.mesa}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;font-size:${base}px;width:${pageWidth};color:#000;padding:2mm}
+  @page{size:${pageWidth} auto;margin:${marginSize}}
+  .c{text-align:center}.r{text-align:right}
+  .neg{font-size:${negSz}px;font-weight:900;letter-spacing:1px;margin-bottom:1px}
+  h2{font-size:${headSz}px;font-weight:700;margin-top:1px}
+  .meta{font-size:${metaSz}px;font-weight:600;margin-top:2px}
+  .sep{border-top:1px dashed #000;margin:4px 0}
+  .sep2{border-top:2px solid #000;margin:4px 0}
+  table{width:100%;border-collapse:collapse}
+  td{padding:2px 1px;font-size:${base}px}
+  td.r{text-align:right}
+  .item td{border-bottom:1px dotted #ccc;padding:3px 1px}
+  .mod{font-size:${base - 1}px}
+  .big td{font-size:${bigSz}px;font-weight:900;padding-top:3px}
+  .ft{font-size:${ftSz}px;text-align:center;margin-top:4px;font-weight:600}
+  .nota{font-size:${ftSz}px;text-align:center;margin-top:4px;font-style:italic}
+  .app-ft{font-size:${ftSz}px;text-align:center;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="c">
+  ${logoHtml}
+  <div class="neg">${nombre}</div>
+  <h2>PRECUENTA</h2>
+  <div class="meta">Mesa: ${d.mesa}</div>
+  <div class="meta">Mesero: ${d.mesero ?? d.mesero_nombre ?? ''}</div>
+  <div class="meta">${d.created_at ?? d.fecha ?? ''}</div>
+</div>
+<div class="sep2"></div>
+<table>${itemsHtml}</table>
+<div class="sep"></div>
+<table>
+  ${descuentoHtml}
+  <tr class="big"><td>TOTAL</td><td class="r">${fmt(d.total)}</td></tr>
+</table>
+<div class="sep2"></div>
+<div class="nota">Este documento no es un comprobante fiscal.</div>
+<div class="ft">*** GRACIAS POR SU PREFERENCIA ***</div>
+<div class="app-ft">TOM POS</div>
+</body>
+</html>`;
+
+        this.printHtml(html);
     }
 
     /** Ver detalle de una precuenta existente */
@@ -691,6 +789,40 @@ export class Caja implements OnInit, OnDestroy {
         this.printUrl(url);
     }
 
+    private ticketNegocioHeader(): { logoHtml: string; nombre: string } {
+        const neg = this.appConfig.negocio();
+        const nombre = neg?.nombre || localStorage.getItem('negocio_nombre') || 'TOM POS';
+        let logo: string | null = neg?.logo ?? null;
+
+        // Logo viene como /storage/... (path relativo al backend, no al frontend)
+        // Blob URL context no puede resolver URLs relativas — necesita URL absoluta
+        if (logo && logo.startsWith('/')) {
+            logo = environment.apiUrl.replace(/\/$/, '') + logo;
+        }
+
+        const logoHtml = logo
+            ? `<img src="${logo}" style="display:block;margin:0 auto 4px;max-width:70%;max-height:35mm;object-fit:contain;" alt="logo">`
+            : '';
+        return { logoHtml, nombre };
+    }
+
+    printHtml(html: string): void {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:none;';
+        iframe.src = url;
+        iframe.onload = () => {
+            iframe.contentWindow!.focus();
+            iframe.contentWindow!.print();
+            iframe.contentWindow!.onafterprint = () => {
+                document.body.removeChild(iframe);
+                URL.revokeObjectURL(url);
+            };
+        };
+        document.body.appendChild(iframe);
+    }
+
     private printUrl(url: string): void {
         const frame = document.getElementById('silentPrintFrame') as HTMLIFrameElement;
         if (frame) {
@@ -775,7 +907,7 @@ export class Caja implements OnInit, OnDestroy {
     confirmarCorte(tipo: 'x' | 'z' | 'total'): void {
         const mensajes: Record<string, string> = {
             x: '¿Deseas ejecutar el Corte X? (Reporte parcial, la caja sigue abierta)',
-            z: '¿Deseas ejecutar el Corte Z? (Cierre total de turno. Se cerrará la sesión)',
+            z: '¿Deseas ejecutar el Corte Z? (Cierre definitivo de turno)',
             total: '¿Deseas generar el Corte Total del día seleccionado?'
         };
 
@@ -784,20 +916,47 @@ export class Caja implements OnInit, OnDestroy {
             mensajes[tipo],
             'warning',
             true,
-            () => this.ejecutarCorte(tipo)
+            () => this.ejecutarCorte(tipo, false)
         );
     }
 
-    private ejecutarCorte(tipo: 'x' | 'z' | 'total'): void {
+    private ejecutarCorte(tipo: 'x' | 'z' | 'total', forzarCierre: boolean): void {
         this.procesandoCorte = true;
-        this.cajeroService.generarCorte(tipo, this.filtroFecha, this.cajaOrdenInicio).subscribe({
+        this.cajeroService.generarCorte(tipo, this.filtroFecha, this.cajaOrdenInicio, forzarCierre).subscribe({
             next: (res) => {
-                this.ticketData = res;
-                this.ticketDetalle = null; // Evitar duplicidad
-                this.showTicketModal = true;
                 this.procesandoCorte = false;
 
+                // Mesas abiertas – requiere confirmación explícita para Corte Z
+                if (res.error && res.code === 'MESAS_ABIERTAS') {
+                    this.mesasAbiertasDetalle = res.mesas_abiertas || [];
+                    const detalle = this.mesasAbiertasDetalle
+                        .map(m => `• Orden #${m.orden_id} – Mesa ${m.mesa} (${m.estado})`)
+                        .join('\n');
+                    this.showModal(
+                        'Mesas Activas',
+                        `${res.message}\n\n${detalle}\n\n¿Continuar de todas formas?`,
+                        'warning',
+                        true,
+                        () => this.ejecutarCorte(tipo, true)
+                    );
+                    this.cdr.detectChanges();
+                    return;
+                }
+
+                if (res.error) {
+                    this.showModal('Error', res.message || 'No se pudo generar el corte.', 'error');
+                    this.cdr.detectChanges();
+                    return;
+                }
+
+                this.montoContado = null;
+                this.ticketData = res;
+                this.ticketDetalle = null;
+                this.showTicketModal = true;
+
+                // Para Corte Z: marcar pendiente de logout pero NO cerrar sesión todavía
                 if (tipo === 'z') {
+                    this.pendienteLogout = true;
                     this.clearEstadoCaja();
                 }
 
@@ -810,6 +969,17 @@ export class Caja implements OnInit, OnDestroy {
                 this.cdr.detectChanges();
             }
         });
+    }
+
+    get efectivoEsperadoEnCaja(): number {
+        const inicial = this.ticketData?.monto_inicial ?? 0;
+        const efectivo = this.ticketData?.totales_pago?.efectivo ?? 0;
+        return Number(inicial) + Number(efectivo);
+    }
+
+    get diferenciaCaja(): number {
+        if (this.montoContado === null) return 0;
+        return Number(this.montoContado) - this.efectivoEsperadoEnCaja;
     }
 
     verDetalleCorte(id: number): void {
@@ -825,28 +995,150 @@ export class Caja implements OnInit, OnDestroy {
     }
 
     cerrarTicket(): void {
-        const debeLogout = this.ticketData?.cerrar_sesion ?? false;
+        // Corte Z: cierra el modal pero NO hace logout automático.
+        // El usuario debe hacer clic en "Cerrar Sesión" explícitamente.
         this.showTicketModal = false;
         this.ticketData = null;
         this.ticketDetalle = null;
-        if (debeLogout) {
-            this.authService.logout().subscribe({
-                next: () => this.router.navigate(['/login']),
-                error: () => this.router.navigate(['/login'])
-            });
-        }
+        this.pendienteLogout = false;
+        this.montoContado = null;
     }
 
     cerrarTicketYSalir(): void {
         this.showTicketModal = false;
+        this.ticketData = null;
+        this.ticketDetalle = null;
+        this.pendienteLogout = false;
+        this.montoContado = null;
         this.authService.logout().subscribe({
             next: () => this.router.navigate(['/login']),
             error: () => this.router.navigate(['/login'])
         });
     }
 
+    guardarAnchoPapel(ancho: string): void {
+        this.anchoPapel = ancho as '58mm' | '80mm' | 'A4';
+        localStorage.setItem('ticket_papel', ancho);
+        this.mostrarConfigImpresora = false;
+    }
+
     imprimirTicket(): void {
-        window.print();
+        const fuente = this.ticketData ?? this.ticketDetalle;
+        if (!fuente) return;
+
+        const tp = (fuente as any).totales_pago ?? {};
+        const tipo = (fuente as any).tipo ?? 'X';
+        const usuario = (fuente as any).usuario ?? (fuente as any).mesero_usuario ?? 'Sistema';
+        const fechaHora = (fuente as any).fecha_hora_corte ?? (fuente as any).hora_corte ?? '';
+        const totalOrdenes = (fuente as any).total_ordenes ?? (fuente as any).ordenes ?? 0;
+        const monto = (fuente as any).monto_total ?? 0;
+        const ventas_brutas = (fuente as any).ventas_brutas ?? 0;
+        const total_descuentos = (fuente as any).total_descuentos ?? 0;
+        const total_propinas = (fuente as any).total_propinas ?? 0;
+        const monto_inicial = (fuente as any).monto_inicial ?? 0;
+        const canceladas = (fuente as any).canceladas ?? 0;
+        const total_canceladas = (fuente as any).total_canceladas ?? 0;
+        const lineas: string[] = (fuente as any).lineas ?? (fuente as any).detalles ?? [];
+
+        const fmtMonto = (n: number) =>
+            '$' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+        const pageWidth   = this.anchoPapel === 'A4' ? '210mm' : this.anchoPapel;
+        const marginSize  = this.anchoPapel === 'A4' ? '1cm' : '2mm';
+        const is58        = this.anchoPapel === '58mm';
+        const isA4        = this.anchoPapel === 'A4';
+        const base        = is58 ? 14 : isA4 ? 13 : 13;
+        const negSz       = is58 ? 22 : isA4 ? 20 : 20;
+        const headSz      = is58 ? 16 : isA4 ? 15 : 15;
+        const subSz       = is58 ? 15 : isA4 ? 14 : 14;
+        const metaSz      = is58 ? 13 : isA4 ? 12 : 12;
+        const bigSz       = is58 ? 17 : isA4 ? 15 : 15;
+        const linSz       = is58 ? 13 : isA4 ? 12 : 12;
+        const ftSz        = is58 ? 11 : isA4 ? 10 : 10;
+
+        const { logoHtml, nombre: negNombre } = this.ticketNegocioHeader();
+        const appLogoUrl = window.location.origin + '/assets/logo-v2.png';
+        const appLogoSz  = is58 ? '18mm' : isA4 ? '28mm' : '22mm';
+
+        const lineasHtml = lineas.length
+            ? lineas.map(l => {
+                const esCan = l.includes('CANCELADA');
+                return `<tr class="${esCan ? 'can' : ''}"><td colspan="2" class="lin">${l}</td></tr>`;
+              }).join('')
+            : `<tr><td colspan="2" class="c lin">Sin registros en el periodo</td></tr>`;
+
+        const desglose = [
+            tp.efectivo     > 0 ? `<tr><td>Efectivo</td><td class="r">${fmtMonto(tp.efectivo)}</td></tr>` : '',
+            tp.tarjeta      > 0 ? `<tr><td>Tarjeta</td><td class="r">${fmtMonto(tp.tarjeta)}</td></tr>` : '',
+            tp.transferencia > 0 ? `<tr><td>Transferencia</td><td class="r">${fmtMonto(tp.transferencia)}</td></tr>` : '',
+            tp.otro         > 0 ? `<tr><td>Otros</td><td class="r">${fmtMonto(tp.otro)}</td></tr>` : '',
+        ].filter(Boolean).join('');
+
+        const conciliacion = (fuente as any).cerrar_sesion ? `
+<div class="sep"></div>
+<table>
+  <tr><td>Fondo inicial</td><td class="r">${fmtMonto(monto_inicial)}</td></tr>
+  <tr><td>+ Efectivo cobrado</td><td class="r">${fmtMonto(tp.efectivo ?? 0)}</td></tr>
+  <tr class="bold"><td>Efectivo esperado</td><td class="r">${fmtMonto(Number(monto_inicial) + Number(tp.efectivo ?? 0))}</td></tr>
+</table>` : '';
+
+        const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Corte ${tipo}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;font-size:${base}px;width:${pageWidth};color:#000;padding:2mm}
+  @page{size:${pageWidth} auto;margin:${marginSize}}
+  .c{text-align:center}.r{text-align:right}
+  .neg{font-size:${negSz}px;font-weight:900;letter-spacing:1px;margin-bottom:1px}
+  h2{font-size:${headSz}px;font-weight:700;margin-top:1px}
+  .meta{font-size:${metaSz}px;font-weight:600;margin-top:2px}
+  .sep{border-top:1px dashed #000;margin:4px 0}
+  .sep2{border-top:2px solid #000;margin:4px 0}
+  table{width:100%;border-collapse:collapse}
+  td{padding:2px 1px;font-size:${base}px}
+  td.r{text-align:right}
+  .lin{font-size:${linSz}px;padding:2px 0;border-bottom:1px dotted #bbb;word-break:break-word}
+  .can td{font-size:${linSz + 2}px;font-weight:900;color:#000;border-bottom:1px solid #000}
+  .bold{font-weight:700}
+  .big td{font-size:${bigSz}px;font-weight:900;padding-top:3px}
+  .ft{font-size:${ftSz}px;text-align:center;margin-top:4px;font-weight:600}
+  .app-ft{font-size:${ftSz}px;text-align:center;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="c">
+  ${logoHtml}
+  <div class="neg">${negNombre}</div>
+  <h2>CORTE ${tipo}</h2>
+  <div class="meta">${fechaHora}</div>
+  <div class="meta">Cajero: ${usuario}</div>
+</div>
+<div class="sep2"></div>
+
+<table>${lineasHtml}</table>
+
+<div class="sep2"></div>
+<table>
+  <tr><td>Ordenes cobradas</td><td class="r">${totalOrdenes}</td></tr>
+  ${canceladas > 0 ? `<tr><td style="font-size:${linSz + 2}px;font-weight:900">*** CANCELADAS: ${canceladas} ***</td><td class="r" style="font-size:${linSz + 2}px;font-weight:900">${fmtMonto(total_canceladas)}</td></tr>` : ''}
+  ${ventas_brutas > 0 && ventas_brutas !== monto ? `<tr><td>Ventas brutas</td><td class="r">${fmtMonto(ventas_brutas)}</td></tr>` : ''}
+  ${total_descuentos > 0 ? `<tr><td>(-) Descuentos</td><td class="r">${fmtMonto(total_descuentos)}</td></tr>` : ''}
+  ${total_propinas > 0 ? `<tr><td>(+) Propinas</td><td class="r">${fmtMonto(total_propinas)}</td></tr>` : ''}
+</table>
+<div class="sep"></div>
+<table><tr class="big"><td>TOTAL NETO</td><td class="r">${fmtMonto(monto)}</td></tr></table>
+${desglose ? `<div class="sep"></div><table>${desglose}</table>` : ''}
+${conciliacion}
+<div class="sep2"></div>
+<div class="ft">*** GRACIAS POR USAR TOM ***</div>
+<div class="app-ft"><img src="${appLogoUrl}" style="display:block;margin:2mm auto 0;max-height:${appLogoSz};max-width:60%;object-fit:contain;" alt="TOM POS"></div>
+</body>
+</html>`;
+
+        this.printHtml(html);
     }
 
     // ── Custom Modal Helpers ─────────────────────────────────

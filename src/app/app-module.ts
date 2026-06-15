@@ -1,4 +1,4 @@
-import { NgModule, LOCALE_ID } from "@angular/core";
+import { NgModule, LOCALE_ID, APP_INITIALIZER } from "@angular/core";
 import { BrowserModule } from "@angular/platform-browser";
 import { CommonModule, registerLocaleData } from "@angular/common";
 import localeEs from '@angular/common/locales/es';
@@ -10,6 +10,7 @@ import {
   withInterceptorsFromDi,
   HTTP_INTERCEPTORS,
 } from "@angular/common/http";
+import { AppConfigService } from "./app-config.service";
 
 import { AppRoutingModule } from "./app-routing-module";
 import { App } from "./app";
@@ -100,6 +101,12 @@ import { EncodeUriPipe } from './shared/pipes/encode-uri.pipe';
     { provide: HTTP_INTERCEPTORS, useClass: ApiUrlInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
     { provide: LOCALE_ID, useValue: 'es' },
+    {
+      provide: APP_INITIALIZER,
+      useFactory: (cfg: AppConfigService) => () => cfg.init(),
+      deps: [AppConfigService],
+      multi: true,
+    },
   ],
   bootstrap: [App],
 })

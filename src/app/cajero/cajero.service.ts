@@ -32,6 +32,10 @@ export interface CorteCajero {
     monto_total: number;
     ordenes: number;
     detalles: string[];
+    totales_pago?: { efectivo: number; tarjeta: number; transferencia: number; otro: number };
+    ventas_brutas?: number;
+    total_descuentos?: number;
+    total_propinas?: number;
 }
 
 export interface CajeroDataResponse {
@@ -63,16 +67,24 @@ export interface AbrirCajaResponse {
 
 export interface CorteResponse {
     error: boolean;
+    code?: string;             // 'MESAS_ABIERTAS' cuando hay tablas activas
+    message?: string;
     tipo: string;
     corte_id: number;
+    usuario: string;
     lineas: string[];
     total_ordenes: number;
     monto_total: number;
-    totales_pago: { efectivo: number; tarjeta: number; otro: number };
+    ventas_brutas: number;
+    total_descuentos: number;
+    total_propinas: number;
+    totales_pago: { efectivo: number; tarjeta: number; transferencia: number; otro: number };
     canceladas: number;
     total_canceladas: number;
+    monto_inicial: number;
     fecha_hora_corte: string;
     cerrar_sesion: boolean;
+    mesas_abiertas?: { orden_id: number; mesa: string; estado: string }[];
 }
 
 export interface CorteDetalleResponse {
@@ -85,6 +97,11 @@ export interface CorteDetalleResponse {
     monto_total: number;
     ordenes: number;
     detalles: string[];
+    totales_pago?: { efectivo: number; tarjeta: number; transferencia: number; otro: number };
+    ventas_brutas?: number;
+    total_descuentos?: number;
+    total_propinas?: number;
+    monto_inicial?: number;
 }
 
 // ─── Service ──────────────────────────────────────────────────
@@ -133,10 +150,15 @@ export class CajeroService {
         );
     }
 
-    generarCorte(tipo: 'x' | 'z' | 'total', fecha: string, orden_inicio: number): Observable<CorteResponse> {
+    generarCorte(
+        tipo: 'x' | 'z' | 'total',
+        fecha: string,
+        orden_inicio: number,
+        forzar_cierre: boolean = false
+    ): Observable<CorteResponse> {
         return this.http.post<CorteResponse>(
             `${this.cajaUrl}/corte`,
-            { tipo, fecha, orden_inicio },
+            { tipo, fecha, orden_inicio, forzar_cierre },
             { withCredentials: true }
         );
     }
