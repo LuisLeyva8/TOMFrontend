@@ -462,89 +462,106 @@ export class Caja implements OnInit, OnDestroy {
         const marginSize = this.anchoPapel === 'A4' ? '1cm' : '2mm';
         const is58 = this.anchoPapel === '58mm';
         const isA4 = this.anchoPapel === 'A4';
-        const base   = is58 ? 13 : isA4 ? 12 : 12;
-        const negSz  = is58 ? 22 : isA4 ? 20 : 20;
-        const headSz = is58 ? 15 : isA4 ? 14 : 14;
-        const subSz  = is58 ? 13 : isA4 ? 12 : 12;
-        const metaSz = is58 ? 12 : isA4 ? 11 : 11;
-        const bigSz  = is58 ? 16 : isA4 ? 15 : 15;
-        const ftSz   = is58 ? 10 : isA4 ? 9 : 9;
 
         const fmt = (n: number) => '$' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        const { logoHtml, nombre } = this.ticketNegocioHeader();
+        const IVA_RATE = 0.16;
 
-        const descuento = d.descuento ?? d.descuento_monto ?? 0;
-        const subtotal  = d.subtotal ?? d.total;
+        const total     = Number(d.total ?? 0);
+        const descuento = Number(d.descuento ?? d.descuento_monto ?? 0);
+        const subtotalConIva = Number(d.subtotal ?? total);
+        const baseImponible = subtotalConIva / (1 + IVA_RATE);
+        const ivaAmount = subtotalConIva - baseImponible;
+
+        const totalAhorro = descuento + (d.items as any[]).reduce((s: number, it: any) => s + Number(it.descuento_monto || 0), 0);
+        const totalPromos = (d.items as any[]).filter((it: any) => it.promo_id).reduce((s: number, it: any) => s + Number(it.precio ?? 0) * it.cantidad, 0);
+
+        const fecha = d.created_at ?? d.fecha ?? '';
+        const ahora = new Date().toLocaleString('es-MX', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
 
         const itemsHtml = (d.items as any[]).map(it => {
             const nombreProd = it.nombre_producto || it.nombre || 'Producto';
             const precio = Number(it.precio != null ? it.precio : (it.subtotal != null ? it.subtotal / (it.cantidad || 1) : 0));
+            const importe = precio * it.cantidad;
             const mods = (it.modificadores as any[] || []).map((m: any) => {
                 const extra = Number(m.precio ?? m.precio_extra ?? 0);
-                return `<tr><td class="mod" colspan="2">&nbsp;&nbsp;+ ${m.nombre}${extra > 0 ? ' (' + fmt(extra) + ')' : ''}</td></tr>`;
+                return `<tr><td class="mod" colspan="3">&nbsp;&nbsp;+ ${m.nombre}${extra > 0 ? ' (' + fmt(extra) + ')' : ''}</td></tr>`;
             }).join('');
-            const nota = it.notas ? `<tr><td class="mod" colspan="2">&nbsp;&nbsp;* ${it.notas}</td></tr>` : '';
+            const nota = it.notas ? `<tr><td class="mod" colspan="3">&nbsp;&nbsp;* ${it.notas}</td></tr>` : '';
             const itemDesc = Number(it.descuento_monto || 0);
             const descRow = itemDesc > 0
-                ? `<tr><td class="mod" colspan="2">&nbsp;&nbsp;Descuento${it.descuento_tipo === 'porcentaje' ? ` ${it.descuento_valor}%` : ''}: -${fmt(itemDesc)}</td></tr>`
+                ? `<tr><td class="mod" colspan="3">&nbsp;&nbsp;Dto${it.descuento_tipo === 'porcentaje' ? ` ${it.descuento_valor}%` : ''}: -${fmt(itemDesc)}</td></tr>`
                 : '';
             return `
 <tr class="item">
-  <td>${it.cantidad}x ${nombreProd}</td>
-  <td class="r">${fmt(precio)}</td>
+  <td>${it.cantidad}</td>
+  <td>${nombreProd}</td>
+  <td class="r">${fmt(importe)}</td>
 </tr>${mods}${nota}${descRow}`;
         }).join('');
 
-        const descuentoHtml = descuento > 0 ? `
-<tr><td>Subtotal</td><td class="r">${fmt(subtotal)}</td></tr>
-<tr><td>Descuento${d.descuento_tipo === 'porcentaje' ? ` (${d.descuento_valor}%)` : ''}</td><td class="r">-${fmt(descuento)}</td></tr>` : '';
+        const totalItems = (d.items as any[]).reduce((s: number, it: any) => s + it.cantidad, 0);
 
         const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Precuenta ${d.mesa}</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:Arial,Helvetica,sans-serif;font-size:${base}px;width:${pageWidth};color:#000;padding:2mm}
-  @page{size:${pageWidth} auto;margin:${marginSize}}
-  .c{text-align:center}.r{text-align:right}
-  .neg{font-size:${negSz}px;font-weight:900;letter-spacing:1px;margin-bottom:1px}
-  h2{font-size:${headSz}px;font-weight:700;margin-top:1px}
-  .meta{font-size:${metaSz}px;font-weight:600;margin-top:2px}
-  .sep{border-top:1px dashed #000;margin:4px 0}
-  .sep2{border-top:2px solid #000;margin:4px 0}
-  table{width:100%;border-collapse:collapse}
-  td{padding:2px 1px;font-size:${base}px}
-  td.r{text-align:right}
-  .item td{border-bottom:1px dotted #ccc;padding:3px 1px}
-  .mod{font-size:${base - 1}px}
-  .big td{font-size:${bigSz}px;font-weight:900;padding-top:3px}
-  .ft{font-size:${ftSz}px;text-align:center;margin-top:4px;font-weight:600}
-  .nota{font-size:${ftSz}px;text-align:center;margin-top:4px;font-style:italic}
-  .app-ft{font-size:${ftSz}px;text-align:center;margin-top:2px}
-</style>
+<title>Precuenta Mesa ${d.mesa}</title>
+<style>${this.buildTicketStyles(pageWidth, marginSize, is58, isA4)}</style>
 </head>
 <body>
 <div class="c">
-  ${logoHtml}
-  <div class="neg">${nombre}</div>
+  ${this.buildNegocioHeaderHtml({})}
   <h2>PRECUENTA</h2>
-  <div class="meta">Mesa: ${d.mesa}</div>
-  <div class="meta">Mesero: ${d.mesero ?? d.mesero_nombre ?? ''}</div>
-  <div class="meta">${d.created_at ?? d.fecha ?? ''}</div>
+  <div class="meta">Venta de Mesa</div>
 </div>
 <div class="sep2"></div>
-<table>${itemsHtml}</table>
+<table>
+  <tr><td>Movimiento:</td><td class="r">${d.id || '-'}</td></tr>
+  <tr><td>Fecha operación:</td><td class="r">${fecha}</td></tr>
+</table>
 <div class="sep"></div>
 <table>
-  ${descuentoHtml}
-  <tr class="big"><td>TOTAL</td><td class="r">${fmt(d.total)}</td></tr>
+  <tr><td>Orden:</td><td class="r">${d.id || '-'}</td></tr>
+  <tr><td>Mesa:</td><td class="r">${d.mesa}</td></tr>
+  <tr><td>Personas:</td><td class="r">${d.personas ?? 1}</td></tr>
+  <tr><td>Mesero:</td><td class="r">${d.mesero ?? d.mesero_nombre ?? ''}</td></tr>
+  <tr><td>Hora entrada:</td><td class="r">${fecha}</td></tr>
+</table>
+<div class="sep"></div>
+<table>
+  <tr><th>Cant.</th><th>Descripción</th><th class="r">Importe</th></tr>
+  ${itemsHtml}
+</table>
+<div class="sep"></div>
+<table>
+  <tr><td>Artículos: ${totalItems}</td><td></td></tr>
+</table>
+<div class="sep"></div>
+<table>
+  <tr><td>Subtotal</td><td class="r">${fmt(baseImponible)}</td></tr>
+  <tr><td>IVA (16%)</td><td class="r">${fmt(ivaAmount)}</td></tr>
+  ${descuento > 0 ? `<tr><td>Descuento${d.descuento_tipo === 'porcentaje' ? ` (${d.descuento_valor}%)` : ''}</td><td class="r">-${fmt(descuento)}</td></tr>` : ''}
+</table>
+<div class="sep"></div>
+<table><tr class="big"><td>Gran Total</td><td class="r">${fmt(total)}</td></tr></table>
+<div class="sep"></div>
+<div class="c nota">${this.numeroALetras(total)}</div>
+${totalAhorro > 0 ? `<div class="sep"></div><table>
+  <tr><td>Total Promociones</td><td class="r">${fmt(totalPromos)}</td></tr>
+  <tr><td class="bold">Total Ahorro</td><td class="r bold">${fmt(totalAhorro)}</td></tr>
+</table>` : ''}
+<div class="sep"></div>
+<table>
+  <tr><td>Terminal:</td><td class="r">1 - TOM POS</td></tr>
+  <tr><td>Fecha impresión:</td><td class="r">${ahora}</td></tr>
 </table>
 <div class="sep2"></div>
-<div class="nota">Este documento no es un comprobante fiscal.</div>
-<div class="ft">*** GRACIAS POR SU PREFERENCIA ***</div>
-<div class="app-ft">TOM POS</div>
+<div class="ft">GRACIAS POR SU VISITA</div>
+<div class="nota">La propina no es obligatoria</div>
+<div class="nota">Este documento no es un comprobante fiscal</div>
 </body>
 </html>`;
 
@@ -576,11 +593,9 @@ export class Caja implements OnInit, OnDestroy {
         this.generarPrecuenta(orden);
     }
 
-    /** Imprimir ticket directamente por id y tipo */
-    imprimirTicketDirecto(ordenId: number, tipo: string = 'ticket'): void {
-        const token = localStorage.getItem('jwt_token') || '';
-        const url = `${environment.apiUrl}/api/reporte_directo.php?id=${ordenId}&tipo=${tipo}&token=${token}`;
-        this.printUrl(url);
+    /** Imprimir ticket directamente por id */
+    imprimirTicketDirecto(ordenId: number, _tipo: string = 'ticket'): void {
+        this.imprimirCuentaPagada(ordenId);
     }
 
     getPaymentDetails(orden: any): { method: string, label: string, amount: number }[] {
@@ -711,11 +726,276 @@ export class Caja implements OnInit, OnDestroy {
         });
     }
 
-    // Helper para generar e imprimir el ticket final después de cobrar
     imprimirUltimoTicket(ordenId: number): void {
-        const token = localStorage.getItem('jwt_token') || '';
-        const url = `${environment.apiUrl}/api/reporte_directo.php?id=${ordenId}&tipo=ticket&token=${token}`;
-        this.printUrl(url);
+        this.imprimirCuentaPagada(ordenId);
+    }
+
+    imprimirCuentaPagada(ordenId: number): void {
+        this.meseroService.getTicket(ordenId).subscribe({
+            next: (res) => {
+                if (!res.error && res.orden) {
+                    this.generarHtmlCuentaPagada(res.orden);
+                }
+            },
+            error: () => {}
+        });
+    }
+
+    private numeroALetras(num: number): string {
+        const unidades = ['', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE',
+            'DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISÉIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE'];
+        const decenas = ['', 'DIEZ', 'VEINTE', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
+        const centenas = ['', 'CIEN', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
+
+        const grupoALetras = (n: number): string => {
+            if (n === 0) return '';
+            if (n === 100) return 'CIEN';
+            let resultado = '';
+            const c = Math.floor(n / 100);
+            const resto = n % 100;
+            if (c > 0) resultado += centenas[c] + (resto > 0 ? ' ' : '');
+            if (resto > 0 && resto < 20) {
+                resultado += unidades[resto];
+            } else if (resto >= 20) {
+                const d = Math.floor(resto / 10);
+                const u = resto % 10;
+                resultado += decenas[d] + (u > 0 ? ' Y ' + unidades[u] : '');
+            }
+            return resultado.trim();
+        };
+
+        const entero = Math.floor(num);
+        const centavos = Math.round((num - entero) * 100);
+        const centStr = centavos.toString().padStart(2, '0');
+
+        if (entero === 0) return `CERO PESOS ${centStr}/100 M.N.`;
+
+        const millones = Math.floor(entero / 1000000);
+        const miles = Math.floor((entero % 1000000) / 1000);
+        const resto = entero % 1000;
+
+        let resultado = '';
+        if (millones > 0) {
+            resultado += (millones === 1 ? 'UN MILLÓN' : grupoALetras(millones) + ' MILLONES') + ' ';
+        }
+        if (miles > 0) {
+            resultado += (miles === 1 ? 'MIL' : grupoALetras(miles) + ' MIL') + ' ';
+        }
+        if (resto > 0) {
+            resultado += grupoALetras(resto);
+        }
+
+        return resultado.trim() + ` PESOS ${centStr}/100 M.N.`;
+    }
+
+    private buildTicketStyles(pageWidth: string, marginSize: string, is58: boolean, isA4: boolean): string {
+        const base   = is58 ? 13 : isA4 ? 12 : 12;
+        const negSz  = is58 ? 20 : isA4 ? 18 : 18;
+        const headSz = is58 ? 14 : isA4 ? 13 : 13;
+        const razSz  = is58 ? 13 : isA4 ? 12 : 12;
+        const metaSz = is58 ? 12 : isA4 ? 11 : 11;
+        const bigSz  = is58 ? 16 : isA4 ? 14 : 14;
+        const ftSz   = is58 ? 10 : isA4 ? 9 : 9;
+        return `
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;font-size:${base}px;width:${pageWidth};color:#000;padding:2mm}
+  @page{size:${pageWidth} auto;margin:${marginSize}}
+  .c{text-align:center}.r{text-align:right}
+  .neg{font-size:${negSz}px;font-weight:900;letter-spacing:1px;margin-bottom:1px}
+  .razSoc{font-size:${razSz}px;font-weight:700;margin-top:1px}
+  h2{font-size:${headSz}px;font-weight:700;margin-top:2px}
+  .meta{font-size:${metaSz}px;margin-top:1px}
+  .sep{border-top:1px dashed #000;margin:4px 0}
+  .sep2{border-top:2px solid #000;margin:4px 0}
+  table{width:100%;border-collapse:collapse}
+  td{padding:2px 1px;font-size:${base}px}
+  td.r{text-align:right}
+  .item td{border-bottom:1px dotted #ccc;padding:3px 1px}
+  .mod{font-size:${base - 1}px;color:#333}
+  .big td{font-size:${bigSz}px;font-weight:900;padding-top:3px}
+  .bold{font-weight:700}
+  .ft{font-size:${ftSz}px;text-align:center;margin-top:4px;font-weight:600}
+  .nota{font-size:${ftSz}px;text-align:center;margin-top:3px;font-style:italic}
+  .app-ft{font-size:${ftSz}px;text-align:center;margin-top:2px}
+  th{font-size:${metaSz}px;font-weight:700;text-align:left;padding:2px 1px;border-bottom:1px solid #000}
+  th.r{text-align:right}`;
+    }
+
+    private buildNegocioHeaderHtml(d: any): string {
+        const neg = d.negocio || this.appConfig.negocio() || {};
+        const nombre = neg.nombre || localStorage.getItem('negocio_nombre') || 'TOM POS';
+        const razonSocial = neg.razon_social || '';
+        const rfc = neg.rfc || '';
+        const direccion = neg.direccion || '';
+        const telefono = neg.telefono || '';
+
+        let logo = neg.logo ?? null;
+        if (logo && logo.startsWith('/')) {
+            logo = environment.apiUrl.replace(/\/$/, '') + logo;
+        }
+        const logoHtml = logo
+            ? `<img src="${logo}" style="display:block;margin:0 auto 4px;max-width:70%;max-height:30mm;object-fit:contain;" alt="logo">`
+            : '';
+
+        return `
+  ${logoHtml}
+  <div class="neg">${nombre}</div>
+  ${razonSocial ? `<div class="razSoc">${razonSocial}</div>` : ''}
+  ${rfc ? `<div class="meta">${rfc}</div>` : ''}
+  ${direccion ? `<div class="meta">${direccion}</div>` : ''}
+  ${telefono ? `<div class="meta">Tel: ${telefono}</div>` : ''}`;
+    }
+
+    private generarHtmlCuentaPagada(d: any): void {
+        const pageWidth  = this.anchoPapel === 'A4' ? '210mm' : this.anchoPapel;
+        const marginSize = this.anchoPapel === 'A4' ? '1cm' : '2mm';
+        const is58 = this.anchoPapel === '58mm';
+        const isA4 = this.anchoPapel === 'A4';
+
+        const fmt = (n: number) => '$' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const IVA_RATE = 0.16;
+
+        const total        = Number(d.total ?? 0);
+        const propina      = Number(d.propina ?? 0);
+        const totalAhorro  = Number(d.total_ahorro ?? 0);
+        const totalPromos  = Number(d.total_promociones ?? 0);
+        const subtotalConIva = Number(d.subtotal ?? total);
+        const baseImponible = subtotalConIva / (1 + IVA_RATE);
+        const ivaAmount    = subtotalConIva - baseImponible;
+        const descuento    = Number(d.descuento ?? 0);
+
+        const fechaOperacion = d.fecha_completado || d.fecha || '';
+        const horaEntrada    = d.fecha || '';
+        const ahora = new Date().toLocaleString('es-MX', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+
+        const itemsHtml = (d.items as any[]).map(it => {
+            const precio = Number(it.producto_precio ?? 0);
+            const mods = (it.modificadores as any[] || []).map((m: any) => {
+                const extra = Number(m.precio_extra ?? 0);
+                return `<tr><td class="mod" colspan="3">&nbsp;&nbsp;+ ${m.nombre}${extra > 0 ? ' (' + fmt(extra) + ')' : ''}</td></tr>`;
+            }).join('');
+            const nota = it.notas ? `<tr><td class="mod" colspan="3">&nbsp;&nbsp;* ${it.notas}</td></tr>` : '';
+            const itemDesc = Number(it.descuento_monto || 0);
+            const descRow = itemDesc > 0
+                ? `<tr><td class="mod" colspan="3">&nbsp;&nbsp;Dto${it.descuento_tipo === 'porcentaje' ? ` ${it.descuento_valor}%` : ''}: -${fmt(itemDesc)}</td></tr>`
+                : '';
+            const importe = precio * it.cantidad;
+            return `
+<tr class="item">
+  <td>${it.cantidad}</td>
+  <td>${it.producto_nombre || ''}</td>
+  <td class="r">${fmt(importe)}</td>
+</tr>${mods}${nota}${descRow}`;
+        }).join('');
+
+        const totalItems = (d.items as any[]).reduce((s: number, it: any) => s + it.cantidad, 0);
+
+        const pagos: any[] = Array.isArray(d.pagos_detalle) ? d.pagos_detalle : [];
+        const pagosHtml = pagos.length
+            ? pagos.map((p, i) => {
+                const monto = Number(p.monto ?? 0);
+                const propinaRow = i === 0 ? propina : 0;
+                return `<tr>
+  <td>${p.metodo || p.nombre || 'Pago'}</td>
+  <td class="r">${fmt(monto)}</td>
+  <td class="r">${fmt(propinaRow)}</td>
+  <td class="r">$0.00</td>
+</tr>`;
+            }).join('')
+            : `<tr><td colspan="4">-</td></tr>`;
+
+        const facturacionHtml = (() => {
+            const fac = d.facturacion;
+            if (!fac || !fac.token) return '';
+            const frontUrl = window.location.origin + `/invoice?token=${fac.token}`;
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(frontUrl)}`;
+            const limiteMes = (() => {
+                const hoy = new Date();
+                const ultimo = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
+                return ultimo.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            })();
+            return `
+<div class="sep2"></div>
+<div class="c"><strong>FACTURACIÓN EN LÍNEA</strong></div>
+<div class="c nota">Por favor escanee el siguiente código QR para emitir tu factura:</div>
+<div class="c" style="margin:3px 0"><img src="${qrUrl}" style="max-width:30mm;" alt="QR Factura"></div>
+<div class="c nota">O ingresa a: ${frontUrl}</div>
+<div class="c nota">Código: ${fac.token}</div>
+<div class="c nota">Fecha límite para facturar: ${limiteMes}</div>`;
+        })();
+
+        const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ticket Pagado Mesa ${d.mesa}</title>
+<style>${this.buildTicketStyles(pageWidth, marginSize, is58, isA4)}</style>
+</head>
+<body>
+<div class="c">
+  ${this.buildNegocioHeaderHtml(d)}
+  <h2>TICKET DE PAGADO</h2>
+  <div class="meta">Venta de Mesa</div>
+</div>
+<div class="sep2"></div>
+<table>
+  <tr><td>Movimiento:</td><td class="r">${d.id}</td></tr>
+  <tr><td>Fecha operación:</td><td class="r">${fechaOperacion}</td></tr>
+</table>
+<div class="sep"></div>
+<table>
+  <tr><td>Orden:</td><td class="r">${d.id}</td></tr>
+  <tr><td>Mesa:</td><td class="r">${d.mesa}</td></tr>
+  <tr><td>Personas:</td><td class="r">${d.personas ?? 1}</td></tr>
+  <tr><td>Mesero:</td><td class="r">${d.mesero || ''}</td></tr>
+  <tr><td>Hora entrada:</td><td class="r">${horaEntrada}</td></tr>
+</table>
+<div class="sep"></div>
+<table>
+  <tr><th>Cant.</th><th>Descripción</th><th class="r">Importe</th></tr>
+  ${itemsHtml}
+</table>
+<div class="sep"></div>
+<table>
+  <tr><td>Artículos: ${totalItems}</td><td></td></tr>
+</table>
+<div class="sep"></div>
+<table>
+  <tr><td>Subtotal</td><td class="r">${fmt(baseImponible)}</td></tr>
+  <tr><td>IVA (16%)</td><td class="r">${fmt(ivaAmount)}</td></tr>
+  ${descuento > 0 ? `<tr><td>Descuento${d.descuento_tipo === 'porcentaje' ? ` (${d.descuento_valor}%)` : ''}</td><td class="r">-${fmt(descuento)}</td></tr>` : ''}
+</table>
+<div class="sep"></div>
+<table><tr class="big"><td>Gran Total</td><td class="r">${fmt(total)}</td></tr></table>
+<div class="sep"></div>
+<div class="c nota">${this.numeroALetras(total)}</div>
+${totalAhorro > 0 ? `<div class="sep"></div><table>
+  <tr><td>Total Promociones</td><td class="r">${fmt(totalPromos)}</td></tr>
+  <tr><td class="bold">Total Ahorro</td><td class="r bold">${fmt(totalAhorro)}</td></tr>
+</table>` : ''}
+<div class="sep2"></div>
+<div class="c bold">FORMAS DE PAGO</div>
+<table>
+  <tr><th>Nombre</th><th class="r">Monto</th><th class="r">Propina</th><th class="r">Cambio</th></tr>
+  ${pagosHtml}
+</table>
+<div class="sep"></div>
+<table>
+  <tr><td>Terminal:</td><td class="r">1 - TOM POS</td></tr>
+  <tr><td>Fecha impresión:</td><td class="r">${ahora}</td></tr>
+</table>
+<div class="sep2"></div>
+<div class="ft">GRACIAS POR SU VISITA</div>
+<div class="nota">La propina no es obligatoria</div>
+<div class="nota">Cualquier anomalía repórtala</div>
+${facturacionHtml}
+</body>
+</html>`;
+
+        this.printHtml(html);
     }
 
     private ticketNegocioHeader(): { logoHtml: string; nombre: string } {

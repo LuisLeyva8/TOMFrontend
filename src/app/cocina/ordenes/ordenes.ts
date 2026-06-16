@@ -22,6 +22,8 @@ export class Ordenes implements OnInit, OnDestroy {
   errorMessage: string | null = null;
   private knownOrderStats: Map<number, number> = new Map();
   private wsSub: Subscription | null = null;
+  private wsConnSub: Subscription | null = null;
+  private pendingRefresh = false;
 
   // AI Waste
   aiWasteLoading = false;
@@ -74,9 +76,16 @@ export class Ordenes implements OnInit, OnDestroy {
     this.triggerAIWasteAlerts();
     this.wsService.connect();
     this.wsSub = this.wsService.on('cocina_update').subscribe(() => {
-      if (this.autoRefreshEnabled && !this.loading) {
-        this.loadData();
+      if (this.autoRefreshEnabled) {
+        if (!this.loading) {
+          this.loadData();
+        } else {
+          this.pendingRefresh = true;
+        }
       }
+    });
+    this.wsConnSub = this.wsService.on('ws_connected').subscribe(() => {
+      this.loadData();
     });
   }
 
@@ -180,10 +189,12 @@ export class Ordenes implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.wsSub?.unsubscribe();
+    this.wsConnSub?.unsubscribe();
   }
 
   loadData() {
     this.loading = true;
+    this.pendingRefresh = false;
     this.cocinaService.getData().subscribe({
       next: (res) => {
         try {
@@ -200,7 +211,7 @@ export class Ordenes implements OnInit, OnDestroy {
               });
             });
             localStorage.setItem('cocina_checks', JSON.stringify(saved));
-            
+
             this.checkForNewOrders(res);
             this.data = res;
           } else {
@@ -211,12 +222,20 @@ export class Ordenes implements OnInit, OnDestroy {
         } finally {
           this.loading = false;
           this.cdr.detectChanges();
+          if (this.pendingRefresh) {
+            this.pendingRefresh = false;
+            this.loadData();
+          }
         }
       },
       error: (err) => {
         this.errorMessage = "Error de conexión HTTP.";
         this.loading = false;
         this.cdr.detectChanges();
+        if (this.pendingRefresh) {
+          this.pendingRefresh = false;
+          this.loadData();
+        }
       }
     });
   }

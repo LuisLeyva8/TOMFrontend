@@ -22,6 +22,8 @@ export class Configuracion implements OnInit {
 
     negocio: any = {
         nombre: '',
+        razon_social: '',
+        rfc: '',
         slug: '',
         logo: '',
         direccion: '',

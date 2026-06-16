@@ -156,9 +156,8 @@ export class MeseroService {
         return this.http.get<any>(`${environment.apiUrl}/api/payment-methods`, { withCredentials: true });
     }
 
-    getTicket(orden_id: number): Observable<{ error: boolean; ticket: any }> {
-        const token = localStorage.getItem('jwt_token') || '';
-        return this.http.get<any>(`${environment.apiUrl}/api/reporte_directo.php?id=${orden_id}&tipo=ticket&token=${token}`, { withCredentials: true });
+    getTicket(orden_id: number): Observable<{ error: boolean; orden: any }> {
+        return this.http.get<any>(`${environment.apiUrl}/api/reporte_directo.php?orden_id=${orden_id}`, { withCredentials: true });
     }
 
     getDetalleOrden(orden_id: number): Observable<{ error: boolean; orden: DetalleOrden }> {

@@ -48,7 +48,7 @@ export class WsService {
     this.ws.onmessage = (event) => {
       try {
         const msg: WsEvent = JSON.parse(event.data);
-        if (msg.type === 'ping') return; // ignore server heartbeats
+        if (msg.type === 'ping' || msg.type === 'pong') return;
         this.ngZone.run(() => this.messages$.next(msg));
       } catch {}
     };
@@ -83,7 +83,7 @@ export class WsService {
       if (this.ws?.readyState === WebSocket.OPEN) {
         this.ws.send('ping');
       }
-    }, 25000);
+    }, 15000);
   }
 
   private stopHeartbeat(): void {

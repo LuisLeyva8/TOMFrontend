@@ -1,5 +1,7 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { MeseroService, OrdenMesero } from '../mesero.service';
+import { WsService } from '../../shared/services/ws.service';
 
 @Component({
     selector: 'app-mis-ordenes',
@@ -7,7 +9,8 @@ import { MeseroService, OrdenMesero } from '../mesero.service';
     templateUrl: './mis-ordenes.html',
     styleUrls: ['./mis-ordenes.scss']
 })
-export class MisOrdenes implements OnInit {
+export class MisOrdenes implements OnInit, OnDestroy {
+    private wsSub: Subscription | null = null;
     ordenes: OrdenMesero[] = [];
     isLoading = true;
     error = '';
@@ -74,7 +77,15 @@ export class MisOrdenes implements OnInit {
             && this.diferenciaPagos < 0.05;
     }
 
-    constructor(private meseroService: MeseroService, private cdr: ChangeDetectorRef) { }
+    constructor(
+        private meseroService: MeseroService,
+        private cdr: ChangeDetectorRef,
+        private wsService: WsService
+    ) { }
+
+    ngOnDestroy(): void {
+        this.wsSub?.unsubscribe();
+    }
 
     ngOnInit(): void {
         // Inicializar con la fecha de hoy
@@ -85,6 +96,12 @@ export class MisOrdenes implements OnInit {
         this.filtroFecha = `${year}-${month}-${day}`;
         
         this.loadOrdenes();
+        this.wsService.connect();
+        this.wsSub = this.wsService.on('mesa_update').subscribe(() => {
+            if (!this.showDetalleModal) {
+                this.loadOrdenes();
+            }
+        });
     }
 
     loadOrdenes(): void {

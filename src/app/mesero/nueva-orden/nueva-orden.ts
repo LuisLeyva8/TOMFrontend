@@ -119,8 +119,14 @@ export class NuevaOrden implements OnInit {
                 this.ngZone.run(() => {
                     if (!res.error) {
                         this.productos = res.productos;
-                        this.categorias = res.categorias;
-                        this.categoriaActiva = res.categorias[0] || '';
+                        const seen = new Set<string>();
+                        this.categorias = res.categorias.filter((c: string) => {
+                            const key = c.toLowerCase();
+                            if (seen.has(key)) return false;
+                            seen.add(key);
+                            return true;
+                        });
+                        this.categoriaActiva = this.categorias[0] || '';
                     }
                     this.isLoading = false;
                     this.cdr.detectChanges();
@@ -283,7 +289,7 @@ export class NuevaOrden implements OnInit {
     get productosFiltrados(): Producto[] {
         let lista = this.productos;
         if (this.categoriaActiva) {
-            lista = lista.filter(p => p.categoria === this.categoriaActiva);
+            lista = lista.filter(p => p.categoria?.toLowerCase() === this.categoriaActiva.toLowerCase());
         }
         if (this.busqueda.trim()) {
             const q = this.busqueda.toLowerCase();

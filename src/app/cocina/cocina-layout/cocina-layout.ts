@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Auth } from '../../auth/auth';
 import { ThemeService, Theme } from '../../shared/services/theme.service';
 import { NotificationService } from '../../shared/services/notification.service';
+import { WsService } from '../../shared/services/ws.service';
 
 @Component({
   selector: 'app-cocina-layout',
@@ -33,8 +34,9 @@ export class CocinaLayout implements OnInit {
     private router: Router,
     private eRef: ElementRef,
     public themeService: ThemeService,
-    private notificationService: NotificationService
-  ) { 
+    private notificationService: NotificationService,
+    private wsService: WsService
+  ) {
     this.notifications = this.notificationService.currentNotifications;
     this.history = this.notificationService.notificationHistory;
   }
@@ -50,6 +52,7 @@ export class CocinaLayout implements OnInit {
     const name = localStorage.getItem('user_name') || 'Cocinero';
     this.userName = name;
     this.userInitials = name.substring(0, 1).toUpperCase();
+    this.wsService.connect();
   }
 
   toggleNotifications() {
@@ -77,6 +80,7 @@ export class CocinaLayout implements OnInit {
   }
 
   logout(): void {
+    this.wsService.disconnect();
     this.authService.logout().subscribe({
       next: () => this.router.navigate(['/login']),
       error: () => this.router.navigate(['/login'])
