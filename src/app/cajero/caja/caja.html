@@ -1238,13 +1238,113 @@
             </div>
         </div><!-- end ticket body -->
 
+        <!-- Config impresora (popover) -->
+        <div *ngIf="mostrarConfigImpresora"
+            class="absolute bottom-[72px] left-0 right-0 mx-4 bg-white border border-slate-200 rounded-2xl shadow-xl p-4 z-10 animate-fade-in no-print">
+            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Ancho de Papel</p>
+            <div class="grid grid-cols-3 gap-2">
+                <button *ngFor="let op of ['58mm','80mm','A4']" (click)="guardarAnchoPapel(op)"
+                    class="py-3 rounded-xl text-[11px] font-black uppercase border transition-all"
+                    [class.bg-brand-blue]="anchoPapel === op" [class.text-white]="anchoPapel === op"
+                    [class.border-brand-blue]="anchoPapel === op"
+                    [class.bg-slate-50]="anchoPapel !== op" [class.text-slate-600]="anchoPapel !== op"
+                    [class.border-slate-200]="anchoPapel !== op">
+                    {{ op }}
+                </button>
+            </div>
+            <p class="text-[9px] text-slate-400 mt-3 leading-tight">
+                Para fijar la impresora predeterminada: imprime una vez y selecciona tu impresora en el diálogo del sistema. El navegador la recordará.
+            </p>
+        </div>
+
         <!-- Actions -->
-        <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex gap-3 justify-end no-print">
+        <div class="relative bg-slate-50 border-t border-slate-200 px-6 py-4 flex gap-2 justify-end no-print">
+            <!-- Botón configurar impresora -->
+            <button (click)="mostrarConfigImpresora = !mostrarConfigImpresora"
+                class="flex items-center gap-1 px-3 py-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors text-xs"
+                [class.bg-slate-200]="mostrarConfigImpresora"
+                [title]="'Papel: ' + anchoPapel">
+                <span class="material-symbols-outlined text-[18px]">settings</span>
+                <span class="hidden sm:inline text-[10px] font-bold uppercase">{{ anchoPapel }}</span>
+            </button>
             <button (click)="imprimirPrecuenta()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
                 <span class="material-symbols-outlined text-[18px]">print</span>
                 Imprimir Ticket
             </button>
             <button (click)="cerrarPrecuenta()" class="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
+                Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     MODAL TICKET PAGADO
+     ════════════════════════════════════════════════════════ -->
+<div *ngIf="showTicketPagadaModal"
+    class="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+    (click)="cerrarTicketPagada()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden relative"
+        (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-emerald-600 to-green-700 px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-white text-[22px]">receipt_long</span>
+                <h3 class="text-white font-bold text-lg">Ticket Pagado</h3>
+            </div>
+            <button (click)="cerrarTicketPagada()" class="text-green-100 hover:text-white transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-8 flex flex-col items-center gap-4">
+            <div class="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center">
+                <span class="material-symbols-outlined text-emerald-500 text-[36px]">check_circle</span>
+            </div>
+            <p class="text-slate-800 font-bold text-center text-base">Pago registrado correctamente</p>
+            <p class="text-slate-400 text-xs text-center leading-relaxed">
+                El ticket está listo. Seleccione el tamaño de papel con el botón de configuración y haga clic en
+                <strong>Imprimir Ticket</strong>.
+            </p>
+        </div>
+
+        <!-- Config impresora (popover) -->
+        <div *ngIf="mostrarConfigImpresora"
+            class="absolute bottom-[72px] left-0 right-0 mx-4 bg-white border border-slate-200 rounded-2xl shadow-xl p-4 z-10 animate-fade-in no-print">
+            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">Ancho de Papel</p>
+            <div class="grid grid-cols-3 gap-2">
+                <button *ngFor="let op of ['58mm','80mm','A4']" (click)="guardarAnchoPapel(op)"
+                    class="py-3 rounded-xl text-[11px] font-black uppercase border transition-all"
+                    [class.bg-brand-blue]="anchoPapel === op" [class.text-white]="anchoPapel === op"
+                    [class.border-brand-blue]="anchoPapel === op"
+                    [class.bg-slate-50]="anchoPapel !== op" [class.text-slate-600]="anchoPapel !== op"
+                    [class.border-slate-200]="anchoPapel !== op">
+                    {{ op }}
+                </button>
+            </div>
+            <p class="text-[9px] text-slate-400 mt-3 leading-tight">
+                Cambia el tamaño antes de imprimir. El ajuste se guarda automáticamente.
+            </p>
+        </div>
+
+        <!-- Actions -->
+        <div class="relative bg-slate-50 border-t border-slate-200 px-6 py-4 flex gap-2 justify-end no-print">
+            <button (click)="mostrarConfigImpresora = !mostrarConfigImpresora"
+                class="flex items-center gap-1 px-3 py-2 rounded-lg text-slate-500 hover:bg-slate-200 transition-colors text-xs"
+                [class.bg-slate-200]="mostrarConfigImpresora"
+                [title]="'Papel: ' + anchoPapel">
+                <span class="material-symbols-outlined text-[18px]">settings</span>
+                <span class="hidden sm:inline text-[10px] font-bold uppercase">{{ anchoPapel }}</span>
+            </button>
+            <button (click)="imprimirTicketPagada()"
+                class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
+                <span class="material-symbols-outlined text-[18px]">print</span>
+                Imprimir Ticket
+            </button>
+            <button (click)="cerrarTicketPagada()"
+                class="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
                 Cerrar
             </button>
         </div>

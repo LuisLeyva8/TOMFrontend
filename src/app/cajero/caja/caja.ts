@@ -75,6 +75,10 @@ export class Caja implements OnInit, OnDestroy {
     mostrarConfigImpresora = false;
     anchoPapel: '58mm' | '80mm' | 'A4' = '80mm';
 
+    // ── Ticket pagado modal ───────────────────────────────────
+    showTicketPagadaModal = false;
+    ticketPagadaHtml = '';
+
     // ── Pagination ───────────────────────────────────────────
     currentPage = 1;
     itemsPerPage = 10;
@@ -320,7 +324,23 @@ export class Caja implements OnInit, OnDestroy {
                     this.ordenACobrar.descuento_tipo = res.orden.descuento_tipo;
                     this.ordenACobrar.descuento_valor = res.orden.descuento_valor;
                     this.ordenACobrar.descuento_monto = res.orden.descuento_monto;
-                    this.sincronizarPagosConTotal();
+
+                    // Si el mesero ya capturó los pagos, pre-llenar formas de pago
+                    const pd = res.orden.pagos_detalle;
+                    const pagosExistentes: any[] = Array.isArray(pd) ? pd : [];
+                    if (pagosExistentes.length > 0 && orden.estado === 'pago_capturado') {
+                        this.pagosSeleccionados = pagosExistentes.map((p: any) => ({
+                            metodo: p.metodo || '',
+                            monto: Number(p.monto || 0)
+                        }));
+                        if (res.orden.propina_monto) {
+                            const pct = res.orden.propina_porcentaje;
+                            this._propinaOpcion = pct ? pct.replace('%', '') : 'otro';
+                            this._propinaCustom = Number(res.orden.propina_monto);
+                        }
+                    } else {
+                        this.sincronizarPagosConTotal();
+                    }
                     this.zone.run(() => this.cdr.detectChanges());
                 }
             }
@@ -452,6 +472,7 @@ export class Caja implements OnInit, OnDestroy {
     cerrarPrecuenta(): void {
         this.showPrecuentaModal = false;
         this.precuentaData = null;
+        this.mostrarConfigImpresora = false;
     }
 
     imprimirPrecuenta(): void {
@@ -562,6 +583,8 @@ ${totalAhorro > 0 ? `<div class="sep"></div><table>
 <div class="ft">GRACIAS POR SU VISITA</div>
 <div class="nota">La propina no es obligatoria</div>
 <div class="nota">Este documento no es un comprobante fiscal</div>
+<div class="sep2"></div>
+<div class="c nota">Para facturar, solicite su Ticket Pagado al finalizar.</div>
 </body>
 </html>`;
 
@@ -623,6 +646,7 @@ ${totalAhorro > 0 ? `<div class="sep"></div><table>
     getMetodoPagoLabel(method: string): string {
         if (!method) return 'N/A';
         const m = method.toLowerCase();
+        if (m === 'mixto') return 'Mixto / Varios';
         if (m === '01' || m.includes('efectivo')) return 'Efectivo';
         if (m === '04' || m.includes('tarjeta')) return 'Tarjeta';
         if (m === '03' || m.includes('transf')) return 'Transferencia';
@@ -633,6 +657,7 @@ ${totalAhorro > 0 ? `<div class="sep"></div><table>
     getMetodoPagoIcon(method: string): string {
         if (!method) return 'help_outline';
         const m = method.toLowerCase();
+        if (m === 'mixto') return 'compare_arrows';
         if (m === '01' || m.includes('efectivo')) return 'payments';
         if (m === '04' || m.includes('tarjeta')) return 'credit_card';
         if (m === '03' || m.includes('transf')) return 'qr_code_scanner';
@@ -735,9 +760,17 @@ ${totalAhorro > 0 ? `<div class="sep"></div><table>
             next: (res) => {
                 if (!res.error && res.orden) {
                     this.generarHtmlCuentaPagada(res.orden);
+                } else {
+                    this.zone.run(() => {
+                        this.showModal('Ticket', 'No se pudo obtener el ticket de la orden.', 'error');
+                    });
                 }
             },
-            error: () => {}
+            error: () => {
+                this.zone.run(() => {
+                    this.showModal('Ticket', 'Error al conectar con el servidor para obtener el ticket.', 'error');
+                });
+            }
         });
     }
 
@@ -995,7 +1028,21 @@ ${facturacionHtml}
 </body>
 </html>`;
 
-        this.printHtml(html);
+        this.ticketPagadaHtml = html;
+        this.zone.run(() => {
+            this.showTicketPagadaModal = true;
+            this.cdr.detectChanges();
+        });
+    }
+
+    imprimirTicketPagada(): void {
+        if (this.ticketPagadaHtml) this.printHtml(this.ticketPagadaHtml);
+    }
+
+    cerrarTicketPagada(): void {
+        this.showTicketPagadaModal = false;
+        this.ticketPagadaHtml = '';
+        this.mostrarConfigImpresora = false;
     }
 
     private ticketNegocioHeader(): { logoHtml: string; nombre: string } {

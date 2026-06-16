@@ -157,7 +157,7 @@ export class MeseroService {
     }
 
     getTicket(orden_id: number): Observable<{ error: boolean; orden: any }> {
-        return this.http.get<any>(`${environment.apiUrl}/api/reporte_directo.php?orden_id=${orden_id}`, { withCredentials: true });
+        return this.http.get<any>(`${environment.apiUrl}/api/ordenes/${orden_id}/ticket`, { withCredentials: true });
     }
 
     getDetalleOrden(orden_id: number): Observable<{ error: boolean; orden: DetalleOrden }> {
